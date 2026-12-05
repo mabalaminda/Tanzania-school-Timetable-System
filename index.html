@@ -152,7 +152,8 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
     <div><label>Vipindi kwa siku</label><input id="periodsPerDay" type="number" min="1" max="12" value="9"></div>
     <div><label>Muda wa kuanza shule</label><input id="dayStartTime" type="time" value="08:00"></div>
     <div><label>Muda wa kipindi (dakika)</label><input id="periodDuration" type="number" min="20" max="120" value="40"></div>
-   </div><p class="small">Each lesson is 40 minutes. Short Break: 10:40–11:00. Lunch Break: 12:40–13:20. The system automatically skips these break times and places lessons around them. Nine periods finish at 15:20 when the school day starts at 08:00.</p>
+    <div><label>Mwaka wa masomo</label><input id="academicYear" type="number" min="2020" max="2100" value="2026" required></div>
+   </div><p class="small">Kila kipindi ni dakika 40. Mapumziko mafupi: 10:40–11:00; chakula: 12:40–13:20. Mathematics, Physics, Chemistry na Biology zitapangwa tu kwenye vipindi vinavyoisha kabla au saa 6:20 mchana.</p>
    <button id="generateBtn" class="green">GENERATE THE TIME TABLE</button>
     <div id="generateMsg" class="message"></div>
       <div><label>Chagua darasa / mwalimu</label><select id="printTarget"></select></div>
@@ -357,10 +358,20 @@ document.querySelectorAll('.tabs button').forEach(btn=>btn.addEventListener('cli
 $('viewType').addEventListener('change',updateViewTargets);
 function generate(){
  const dayCount=Number($('daysPerWeek').value),periodCount=Number($('periodsPerDay').value);
+ const academicYear=Number($('academicYear').value);
+ if(!Number.isInteger(academicYear)||academicYear<2020||academicYear>2100)throw new Error('Weka mwaka sahihi wa masomo, mfano 2026.');
  if(!state.assignments.length)throw new Error('Hakuna Teacher Assignment. Hifadhi assignments kwanza.');
  if(periodCount<1||periodCount>12)throw new Error('Vipindi kwa siku viwe kati ya 1 na 12.');
  const teacherName=id=>state.teachers.find(x=>x.id===id)?.full_name||'';
  const subjectName=id=>state.subjects.find(x=>x.id===id)?.subject_name||'';
+ const isMorningScienceSubject=name=>/^(mathematics|maths?|physics|chemistry|chem|biology|bio)\b/i.test(String(name||'').trim());
+ const endsBy1220=period=>{
+  const range=periodTimeRange(period);
+  if(!range)return false;
+  const match=range.match(/(\d{2}):(\d{2})\s*[–-]\s*(\d{2}):(\d{2})/);
+  if(!match)return false;
+  return Number(match[3])*60+Number(match[4])<=12*60+20;
+ };
  const className=id=>{const c=state.classes.find(x=>x.id===id);return c?classLabel(c):'';};
  // Mchanganyiko wa vipindi single na double: double si lazima.
  const units=[];
@@ -386,6 +397,10 @@ function generate(){
   const classDayKey=(cls,d)=>`${cls}-${d}`;
   const canPlace=(u,d,p)=>{
    if(p+u.length-1>periodCount)return false;
+   // Mathematics, Physics, Chemistry na Biology lazima zimalizike ifikapo 12:20.
+   if(isMorningScienceSubject(subjectName(u.subject))){
+    for(let k=0;k<u.length;k++)if(!endsBy1220(p+k))return false;
+   }
    // Double haiwezi kuvuka mapumziko ya asubuhi (baada ya kipindi 4) au chakula (baada ya kipindi 6).
    if(u.length===2&&(p===4||p===6))return false;
    for(let k=0;k<u.length;k++){
@@ -436,7 +451,7 @@ function generate(){
    const singles=units.filter(x=>x.length===1).length;
    const expected=state.assignments.reduce((n,a)=>n+Number(a.weekly_periods||0),0);
    if(state.timetable.length!==expected)throw new Error(`Ratiba haijakamilika: imepangwa ${state.timetable.length} kati ya ${expected} vipindi vinavyohitajika.`);
-   message('generateMsg',`RATIBA YA SHULE NZIMA IMETENGENEZWA. Jumla ya vipindi: ${state.timetable.length}. Double: ${doubles}; Single: ${singles}. Hakuna mwalimu aliyepewa madarasa mawili kwa wakati mmoja, na hakuna somo kuzidi vipindi viwili mfululizo. Sasa unaweza kuchagua darasa/mkondo au mwalimu kuangalia ratiba yake.`);
+   message('generateMsg',`RATIBA YA SHULE NZIMA YA MWAKA ${academicYear} IMETENGENEZWA. Jumla ya vipindi: ${state.timetable.length}. Double: ${doubles}; Single: ${singles}. Mathematics, Physics, Chemistry na Biology zimewekewa kikomo cha kumaliza ifikapo saa 6:20 mchana. Hakuna mwalimu aliyepewa madarasa mawili kwa wakati mmoja, na hakuna somo kuzidi vipindi viwili mfululizo. Sasa unaweza kuchagua darasa/mkondo au mwalimu kuangalia ratiba yake.`);
    return;
   }
  }
@@ -464,7 +479,7 @@ function timetableTable(type,target,dayCount,periodCount){
  const cls=state.classes.find(c=>c.id===target);
  const targetName=type==='class'?(cls?classLabel(cls):'Darasa'):(state.teachers.find(t=>t.id===target)?.full_name||'Mwalimu');
  const primary=$('schoolType').value==='Primary School';const shortBreakLabel=primary?'MAPUMZIKO MAFUPI':'SHORT BREAK';const lunchBreakLabel=primary?'MAPUMZIKO YA CHAKULA':'LUNCH BREAK';
- let out=`<section class="print-sheet"><h2>${esc(state.schools.find(x=>x.id===schoolId())?.school_name||'TANZANIA SCHOOL TIMETABLE SYSTEM')}</h2><p class="print-subtitle">RATIBA YA ${type==='class'?'DARASA':'MWALIMU'}: ${esc(targetName)}</p><div class="table-wrap"><table><thead><tr><th>Siku / Kipindi</th>`;
+ let out=`<section class="print-sheet"><h2>${esc(state.schools.find(x=>x.id===schoolId())?.school_name||'TANZANIA SCHOOL TIMETABLE SYSTEM')}</h2><p class="print-subtitle">MWAKA WA MASOMO: ${esc($('academicYear').value||'')}</p><p class="print-subtitle">RATIBA YA ${type==='class'?'DARASA':'MWALIMU'}: ${esc(targetName)}</p><div class="table-wrap"><table><thead><tr><th>Siku / Kipindi</th>`;
  for(let p=1;p<=periodCount;p++){const range=periodTimeRange(p);const label=$('schoolType').value==='Secondary School'?'Period':'Kipindi';out+=`<th>${label} ${p}<br><span class="small">${range}</span></th>`;if(p===4)out+=breakHeader(shortBreakLabel,'10:40 – 11:00');if(p===6)out+=breakHeader(lunchBreakLabel,'12:40 – 13:20');}
  out+='</tr></thead><tbody>';
  for(let d=0;d<dayCount;d++){out+=`<tr><th>${days[d]}</th>`;
@@ -480,7 +495,7 @@ function schoolOverviewTable(dayCount,periodCount){
  const primary=$('schoolType').value==='Primary School';
  const shortBreakLabel=primary?'MAPUMZIKO MAFUPI':'SHORT BREAK';
  const lunchBreakLabel=primary?'MAPUMZIKO YA CHAKULA':'LUNCH BREAK';
- let out=`<section class="print-sheet school-overview"><h2>${esc(schoolName)}</h2><p class="print-subtitle">RATIBA YA JUMLA YA SHULE NZIMA – MADARASA, MIKONDO, MASOMO NA WALIMU</p><div class="table-wrap"><table><thead><tr><th>Siku / Kipindi</th>`;
+ let out=`<section class="print-sheet school-overview"><h2>${esc(schoolName)}</h2><p class="print-subtitle">MWAKA WA MASOMO: ${esc($('academicYear').value||'')}</p><p class="print-subtitle">RATIBA YA JUMLA YA SHULE NZIMA – MADARASA, MIKONDO, MASOMO NA WALIMU</p><div class="table-wrap"><table><thead><tr><th>Siku / Kipindi</th>`;
  for(let p=1;p<=periodCount;p++){out+=`<th>Kipindi ${p}<br><span class="small">${periodTimeRange(p)}</span></th>`;if(p===4)out+=breakHeader(shortBreakLabel,'10:40 – 11:00');if(p===6)out+=breakHeader(lunchBreakLabel,'12:40 – 13:20');}
  out+='</tr></thead><tbody>';
  for(let d=0;d<dayCount;d++){out+=`<tr><th>${days[d]}</th>`;for(let p=1;p<=periodCount;p++){const lessons=state.timetable.filter(r=>r.day===d&&r.period===p).sort((a,b)=>(a.class_name||'').localeCompare(b.class_name||''));const cell=lessons.length?lessons.map(r=>`<div class="overview-lesson"><strong>${esc(r.class_name)}</strong>: ${esc(r.subject_name)}<br><span class="small">${esc(r.teacher_name)}</span></div>`).join(''):'—';out+=`<td>${cell}</td>`;if(p===4)out+=`<td class="break-cell"><strong>${shortBreakLabel}</strong><br>10:40 – 11:00</td>`;if(p===6)out+=`<td class="break-cell"><strong>${lunchBreakLabel}</strong><br>12:40 – 13:20</td>`;}out+='</tr>'; }
