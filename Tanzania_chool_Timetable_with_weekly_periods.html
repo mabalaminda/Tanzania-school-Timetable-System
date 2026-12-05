@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tanzania School Timetable System</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--navy:#10243a;--blue:#1769aa;--teal:#087e75;--bg:#f3f6fa;--line:#dce4ed;--muted:#64748b}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:#172334}
+header{background:var(--navy);color:white;padding:18px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:19px;margin:0}header p{margin:5px 0 0;color:#d3dfeb;font-size:12px}
+button{border:0;border-radius:8px;padding:11px 14px;background:var(--blue);color:white;font-weight:700;cursor:pointer}
+button.secondary{background:#e8eef5;color:#19324b}button.danger{background:#b42318}button:disabled{opacity:.5}
+.wrap{max-width:1150px;margin:22px auto;padding:0 14px}
+.panel,.card{background:white;border:1px solid var(--line);border-radius:13px;padding:18px;margin-bottom:16px;box-shadow:0 2px 8px #142b4408}
+.login{max-width:440px;margin:50px auto}.login h2{margin-top:0}
+label{display:block;font-size:13px;font-weight:700;margin:12px 0 5px}
+input,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:8px;background:white;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:15px}
+.tabs button{background:#e5edf5;color:#17334d}.tabs button.active{background:var(--teal);color:white}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:white;border:1px solid var(--line);padding:15px;border-radius:12px}.stat strong{font-size:25px;display:block;margin-top:7px}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line)}th{background:#f6f8fb}
+.tablewrap{overflow-x:auto}.muted{color:var(--muted);font-size:13px}.notice{padding:11px;border-radius:8px;margin:10px 0;background:#eff6ff;color:#174675;font-size:14px}
+.error{background:#fff1f0;color:#9b1c13}.success{background:#ecfdf3;color:#087443}
+.hidden{display:none!important}.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+h2{font-size:20px;margin:0 0 12px}h3{font-size:16px;margin:0 0 8px}
+.form-actions{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+@media(max-width:600px){header h1{font-size:16px}.panel,.card{padding:14px}table{font-size:12px}th,td{padding:8px}}
+</style>
+</head>
+<body>
+<header>
+ <div><h1>TANZANIA SCHOOL TIMETABLE SYSTEM</h1><p>Multi-school administration • Ratiba za shule mbalimbali</p></div>
+ <button id="logoutBtn" class="secondary hidden">Toka (Logout)</button>
+</header>
+<main class="wrap">
+ <section id="loginView" class="panel login">
+  <h2>Ingia kama Admin</h2>
+  <p class="muted">Tumia email na password ya akaunti ya Admin uliyotengeneza Supabase.</p>
+  <label>Email</label><input id="loginEmail" type="email" autocomplete="username" placeholder="admin@example.com">
+  <label>Password</label><input id="loginPassword" type="password" autocomplete="current-password" placeholder="Password yako">
+  <div class="form-actions"><button id="loginBtn">Ingia</button></div>
+  <div id="loginMsg" class="notice hidden"></div>
+ </section>
+
+ <section id="appView" class="hidden">
+  <div class="stats">
+   <div class="stat">Shule<strong id="schoolCount">0</strong></div>
+   <div class="stat">Walimu<strong id="teacherCount">0</strong></div>
+   <div class="stat">Masomo<strong id="subjectCount">0</strong></div>
+   <div class="stat">Mada…
