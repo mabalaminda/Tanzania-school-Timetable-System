@@ -159,9 +159,12 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
      </div><button id="printBtn" class="secondary">PRINT TIMETABLE</button>
     </div>
     <div class="grid no-print" style="margin-top:12px">
-     <div><label>Angalia ratiba kwa</label><select id="viewType"><option value="class">Darasa</option><option value="teacher">Mwalimu</option></select></div>
+     <div><label>Angalia ratiba kwa</label><select id="viewType"><option value="class">Darasa / Mkondo</option><option value="teacher">Mwalimu</option></select></div>
      <div><label>Chagua darasa / mwalimu</label><select id="viewTarget"></select></div>
-    </div><div id="timetableOutput"></div>
+    </div>
+    <button id="viewTimetableBtn" type="button" class="secondary">VIEW TIMETABLE – ANGALIA RATIBA</button>
+    <div id="viewMsg" class="message"></div>
+    <div id="timetableOutput"><p class="small">Baada ya kutengeneza ratiba, chagua darasa au mwalimu kisha bonyeza VIEW TIMETABLE kuona ratiba kabla ya kuiprint.</p></div>
   </section>
 
   <section id="tab-print" class="tab-panel">
@@ -354,27 +357,78 @@ function generate(){
  const dayCount=Number($('daysPerWeek').value),periodCount=Number($('periodsPerDay').value);
  if(!state.assignments.length)throw new Error('Hakuna Teacher Assignment. Hifadhi assignments kwanza.');
  if(periodCount<1||periodCount>12)throw new Error('Vipindi kwa siku viwe kati ya 1 na 12.');
- const slots=[];for(let d=0;d<dayCount;d++)for(let p=1;p<=periodCount;p++)slots.push({day:d,period:p});
- const occupiedTeacher=new Set(),occupiedClass=new Set(),byClass={};
- const tasks=[];
- state.assignments.forEach(a=>{for(let i=0;i<Number(a.weekly_periods||0);i++)tasks.push({a,teacher:a.teacher_id,cls:a.class_id,subject:a.subject_id});});
- tasks.sort((x,y)=>x.cls.localeCompare(y.cls)||x.subject.localeCompare(y.subject));
  const teacherName=id=>state.teachers.find(x=>x.id===id)?.full_name||'';
  const subjectName=id=>state.subjects.find(x=>x.id===id)?.subject_name||'';
  const className=id=>{const c=state.classes.find(x=>x.id===id);return c?classLabel(c):'';};
- const rows=[];
- for(const task of tasks){
-  let placed=false;
-  for(const slot of slots){
-   const key=`${slot.day}-${slot.period}`,ck=`${task.cls}-${key}`,tk=`${task.teacher}-${key}`;
-   if(!occupiedClass.has(ck)&&!occupiedTeacher.has(tk)){
-    occupiedClass.add(ck);occupiedTeacher.add(tk);
-    rows.push({...slot,class_id:task.cls,teacher_id:task.teacher,subject_id:task.subject,class_name:className(task.cls),teacher_name:teacherName(task.teacher),subject_name:subjectName(task.subject)});placed=true;break;
+ // Gawa kila assignment katika double (vipindi 2 = dakika 80) na vipindi single.
+ const units=[];
+ state.assignments.forEach(a=>{
+  let remaining=Number(a.weekly_periods||0);
+  if(!Number.isFinite(remaining)||remaining<1)return;
+  while(remaining>=2){units.push({teacher:a.teacher_id,cls:a.class_id,subject:a.subject_id,length:2});remaining-=2;}
+  if(remaining)units.push({teacher:a.teacher_id,cls:a.class_id,subject:a.subject_id,length:1});
+ });
+ if(!units.length)throw new Error('Hakuna vipindi halali vilivyowekwa kwenye Teacher Assignment.');
+ const rowsFrom=(placed)=>placed.map(x=>({...x,class_name:className(x.class_id),teacher_name:teacherName(x.teacher_id),subject_name:subjectName(x.subject_id)}));
+ const maxAttempts=100;
+ for(let attempt=0;attempt<maxAttempts;attempt++){
+  const occupiedClass=new Set(),occupiedTeacher=new Set(),placed=[];
+  const daySubjectCount=new Map(),dayLoad=new Map();
+  const key=(d,p)=>`${d}-${p}`;
+  const groupKey=(cls,d,subject)=>`${cls}-${d}-${subject}`;
+  const classDayKey=(cls,d)=>`${cls}-${d}`;
+  const canPlace=(u,d,p)=>{
+   if(p+u.length-1>periodCount)return false;
+   // Double haiwezi kuvuka mapumziko ya asubuhi (baada ya kipindi 4) au chakula (baada ya kipindi 6).
+   if(u.length===2&&(p===4||p===6))return false;
+   for(let k=0;k<u.length;k++){
+    const slot=key(d,p+k);
+    if(occupiedClass.has(`${u.cls}-${slot}`)||occupiedTeacher.has(`${u.teacher}-${slot}`))return false;
    }
+   // Hakuna somo linaloruhusiwa kuzidi vipindi viwili mfululizo.
+   const subjectAt=(period)=>placed.some(x=>x.cls===u.cls&&x.day===d&&x.period===period&&x.subject===u.subject);
+   const testPeriods=Array.from({length:periodCount},(_,i)=>i+1).map(period=>({period,same:subjectAt(period)|| (period>=p&&period<p+u.length)}));
+   let run=0;
+   for(const x of testPeriods){run=x.same?run+1:0;if(run>2)return false;}
+   return true;
+  };
+  const place=(u,d,p)=>{
+   for(let k=0;k<u.length;k++){
+    const slot=key(d,p+k);occupiedClass.add(`${u.cls}-${slot}`);occupiedTeacher.add(`${u.teacher}-${slot}`);
+    placed.push({day:d,period:p+k,class_id:u.cls,teacher_id:u.teacher,subject_id:u.subject,cls:u.cls,teacher:u.teacher,subject:u.subject});
+   }
+   const g=groupKey(u.cls,d,u.subject),c=classDayKey(u.cls,d);
+   daySubjectCount.set(g,(daySubjectCount.get(g)||0)+u.length);dayLoad.set(c,(dayLoad.get(c)||0)+u.length);
+  };
+  const ordered=[...units].sort((a,b)=>b.length-a.length || (Math.random()-.5));
+  let failed=false;
+  for(const u of ordered){
+   const candidates=[];
+   for(let d=0;d<dayCount;d++)for(let p=1;p<=periodCount-u.length+1;p++){
+    if(!canPlace(u,d,p))continue;
+    const subjectLoad=daySubjectCount.get(groupKey(u.cls,d,u.subject))||0;
+    const totalLoad=dayLoad.get(classDayKey(u.cls,d))||0;
+    const sameNeighbor=u.length===1 && (placed.some(x=>x.cls===u.cls&&x.day===d&&x.subject===u.subject&&(x.period===p-1||x.period===p+1)));
+    // Pendelea kusambaza somo katika siku tofauti na kuacha nafasi kwa masomo mengine.
+    let score=subjectLoad*18+totalLoad*2+(sameNeighbor?35:0)+Math.random()*9;
+    candidates.push({d,p,score});
+   }
+   if(!candidates.length){failed=true;break;}
+   candidates.sort((a,b)=>a.score-b.score);
+   const shortlist=candidates.slice(0,Math.min(5,candidates.length));
+   const chosen=shortlist[Math.floor(Math.random()*shortlist.length)];
+   place(u,chosen.d,chosen.p);
   }
-  if(!placed)throw new Error(`Ratiba haijatosha kupanga vipindi vyote. Punguza vipindi au ongeza siku/vipindi kwa siku. Tatizo: ${className(task.cls)} - ${subjectName(task.subject)}.`);
+  if(!failed){
+   state.timetable=rowsFrom(placed).sort((a,b)=>a.day-b.day||a.period-b.period);
+   $('timetableOutput').innerHTML='<p class="small">Ratiba imetengenezwa. Chagua darasa au mwalimu kisha bonyeza VIEW TIMETABLE ili kuikagua kabla ya kuchapisha.</p>';
+   clearMessage('viewMsg');
+   const doubles=units.filter(x=>x.length===2).length;
+   message('generateMsg',`Ratiba imetengenezwa: vipindi ${state.timetable.length}. Double periods ${doubles}; hakuna somo lililopangwa zaidi ya vipindi viwili mfululizo. Masomo yamesambazwa katika siku na vipindi tofauti.`);
+   return;
+  }
  }
- state.timetable=rows;renderTimetable();message('generateMsg',`Ratiba imetengenezwa: vipindi ${rows.length}.`);
+ throw new Error('Mfumo umeshindwa kupata mgawanyo unaokidhi walimu na madarasa bila migongano. Hakiki idadi ya vipindi kwa wiki, assignments na upatikanaji wa walimu; kisha jaribu tena.');
 }
 function buildPeriodTimes(count){
  const start=$('dayStartTime')?.value||'08:00';
@@ -423,8 +477,9 @@ function printTimetable(){
  $('printOutput').innerHTML=html;clearMessage('printMsg');window.print();
 }
 $('generateBtn').addEventListener('click',()=>{clearMessage('generateMsg');try{generate();}catch(e){message('generateMsg',e.message,'err');}});
-$('viewType').addEventListener('change',()=>{updateViewTargets();if(state.timetable.length)renderTimetable();});
-$('viewTarget').addEventListener('change',()=>{if(state.timetable.length)renderTimetable();});
+$('viewType').addEventListener('change',()=>{updateViewTargets();$('timetableOutput').innerHTML='<p class="small">Chagua darasa au mwalimu kisha bonyeza VIEW TIMETABLE.</p>';});
+$('viewTarget').addEventListener('change',()=>{clearMessage('viewMsg');});
+$('viewTimetableBtn').addEventListener('click',()=>{clearMessage('viewMsg');if(!state.timetable.length){message('viewMsg','Tengeneza ratiba kwanza kwa kubonyeza GENERATE THE TIME TABLE.','err');return;}if(!$('viewTarget').value){message('viewMsg','Chagua darasa/mkondo au mwalimu wa kuangalia.','err');return;}renderTimetable();message('viewMsg','Hii ni PREVIEW ya ratiba. Iangalie vizuri kabla ya kwenda kwenye PRINT TIMETABLE.','ok');});
 $('printScope').addEventListener('change',updatePrintTargets);
  $('printBtn').addEventListener('click',printTimetable);
  updatePrintTargets();
