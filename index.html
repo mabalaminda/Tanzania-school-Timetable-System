@@ -28,7 +28,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .small{font-size:12px;color:#607080}.message{padding:10px;border-radius:7px;margin:10px 0;display:none;white-space:pre-wrap}
 .message.ok{display:block;background:#e8f7ee;color:#12643a}.message.err{display:block;background:#fff0ef;color:#9b2118}
 table{border-collapse:collapse;width:100%;margin-top:12px;font-size:13px}th,td{border:1px solid var(--line);padding:8px;text-align:left}th{background:#edf3f8}.break-cell{background:#fff4d6;text-align:center;font-weight:bold;min-width:88px}
-.table-wrap{overflow-x:auto}.hidden{display:none!important}.actions{display:flex;flex-wrap:wrap;gap:5px}
+.overview-lesson{padding:3px 2px;border-bottom:1px solid #d7dee7;margin-bottom:3px}.overview-lesson:last-child{border-bottom:0}.school-overview table{font-size:11px}.school-overview td{min-width:125px;vertical-align:top}.table-wrap{overflow-x:auto}.hidden{display:none!important}.actions{display:flex;flex-wrap:wrap;gap:5px}
 #loginBox{max-width:460px;margin:35px auto}
 footer{text-align:center;color:#657386;padding:20px;font-size:12px}
 @media(max-width:600px){.stats{grid-template-columns:repeat(2,1fr)}header h1{font-size:17px}}
@@ -159,7 +159,7 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
      </div><button id="printBtn" class="secondary">PRINT TIMETABLE</button>
     </div>
     <div class="grid no-print" style="margin-top:12px">
-     <div><label>Angalia ratiba kwa</label><select id="viewType"><option value="class">Darasa / Mkondo</option><option value="teacher">Mwalimu</option></select></div>
+     <div><label>Angalia ratiba kwa</label><select id="viewType"><option value="school">Ratiba ya jumla ya shule nzima</option><option value="class">Darasa / Mkondo</option><option value="teacher">Mwalimu</option></select></div>
      <div><label>Chagua darasa / mwalimu</label><select id="viewTarget"></select></div>
     </div>
     <button id="viewTimetableBtn" type="button" class="secondary">VIEW TIMETABLE – ANGALIA RATIBA</button>
@@ -259,7 +259,9 @@ function renderAll(){
 }
 function updateViewTargets(){
  const type=$('viewType').value;
- if(type==='class')options($('viewTarget'),state.classes,classLabel);
+ $('viewTarget').disabled=type==='school';
+ if(type==='school')options($('viewTarget'),[],x=>'', 'Ratiba ya shule nzima');
+ else if(type==='class')options($('viewTarget'),state.classes,classLabel);
  else options($('viewTarget'),state.teachers,t=>t.full_name);
  updatePrintTargets();
 }
@@ -463,8 +465,20 @@ function timetableTable(type,target,dayCount,periodCount){
  }
  return out+'</tbody></table></div></section>';
 }
+function schoolOverviewTable(dayCount,periodCount){
+ const schoolName=state.schools.find(x=>x.id===schoolId())?.school_name||'TANZANIA SCHOOL TIMETABLE SYSTEM';
+ const primary=$('schoolType').value==='Primary School';
+ const shortBreakLabel=primary?'MAPUMZIKO MAFUPI':'SHORT BREAK';
+ const lunchBreakLabel=primary?'MAPUMZIKO YA CHAKULA':'LUNCH BREAK';
+ let out=`<section class="print-sheet school-overview"><h2>${esc(schoolName)}</h2><p class="print-subtitle">RATIBA YA JUMLA YA SHULE NZIMA – MADARASA, MIKONDO, MASOMO NA WALIMU</p><div class="table-wrap"><table><thead><tr><th>Siku / Kipindi</th>`;
+ for(let p=1;p<=periodCount;p++){out+=`<th>Kipindi ${p}<br><span class="small">${periodTimeRange(p)}</span></th>`;if(p===4)out+=breakHeader(shortBreakLabel,'10:40 – 11:00');if(p===6)out+=breakHeader(lunchBreakLabel,'12:40 – 13:20');}
+ out+='</tr></thead><tbody>';
+ for(let d=0;d<dayCount;d++){out+=`<tr><th>${days[d]}</th>`;for(let p=1;p<=periodCount;p++){const lessons=state.timetable.filter(r=>r.day===d&&r.period===p).sort((a,b)=>(a.class_name||'').localeCompare(b.class_name||''));const cell=lessons.length?lessons.map(r=>`<div class="overview-lesson"><strong>${esc(r.class_name)}</strong>: ${esc(r.subject_name)}<br><span class="small">${esc(r.teacher_name)}</span></div>`).join(''):'—';out+=`<td>${cell}</td>`;if(p===4)out+=`<td class="break-cell"><strong>${shortBreakLabel}</strong><br>10:40 – 11:00</td>`;if(p===6)out+=`<td class="break-cell"><strong>${lunchBreakLabel}</strong><br>12:40 – 13:20</td>`;}out+='</tr>'; }
+ return out+'</tbody></table></div><p class="small">Kila kisanduku kinaonyesha darasa/mkondo, somo na mwalimu anayefundisha katika kipindi hicho.</p></section>';
+}
 function renderTimetable(){
  const type=$('viewType').value,target=$('viewTarget').value;
+ if(type==='school'){$('timetableOutput').innerHTML=schoolOverviewTable(Number($('daysPerWeek').value),Number($('periodsPerDay').value));return;}
  if(!target){$('timetableOutput').innerHTML='<p class="small">Chagua darasa au mwalimu ili kuona ratiba.</p>';return;}
  $('timetableOutput').innerHTML=timetableTable(type,target,Number($('daysPerWeek').value),Number($('periodsPerDay').value));
 }
@@ -479,7 +493,7 @@ function printTimetable(){
 $('generateBtn').addEventListener('click',()=>{clearMessage('generateMsg');try{generate();}catch(e){message('generateMsg',e.message,'err');}});
 $('viewType').addEventListener('change',()=>{updateViewTargets();$('timetableOutput').innerHTML='<p class="small">Chagua darasa au mwalimu kisha bonyeza VIEW TIMETABLE.</p>';});
 $('viewTarget').addEventListener('change',()=>{clearMessage('viewMsg');});
-$('viewTimetableBtn').addEventListener('click',()=>{clearMessage('viewMsg');if(!state.timetable.length){message('viewMsg','Tengeneza ratiba kwanza kwa kubonyeza GENERATE THE TIME TABLE.','err');return;}if(!$('viewTarget').value){message('viewMsg','Chagua darasa/mkondo au mwalimu wa kuangalia.','err');return;}renderTimetable();message('viewMsg','Hii ni PREVIEW ya ratiba. Iangalie vizuri kabla ya kwenda kwenye PRINT TIMETABLE.','ok');});
+$('viewTimetableBtn').addEventListener('click',()=>{clearMessage('viewMsg');if(!state.timetable.length){message('viewMsg','Tengeneza ratiba kwanza kwa kubonyeza GENERATE THE TIME TABLE.','err');return;}if($('viewType').value!=='school'&&!$('viewTarget').value){message('viewMsg','Chagua darasa/mkondo au mwalimu wa kuangalia.','err');return;}renderTimetable();message('viewMsg','Hii ni PREVIEW ya ratiba. Iangalie vizuri kabla ya kwenda kwenye PRINT TIMETABLE.','ok');});
 $('printScope').addEventListener('change',updatePrintTargets);
  $('printBtn').addEventListener('click',printTimetable);
  updatePrintTargets();
