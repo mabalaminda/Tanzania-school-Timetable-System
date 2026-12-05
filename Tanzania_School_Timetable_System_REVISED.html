@@ -32,12 +32,14 @@ table{border-collapse:collapse;width:100%;margin-top:12px;font-size:13px}th,td{b
 #loginBox{max-width:460px;margin:35px auto}
 footer{text-align:center;color:#657386;padding:20px;font-size:12px}
 @media(max-width:600px){.stats{grid-template-columns:repeat(2,1fr)}header h1{font-size:17px}}
-@media print{header,.no-print,#loginBox,footer,.stats,.tabs,#tab-schools,#tab-teachers,#tab-subjects,#tab-classes,#tab-requirements,#tab-assignments{display:none!important}
-body{background:white;color:#000}main{max-width:none;margin:0;padding:0}#app,#tab-generate{display:block!important}
-.panel,.tab-panel{box-shadow:none;border:0;padding:0;margin:0}#tab-generate{display:block!important}#timetableOutput{display:block!important}
-#timetableOutput .print-sheet{page-break-after:always;break-after:page;padding:8mm}#timetableOutput .print-sheet:last-child{page-break-after:auto;break-after:auto}
-#timetableOutput h2{text-align:center;color:#000;margin:0 0 5px}#timetableOutput .print-subtitle{text-align:center;margin:0 0 12px;font-size:12px}
-#timetableOutput table{font-size:10px;table-layout:fixed}#timetableOutput th,#timetableOutput td{padding:6px;text-align:center;vertical-align:middle}}
+@media print{
+ header,.no-print,#loginBox,footer,.stats,.tabs,#tab-schools,#tab-teachers,#tab-subjects,#tab-classes,#tab-requirements,#tab-assignments,#tab-generate{display:none!important}
+ body{background:white;color:#000}main{max-width:none;margin:0;padding:0}#app,#tab-print{display:block!important}
+ .panel,.tab-panel{box-shadow:none;border:0;padding:0;margin:0}#tab-print{display:block!important}#printOutput{display:block!important}
+ #printOutput .print-sheet{page-break-after:always;break-after:page;padding:8mm}#printOutput .print-sheet:last-child{page-break-after:auto;break-after:auto}
+ #printOutput h2{text-align:center;color:#000;margin:0 0 5px}#printOutput .print-subtitle{text-align:center;margin:0 0 12px;font-size:12px}
+ #printOutput table{font-size:10px;table-layout:fixed;width:100%}#printOutput th,#printOutput td{padding:6px;text-align:center;vertical-align:middle}
+}
 </style>
 </head>
 <body>
@@ -77,6 +79,7 @@ body{background:white;color:#000}main{max-width:none;margin:0;padding:0}#app,#ta
    <button data-tab="requirements">Vipindi kwa wiki</button>
    <button data-tab="assignments">Teacher Assignment</button>
    <button data-tab="generate">Generate Timetable</button>
+   <button data-tab="print">PRINT TIMETABLE</button>
   </nav>
 
   <section id="tab-schools" class="tab-panel active">
@@ -150,10 +153,6 @@ body{background:white;color:#000}main{max-width:none;margin:0;padding:0}#app,#ta
    </div>
    <button id="generateBtn" class="green">GENERATE THE TIME TABLE</button>
     <div id="generateMsg" class="message"></div>
-    <div class="panel no-print" style="margin-top:12px"><h3>Chapisha Ratiba (Print Timetable)</h3>
-     <p class="small">Chapisha ratiba ya shule nzima au chagua kidato na mkondo mmoja.</p>
-     <div class="grid">
-      <div><label>Aina ya ratiba ya kuchapisha</label><select id="printScope"><option value="school">Shule nzima – madarasa na mikondo yote</option><option value="class">Darasa / mkondo mmoja</option><option value="teacher">Mwalimu mmoja</option></select></div>
       <div><label>Chagua darasa / mwalimu</label><select id="printTarget"></select></div>
      </div><button id="printBtn" class="secondary">PRINT TIMETABLE</button>
     </div>
@@ -161,6 +160,20 @@ body{background:white;color:#000}main{max-width:none;margin:0;padding:0}#app,#ta
      <div><label>Angalia ratiba kwa</label><select id="viewType"><option value="class">Darasa</option><option value="teacher">Mwalimu</option></select></div>
      <div><label>Chagua darasa / mwalimu</label><select id="viewTarget"></select></div>
     </div><div id="timetableOutput"></div>
+  </section>
+
+  <section id="tab-print" class="tab-panel">
+   <h2>PRINT TIMETABLE – CHAPISHA RATIBA</h2>
+   <p class="small">Tengeneza ratiba kwanza kwenye kichupo cha Generate Timetable. Kisha chagua ratiba ya shule nzima, darasa/mkondo mmoja, au mwalimu mmoja.</p>
+   <div class="panel no-print">
+    <div class="grid">
+     <div><label>Aina ya ratiba ya kuchapisha</label><select id="printScope"><option value="school">Shule nzima – madarasa na mikondo yote</option><option value="class">Darasa / mkondo mmoja</option><option value="teacher">Mwalimu mmoja</option></select></div>
+     <div><label>Chagua darasa / mwalimu</label><select id="printTarget"></select></div>
+    </div>
+    <button id="printBtn" class="green">PRINT / CHAPISHA RATIBA</button>
+    <div id="printMsg" class="message"></div>
+   </div>
+   <div id="printOutput"></div>
   </section>
  </section>
 </main>
@@ -339,12 +352,12 @@ function renderTimetable(){
  $('timetableOutput').innerHTML=timetableTable(type,target,Number($('daysPerWeek').value),Number($('periodsPerDay').value));
 }
 function printTimetable(){
- if(!state.timetable.length){message('generateMsg','Tengeneza ratiba kwanza kabla ya kuprint.','err');return;}
+ if(!state.timetable.length){message('printMsg','Tengeneza ratiba kwanza kwenye kichupo cha Generate Timetable.','err');return;}
  const scope=$('printScope').value,target=$('printTarget').value,dc=Number($('daysPerWeek').value),pc=Number($('periodsPerDay').value);
  let html='';
- if(scope==='school')html=state.classes.map(c=>timetableTable('class',c.id,dc,pc)).join('');
- else{if(!target){message('generateMsg',scope==='class'?'Chagua darasa/mkondo wa kuprint.':'Chagua mwalimu wa kuprint.','err');return;}html=timetableTable(scope,target,dc,pc);}
- $('timetableOutput').innerHTML=html;window.print();renderTimetable();
+ if(scope==='school'){if(!state.classes.length){message('printMsg','Hakuna madarasa yaliyosajiliwa kwenye shule hii.','err');return;}html=state.classes.map(c=>timetableTable('class',c.id,dc,pc)).join('');}
+ else{if(!target){message('printMsg',scope==='class'?'Chagua darasa/mkondo wa kuprint.':'Chagua mwalimu wa kuprint.','err');return;}html=timetableTable(scope,target,dc,pc);}
+ $('printOutput').innerHTML=html;clearMessage('printMsg');window.print();
 }
 $('generateBtn').addEventListener('click',()=>{clearMessage('generateMsg');try{generate();}catch(e){message('generateMsg',e.message,'err');}});
 $('viewType').addEventListener('change',()=>{updateViewTargets();if(state.timetable.length)renderTimetable();});
