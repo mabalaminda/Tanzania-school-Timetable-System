@@ -28,7 +28,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .small{font-size:12px;color:#607080}.message{padding:10px;border-radius:7px;margin:10px 0;display:none;white-space:pre-wrap}
 .message.ok{display:block;background:#e8f7ee;color:#12643a}.message.err{display:block;background:#fff0ef;color:#9b2118}
 table{border-collapse:collapse;width:100%;margin-top:12px;font-size:13px}th,td{border:1px solid var(--line);padding:8px;text-align:left}th{background:#edf3f8}.break-cell{background:#fff4d6;text-align:center;font-weight:bold;min-width:88px}
-.overview-lesson{padding:3px 2px;border-bottom:1px solid #d7dee7;margin-bottom:3px}.overview-lesson:last-child{border-bottom:0}.school-overview table{font-size:11px}.school-overview td{min-width:125px;vertical-align:top}.table-wrap{overflow-x:auto}.hidden{display:none!important}.actions{display:flex;flex-wrap:wrap;gap:5px}
+.overview-lesson{padding:3px 2px;border-bottom:1px solid #d7dee7;margin-bottom:3px}.overview-lesson:last-child{border-bottom:0}.school-overview table{font-size:11px}.school-overview td{min-width:125px;vertical-align:top}.table-wrap{overflow-x:auto}.hidden{display:none!important}.actions{display:flex;flex-wrap:wrap;gap:5px}.draft-card{border:1px solid var(--line);border-radius:10px;padding:13px;margin:10px 0;background:#fff}.draft-card.selected{border:2px solid var(--blue);background:#f5f9ff}.draft-card.approved{border:2px solid var(--green);background:#f1fbf5}.draft-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.draft-actions button{min-width:125px}.muted-actions{opacity:.35;pointer-events:none}
 #loginBox{max-width:460px;margin:35px auto}\n#teacherPortal{max-width:1150px;margin:20px auto}\n#teacherPortal .print-subtitle{text-align:center;font-weight:bold}
 footer{text-align:center;color:#657386;padding:20px;font-size:12px}
 @media(max-width:600px){.stats{grid-template-columns:repeat(2,1fr)}header h1{font-size:17px}}
@@ -171,17 +171,23 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
   </section>
 
   <section id="tab-generate" class="tab-panel">
-   <h2>Generate The Time Table</h2><p class="small">Mfumo hutengeneza ratiba ya shule nzima kwa assignments zote kwa pamoja. Baada ya hapo unaweza kuona ratiba ya kila darasa/mkondo au mwalimu. Ratiba hii haijahifadhiwa kwenye database.</p>
-   <div class="grid">
-    <div><label>Siku za masomo kwa wiki</label><select id="daysPerWeek"><option value="5">5 (Jumatatu–Ijumaa)</option><option value="6">6 (Jumatatu–Jumamosi)</option></select></div>
-    <div><label>Vipindi kwa siku</label><input id="periodsPerDay" type="number" min="1" max="12" value="9"></div>
-    <div><label>Muda wa kuanza shule</label><input id="dayStartTime" type="time" value="08:00"></div>
-    <div><label>Muda wa kipindi (dakika)</label><input id="periodDuration" type="number" min="20" max="120" value="40"></div>
-    <div><label>Mwaka wa masomo</label><input id="academicYear" type="number" min="2020" max="2100" value="2026" required></div>
-   </div><p class="small">Kila kipindi ni dakika 40. Mapumziko mafupi: 10:40–11:00; chakula: 12:40–13:20. Mathematics, Physics, Chemistry na Biology zitapangwa tu kwenye vipindi vinavyoisha kabla au saa 6:20 mchana.</p>
-   <button id="generateBtn" class="green">GENERATE THE TIME TABLE</button>
+    <h2>Generate The Time Table</h2><p class="small">Tengeneza rasimu kwa hatua. Rasimu zote zinaonekana kwa Admin pekee mpaka uchague CORRECT kuidhinisha ratiba rasmi.</p>
+    <div class="grid">
+     <div><label>Siku za masomo kwa wiki</label><select id="daysPerWeek"><option value="5">5 (Jumatatu–Ijumaa)</option><option value="6">6 (Jumatatu–Jumamosi)</option></select></div>
+     <div><label>Vipindi kwa siku</label><input id="periodsPerDay" type="number" min="1" max="12" value="9"></div>
+     <div><label>Muda wa kuanza shule</label><input id="dayStartTime" type="time" value="08:00"></div>
+     <div><label>Muda wa kipindi (dakika)</label><input id="periodDuration" type="number" min="20" max="120" value="40"></div>
+     <div><label>Mwaka wa masomo</label><input id="academicYear" type="number" min="2020" max="2100" value="2026" required></div>
+    </div><p class="small">Kila kipindi ni dakika 40. Mapumziko mafupi: 10:40–11:00; chakula: 12:40–13:20. Mathematics, Physics, Chemistry na Biology zitapangwa tu kwenye vipindi vinavyoisha kabla au saa 6:20 mchana. Nafasi zisizo na somo zitaandikwa FREE kuanzia kipindi cha nne; hakuna FREE kabla ya kipindi cha nne.</p>
+    <button id="generateBtn" class="green">GENERATE ZERO DRAFT</button>
+    <button id="generateNextBtn" class="secondary" type="button">GENERATE NEXT DRAFT</button>
     <div id="generateMsg" class="message"></div>
-      <div><label>Select Class, Stream or Teacher</label><select id="printTarget"></select></div>
+    <div class="panel" style="margin-top:12px">
+     <h3>Draft Review & Final Approval</h3>
+     <p class="small">Bonyeza NOT CORRECT ili kuendelea na rasimu inayofuata. Bonyeza CORRECT kwenye rasimu unayoikubali ili iwe FINAL TIMETABLE na ionekane kwenye akaunti za walimu.</p>
+     <div id="draftReviewList"><p class="small">Bado hakuna rasimu iliyotengenezwa.</p></div>
+    </div>
+    <div><label>Select Class, Stream or Teacher</label><select id="printTarget"></select></div>
      </div><button id="printBtn" class="secondary">PRINT TIMETABLE</button>
     </div>
     <div class="grid no-print" style="margin-top:12px">
@@ -222,7 +228,7 @@ const SUPABASE_URL = 'https://slyidqcwuhrxbmdnfaqy.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_Xz-B3XLqMZrLxdVtI3vytw_ZpEAlD_6';
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = id => document.getElementById(id);
-const state = {user:null, role:null, teacherAccount:null, schools:[], teachers:[], teacherAccounts:[], subjects:[], classes:[], requirements:[], assignments:[], timetable:[]};
+const state = {user:null, role:null, teacherAccount:null, schools:[], teachers:[], teacherAccounts:[], subjects:[], classes:[], requirements:[], assignments:[], timetable:[], drafts:[], currentDraftId:null, approvedDraftId:null, draftSequence:0};
 let editingTeacherId=null;
 let editingSubjectId=null;
 let editingClassId=null;
@@ -357,13 +363,13 @@ async function loadTeacherPortal(account){
  const [{data:teacher,error:teacherError},{data:school,error:schoolError},{data:timetable,error:timetableError}]=await Promise.all([
   db.from('school_teachers').select('full_name,email').eq('id',account.teacher_id).eq('school_id',account.school_id).maybeSingle(),
   db.from('schools').select('school_name').eq('id',account.school_id).maybeSingle(),
-  db.from('school_timetables').select('*').eq('school_id',account.school_id).order('created_at',{ascending:false}).limit(1).maybeSingle()
+  db.from('school_timetables').select('*').eq('school_id',account.school_id).order('created_at',{ascending:false})
  ]);
  if(teacherError)throw teacherError;if(schoolError)throw schoolError;if(timetableError)throw timetableError;
  $('teacherWelcome').textContent=`Karibu ${teacher?.full_name||account.email}.`;
  if(!timetable){
   $('teacherSchoolYear').textContent=`${school?.school_name||''}`;
-  $('teacherScheduleOutput').innerHTML='<p class="small">Bado Admin hajatengeneza na kuhifadhi ratiba ya shule. Ratiba yako itaonekana hapa baada ya hatua hiyo.</p>';
+  $('teacherScheduleOutput').innerHTML='<p class="small">Bado Admin hajaidhinisha FINAL TIMETABLE. Ratiba yako itaonekana hapa baada ya Admin kubonyeza CORRECT.</p>';
   return;
  }
  const cfg=timetable.settings||{};
@@ -387,7 +393,7 @@ async function loadTeacherPortal(account){
   out+=`<tr><th>${dayNames[d]||('Day '+(d+1))}</th>`;
   for(let p=1;p<=periodCount;p++){
    const r=entries.find(x=>Number(x.day)===d&&Number(x.period)===p);
-   out+=`<td>${r?`${esc(r.class_name||'')}<br><strong>${esc(displaySubjectName(r.subject_name||'',school?.school_name))}</strong>`:'—'}</td>`;
+   out+=`<td>${r?`${esc(r.class_name||'')}<br><strong>${esc(displaySubjectName(r.subject_name||'',school?.school_name))}</strong>`:(p>=4?`<strong>FREE</strong><br><span class="small">${esc(times[p-1]||'')}</span>`:'')}</td>`;
   }
   out+='</tr>';
  }
@@ -494,7 +500,8 @@ document.querySelectorAll('.tabs button').forEach(btn=>btn.addEventListener('cli
  btn.classList.add('active');$('tab-'+btn.dataset.tab).classList.add('active');
 }));
 $('viewType').addEventListener('change',updateViewTargets);
-async function generate(){
+async function generate(draftLabel='ZERO DRAFT', draftSequence=0){
+ if(state.approvedDraftId)throw new Error('Ratiba ya mwisho tayari imeidhinishwa. Draft nyingine zimefungwa.');
  const dayCount=Number($('daysPerWeek').value),periodCount=Number($('periodsPerDay').value);
  const academicYear=Number($('academicYear').value);
  if(!Number.isInteger(academicYear)||academicYear<2020||academicYear>2100)throw new Error('Weka mwaka sahihi wa masomo, mfano 2026.');
@@ -596,18 +603,90 @@ async function generate(){
    const singles=units.filter(x=>x.length===1).length;
    const expected=state.assignments.reduce((n,a)=>n+Number(a.weekly_periods||0),0);
    if(state.timetable.length!==expected)throw new Error(`Ratiba haijakamilika: imepangwa ${state.timetable.length} kati ya ${expected} vipindi vinavyohitajika.`);
-   const {error:saveTimetableError}=await db.from('school_timetables').insert({
-    school_id:schoolId(),academic_year:academicYear,
-    settings:{days_per_week:dayCount,periods_per_day:periodCount,start_time:$('dayStartTime').value,period_duration:Number($('periodDuration').value)||40},
-    entries:state.timetable,created_by:state.user?.id||null
-   });
-   if(saveTimetableError)throw new Error('Ratiba imetengenezwa lakini haijahifadhiwa kwa walimu: '+saveTimetableError.message);
-   message('generateMsg',`RATIBA YA SHULE NZIMA YA MWAKA ${academicYear} IMETENGENEZWA. Jumla ya vipindi: ${state.timetable.length}. Double: ${doubles}; Single: ${singles}. Mathematics, Physics, Chemistry na Biology zimewekewa kikomo cha kumaliza ifikapo saa 6:20 mchana. Hakuna mwalimu aliyepewa madarasa mawili kwa wakati mmoja; vipindi vya kila darasa vimepangwa mfululizo bila mapengo ya ndani; na hakuna somo kuzidi vipindi viwili mfululizo. Sasa unaweza kuchagua darasa/mkondo au mwalimu kuangalia ratiba yake.`);
+   const fingerprint=state.timetable.map(x=>`${x.day}:${x.period}:${x.class_id}:${x.teacher_id}:${x.subject_id}`).sort().join('|');
+   const previousFingerprints=state.drafts.map(x=>x.settings?.fingerprint).filter(Boolean);
+   if(previousFingerprints.includes(fingerprint)){failed=true;continue;}
+   const settings={days_per_week:dayCount,periods_per_day:periodCount,start_time:$('dayStartTime').value,period_duration:Number($('periodDuration').value)||40,
+    draft_status:'pending',approval_status:'pending',draft_label:draftLabel,draft_sequence:draftSequence,fingerprint};
+   const {data:savedDraft,error:saveTimetableError}=await db.from('school_timetables').insert({
+    school_id:schoolId(),academic_year:academicYear,settings,entries:state.timetable,created_by:state.user?.id||null
+   }).select('*').single();
+   if(saveTimetableError)throw new Error('Rasimu imetengenezwa lakini haijahifadhiwa: '+saveTimetableError.message);
+   state.drafts.push(savedDraft);state.currentDraftId=savedDraft.id;state.draftSequence=Math.max(state.draftSequence,draftSequence);
+   renderDraftReview();
+   message('generateMsg',`${draftLabel} imetengenezwa na kuhifadhiwa kwa Admin pekee. Jumla ya vipindi: ${state.timetable.length}. Double: ${doubles}; Single: ${singles}. Haijatumwa kwa walimu. Kagua rasimu kisha bonyeza CORRECT au NOT CORRECT.`);
    return;
   }
  }
  throw new Error('Mfumo umeshindwa kupata mgawanyo unaokidhi walimu na madarasa bila migongano. Hakiki idadi ya vipindi kwa wiki, assignments na upatikanaji wa walimu; kisha jaribu tena.');
 }
+
+function draftTitle(d){return d.settings?.draft_label||'DRAFT';}
+function renderDraftReview(){
+ const host=$('draftReviewList');if(!host)return;
+ if(!state.drafts.length){host.innerHTML='<p class="small">Bado hakuna rasimu iliyotengenezwa.</p>';return;}
+ const ordered=[...state.drafts].sort((a,b)=>(Number(a.settings?.draft_sequence)||0)-(Number(b.settings?.draft_sequence)||0));
+ host.innerHTML=ordered.map(d=>{
+  const approved=d.settings?.approval_status==='approved',locked=!!state.approvedDraftId&&!approved,selected=String(d.id)===String(state.currentDraftId);
+  const status=approved?'FINAL TIMETABLE – APPROVED':(d.settings?.approval_status==='rejected'?'NOT CORRECT':(locked?'LOCKED':'PENDING REVIEW'));
+  return `<div class="draft-card ${approved?'approved':''} ${selected?'selected':''}">
+   <strong>${esc(draftTitle(d))}</strong> <span class="small">• ${esc(status)}</span>
+   <div class="small">Academic Year: ${esc(d.academic_year||'')} • Periods: ${(d.entries||[]).length}</div>
+   <div class="draft-actions ${locked?'muted-actions':''}">
+    <button type="button" class="green" data-draft-correct="${esc(d.id)}" ${approved||locked?'disabled':''}>CORRECT</button>
+    <button type="button" class="danger" data-draft-reject="${esc(d.id)}" ${approved||locked?'disabled':''}>NOT CORRECT</button>
+    <button type="button" class="secondary" data-draft-view="${esc(d.id)}">VIEW DRAFT</button>
+   </div></div>`;
+ }).join('');
+}
+async function viewDraftById(id){
+ const d=state.drafts.find(x=>String(x.id)===String(id));if(!d)return;
+ state.currentDraftId=d.id;state.timetable=Array.isArray(d.entries)?d.entries:[];
+ const cfg=d.settings||{};
+ $('daysPerWeek').value=String(cfg.days_per_week||5);$('periodsPerDay').value=String(cfg.periods_per_day||9);
+ $('dayStartTime').value=cfg.start_time||'08:00';$('periodDuration').value=String(cfg.period_duration||40);
+ $('academicYear').value=d.academic_year||$('academicYear').value;
+ $('viewType').value='school';updateViewTargets();renderTimetable();renderDraftReview();
+}
+async function approveDraft(id){
+ if(state.approvedDraftId)throw new Error('Ratiba ya mwisho tayari imeidhinishwa.');
+ const chosen=state.drafts.find(x=>String(x.id)===String(id));if(!chosen)throw new Error('Rasimu haijapatikana.');
+ const settings={...(chosen.settings||{}),draft_status:'approved',approval_status:'approved',approved_at:new Date().toISOString(),approved_by:state.user?.id||null};
+ const {error}=await db.from('school_timetables').update({settings}).eq('id',chosen.id).eq('school_id',schoolId());
+ if(error)throw new Error('Imeshindikana kuidhinisha ratiba. Hakiki ruhusa za UPDATE kwenye school_timetables: '+error.message);
+ chosen.settings=settings;state.approvedDraftId=chosen.id;state.currentDraftId=chosen.id;
+ for(const other of state.drafts.filter(x=>String(x.id)!==String(chosen.id))){
+  const otherSettings={...(other.settings||{}),draft_status:'locked',approval_status:'locked'};
+  const result=await db.from('school_timetables').update({settings:otherSettings}).eq('id',other.id).eq('school_id',schoolId());
+  if(!result.error)other.settings=otherSettings;
+ }
+ await viewDraftById(chosen.id);renderDraftReview();
+ message('generateMsg',`${draftTitle(chosen)} imeidhinishwa kuwa FINAL TIMETABLE. Ratiba hii pekee sasa itaonekana kwenye akaunti za walimu.`);
+}
+async function rejectDraft(id){
+ if(state.approvedDraftId)throw new Error('Rasimu zimefungwa baada ya idhini ya mwisho.');
+ const d=state.drafts.find(x=>String(x.id)===String(id));if(!d)throw new Error('Rasimu haijapatikana.');
+ const settings={...(d.settings||{}),draft_status:'rejected',approval_status:'rejected'};
+ const {error}=await db.from('school_timetables').update({settings}).eq('id',d.id).eq('school_id',schoolId());
+ if(error)throw new Error('Imeshindikana kuhifadhi NOT CORRECT: '+error.message);
+ d.settings=settings;renderDraftReview();
+ const next=state.drafts.filter(x=>!['rejected','locked','approved'].includes(x.settings?.approval_status))
+  .sort((a,b)=>(Number(a.settings?.draft_sequence)||0)-(Number(b.settings?.draft_sequence)||0))[0];
+ if(next){await viewDraftById(next.id);message('generateMsg',`${draftTitle(d)} imewekwa NOT CORRECT. Unaangalia rasimu inayofuata.`);}
+ else{
+  const seq=state.draftSequence+1,label=seq===1?'FIRST DRAFT':seq===2?'SECOND DRAFT':`DRAFT ${seq}`;
+  await generate(label,seq);
+ }
+}
+$('draftReviewList').addEventListener('click',async e=>{
+ const correct=e.target.closest('[data-draft-correct]'),reject=e.target.closest('[data-draft-reject]'),view=e.target.closest('[data-draft-view]');
+ try{
+  if(correct){if(!confirm('Approve this draft as the FINAL TIMETABLE and publish it to all teacher accounts?'))return;await approveDraft(correct.dataset.draftCorrect);}
+  else if(reject)await rejectDraft(reject.dataset.draftReject);
+  else if(view)await viewDraftById(view.dataset.draftView);
+ }catch(err){message('generateMsg',err.message||'Draft action failed.','err');}
+});
+
 function buildPeriodTimes(count){
  const start=$('dayStartTime')?.value||'08:00';
  const duration=Math.max(20,Number($('periodDuration')?.value)||40);
@@ -634,8 +713,9 @@ function timetableTable(type,target,dayCount,periodCount){
  for(let p=1;p<=periodCount;p++){const range=periodTimeRange(p);const label=$('schoolType').value==='Secondary School'?'Period':'Kipindi';out+=`<th>${label} ${p}<br><span class="small">${range}</span></th>`;if(p===4)out+=breakHeader(shortBreakLabel,'10:40 – 11:00');if(p===6)out+=breakHeader(lunchBreakLabel,'12:40 – 13:20');}
  out+='</tr></thead><tbody>';
  for(let d=0;d<dayCount;d++){out+=`<tr><th>${days[d]}</th>`;
-  for(let p=1;p<=periodCount;p++){const r=filtered.find(x=>x.day===d&&x.period===p);let cell='—';
+  for(let p=1;p<=periodCount;p++){const r=filtered.find(x=>x.day===d&&x.period===p);let cell='';
    if(r)cell=type==='class'?`${esc(displaySubjectName(r.subject_name))}<br><span class="small">${esc(r.teacher_name)}</span>`:`${esc(r.class_name)}<br><span class="small">${esc(displaySubjectName(r.subject_name))}</span>`;
+   else if(p>=4)cell=`<strong>FREE</strong><br><span class="small">${esc(periodTimeRange(p))}</span>`;
    out+=`<td>${cell}</td>`;if(p===4)out+=`<td class="break-cell"><strong>${shortBreakLabel}</strong><br>10:40 – 11:00</td>`;if(p===6)out+=`<td class="break-cell"><strong>${lunchBreakLabel}</strong><br>12:40 – 13:20</td>`;
   }out+='</tr>';
  }
@@ -649,7 +729,7 @@ function schoolOverviewTable(dayCount,periodCount){
  let out=`<section class="print-sheet school-overview"><h2>${esc(schoolName)}</h2><p class="print-subtitle">MWAKA WA MASOMO: ${esc($('academicYear').value||'')}</p><p class="print-subtitle">RATIBA YA JUMLA YA SHULE NZIMA – MADARASA, MIKONDO, MASOMO NA WALIMU</p><div class="table-wrap"><table><thead><tr><th>Siku / Kipindi</th>`;
  for(let p=1;p<=periodCount;p++){out+=`<th>Kipindi ${p}<br><span class="small">${periodTimeRange(p)}</span></th>`;if(p===4)out+=breakHeader(shortBreakLabel,'10:40 – 11:00');if(p===6)out+=breakHeader(lunchBreakLabel,'12:40 – 13:20');}
  out+='</tr></thead><tbody>';
- for(let d=0;d<dayCount;d++){out+=`<tr><th>${days[d]}</th>`;for(let p=1;p<=periodCount;p++){const lessons=state.timetable.filter(r=>r.day===d&&r.period===p).sort((a,b)=>(a.class_name||'').localeCompare(b.class_name||''));const cell=lessons.length?lessons.map(r=>`<div class="overview-lesson"><strong>${esc(r.class_name)}</strong>: ${esc(displaySubjectName(r.subject_name))}<br><span class="small">${esc(r.teacher_name)}</span></div>`).join(''):'—';out+=`<td>${cell}</td>`;if(p===4)out+=`<td class="break-cell"><strong>${shortBreakLabel}</strong><br>10:40 – 11:00</td>`;if(p===6)out+=`<td class="break-cell"><strong>${lunchBreakLabel}</strong><br>12:40 – 13:20</td>`;}out+='</tr>'; }
+ for(let d=0;d<dayCount;d++){out+=`<tr><th>${days[d]}</th>`;for(let p=1;p<=periodCount;p++){const lessons=state.timetable.filter(r=>r.day===d&&r.period===p).sort((a,b)=>(a.class_name||'').localeCompare(b.class_name||''));const lessonClassIds=new Set(lessons.map(r=>String(r.class_id)));const freeClasses=p>=4?state.classes.filter(c=>!lessonClassIds.has(String(c.id))).map(c=>`<div class="overview-lesson"><strong>${esc(classLabel(c))}</strong>: FREE<br><span class="small">${esc(periodTimeRange(p))}</span></div>`):[];const lessonCells=lessons.map(r=>`<div class="overview-lesson"><strong>${esc(r.class_name)}</strong>: ${esc(displaySubjectName(r.subject_name))}<br><span class="small">${esc(r.teacher_name)}</span></div>`);const cell=[...lessonCells,...freeClasses].join('')||'—';out+=`<td>${cell}</td>`;if(p===4)out+=`<td class="break-cell"><strong>${shortBreakLabel}</strong><br>10:40 – 11:00</td>`;if(p===6)out+=`<td class="break-cell"><strong>${lunchBreakLabel}</strong><br>12:40 – 13:20</td>`;}out+='</tr>'; }
  return out+'</tbody></table></div><p class="small">Kila kisanduku kinaonyesha darasa/mkondo, somo na mwalimu anayefundisha katika kipindi hicho.</p></section>';
 }
 function renderTimetable(){
@@ -705,7 +785,15 @@ function downloadTimetable(){
   const blob=new Blob([file],{type:'text/html;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=safeName+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);clearMessage('printMsg');message('printMsg','Ratiba imepakuliwa. Unaweza kuifungua kwenye simu/kompyuta au kuichapisha.','ok');
  }catch(e){message('printMsg',e.message,'err');}
 }
-$('generateBtn').addEventListener('click',async()=>{clearMessage('generateMsg');try{await generate();}catch(e){message('generateMsg',e.message,'err');}});
+$('generateBtn').addEventListener('click',async()=>{clearMessage('generateMsg');try{
+ if(state.drafts.length)throw new Error('Zero Draft tayari ipo. Tumia GENERATE NEXT DRAFT au NOT CORRECT kuendelea.');
+ state.draftSequence=0;await generate('ZERO DRAFT',0);
+ }catch(e){message('generateMsg',e.message,'err');}});
+$('generateNextBtn').addEventListener('click',async()=>{clearMessage('generateMsg');try{
+ if(state.approvedDraftId)throw new Error('Final Timetable tayari imeidhinishwa; rasimu nyingine zimefungwa.');
+ const seq=state.draftSequence+1,label=seq===1?'FIRST DRAFT':seq===2?'SECOND DRAFT':`DRAFT ${seq}`;
+ await generate(label,seq);
+ }catch(e){message('generateMsg',e.message,'err');}});
 $('viewType').addEventListener('change',()=>{updateViewTargets();$('timetableOutput').innerHTML='<p class="small">Chagua darasa au mwalimu kisha bonyeza VIEW TIMETABLE.</p>';});
 $('viewTarget').addEventListener('change',()=>{clearMessage('viewMsg');});
 $('viewDownloadBtn').addEventListener('click',downloadViewTimetable);
