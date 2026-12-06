@@ -243,6 +243,27 @@ function message(id,text,kind='ok'){const el=$(id);el.textContent=text;el.classN
 function clearMessage(id){const el=$(id);el.textContent='';el.className='message';}
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function schoolId(){return $('schoolSelect').value;}
+function displaySubjectName(name, schoolNameOverride){
+ const activeSchoolName = schoolNameOverride ?? state.schools.find(s=>String(s.id)===String(schoolId()))?.school_name ?? '';
+ const original = String(name ?? '').trim();
+ if(!/kisongo/i.test(activeSchoolName)) return original;
+ const normalized = original.toLowerCase().replace(/\s*\/\s*/g,'/').replace(/\s+/g,' ').trim();
+ const kisongoSubjects = {
+  'biology':'Biology / Life Skills',
+  'biology/life skills':'Biology / Life Skills',
+  'biology/life skills':'Biology / Life Skills',
+  'life skills':'Biology / Life Skills',
+  'physics':'Physics / Acting',
+  'physics/acting':'Physics / Acting',
+  'acting':'Physics / Acting',
+  'chemistry':'Chemistry / Theatre Art',
+  'chemistry/theatre art':'Chemistry / Theatre Art',
+  'chemistry/theatr art':'Chemistry / Theatre Art',
+  'theatre art':'Chemistry / Theatre Art',
+  'theatr art':'Chemistry / Theatre Art'
+ };
+ return kisongoSubjects[normalized] || original;
+}
 function requireSchool(){if(!schoolId())throw new Error('Tafadhali sajili au chagua shule kwanza.');}
 function options(el,items,labelFn,placeholder='-- Chagua --'){el.innerHTML=`<option value="">${placeholder}</option>`+items.map(x=>`<option value="${esc(x.id)}">${esc(labelFn(x))}</option>`).join('');}
 async function run(action){try{return await action();}catch(e){console.error(e);throw e;}}
@@ -276,14 +297,14 @@ function renderAll(){
  $('teachersTable').innerHTML=state.teachers.map(t=>`<tr><td>${esc(t.full_name)}</td><td>${esc(t.staff_id)}</td><td>${esc(t.email)}</td><td><button type="button" class="secondary" data-edit-teacher="${esc(t.id)}">Edit</button> <button type="button" class="danger" data-delete-teacher="${esc(t.id)}">Delete</button></td></tr>`).join('');
  options($('accountTeacher'),state.teachers,t=>t.full_name,'-- Chagua mwalimu --');
  $('teacherAccountsTable').innerHTML=state.teacherAccounts.map(a=>{const t=state.teachers.find(x=>x.id===a.teacher_id);return `<tr><td>${esc(t?.full_name||'Mwalimu')}</td><td>${esc(a.email)}</td><td>${a.is_active?'Akaunti ipo / Active':'Imesimamishwa'}</td></tr>`;}).join('');
- $('subjectsTable').innerHTML=state.subjects.map(s=>`<tr><td>${esc(s.subject_name)}</td><td>${esc(s.education_level)}</td><td><button type="button" class="secondary" data-edit-subject="${esc(s.id)}">Edit</button> <button type="button" class="danger" data-delete-subject="${esc(s.id)}">Delete</button></td></tr>`).join('');
+ $('subjectsTable').innerHTML=state.subjects.map(s=>`<tr><td>${esc(displaySubjectName(s.subject_name))}</td><td>${esc(s.education_level)}</td><td><button type="button" class="secondary" data-edit-subject="${esc(s.id)}">Edit</button> <button type="button" class="danger" data-delete-subject="${esc(s.id)}">Delete</button></td></tr>`).join('');
  $('classesTable').innerHTML=state.classes.map(c=>`<tr><td>${esc(c.education_level)}</td><td>${esc(c.form_level)}</td><td>${esc(c.stream)}</td><td><button type="button" class="secondary" data-edit-class="${esc(c.id)}">View / Edit</button> <button type="button" class="danger" data-delete-class="${esc(c.id)}">Delete</button></td></tr>`).join('');
  options($('reqClass'),state.classes,classLabel);options($('assignClass'),state.classes,classLabel);
- options($('reqSubject'),state.subjects,s=>`${s.subject_name} (${s.education_level})`);
- options($('assignSubject'),state.subjects,s=>`${s.subject_name} (${s.education_level})`);
+ options($('reqSubject'),state.subjects,s=>`${displaySubjectName(s.subject_name)} (${s.education_level})`);
+ options($('assignSubject'),state.subjects,s=>`${displaySubjectName(s.subject_name)} (${s.education_level})`);
  options($('assignTeacher'),state.teachers,t=>t.full_name);
- $('requirementsTable').innerHTML=state.requirements.map(r=>`<tr><td>${esc(r.school_classes?.form_level||'')} ${esc(r.school_classes?.stream||'')}</td><td>${esc(r.subjects?.subject_name||'')}</td><td>${esc(r.weekly_periods)}</td><td><button type="button" class="secondary" data-edit-requirement="${esc(r.id)}">View / Edit</button> <button type="button" class="danger" data-delete-requirement="${esc(r.id)}">Delete</button></td></tr>`).join('');
- $('assignmentsTable').innerHTML=state.assignments.map(a=>`<tr><td>${esc(a.school_teachers?.full_name||'')}</td><td>${esc(a.subjects?.subject_name||'')}</td><td>${esc(a.school_classes?.form_level||'')} ${esc(a.school_classes?.stream||'')}</td><td>${esc(a.weekly_periods)}</td><td><button type="button" class="secondary" data-edit-assignment="${esc(a.id)}">View / Edit</button> <button type="button" class="danger" data-delete-assignment="${esc(a.id)}">Delete</button></td></tr>`).join('');
+ $('requirementsTable').innerHTML=state.requirements.map(r=>`<tr><td>${esc(r.school_classes?.form_level||'')} ${esc(r.school_classes?.stream||'')}</td><td>${esc(displaySubjectName(r.subjects?.subject_name||''))}</td><td>${esc(r.weekly_periods)}</td><td><button type="button" class="secondary" data-edit-requirement="${esc(r.id)}">View / Edit</button> <button type="button" class="danger" data-delete-requirement="${esc(r.id)}">Delete</button></td></tr>`).join('');
+ $('assignmentsTable').innerHTML=state.assignments.map(a=>`<tr><td>${esc(a.school_teachers?.full_name||'')}</td><td>${esc(displaySubjectName(a.subjects?.subject_name||''))}</td><td>${esc(a.school_classes?.form_level||'')} ${esc(a.school_classes?.stream||'')}</td><td>${esc(a.weekly_periods)}</td><td><button type="button" class="secondary" data-edit-assignment="${esc(a.id)}">View / Edit</button> <button type="button" class="danger" data-delete-assignment="${esc(a.id)}">Delete</button></td></tr>`).join('');
  updateViewTargets();
 }
 function updateViewTargets(){
@@ -361,7 +382,7 @@ async function loadTeacherPortal(account){
   out+=`<tr><th>${dayNames[d]||('Day '+(d+1))}</th>`;
   for(let p=1;p<=periodCount;p++){
    const r=entries.find(x=>Number(x.day)===d&&Number(x.period)===p);
-   out+=`<td>${r?`${esc(r.class_name||'')}<br><strong>${esc(r.subject_name||'')}</strong>`:'—'}</td>`;
+   out+=`<td>${r?`${esc(r.class_name||'')}<br><strong>${esc(displaySubjectName(r.subject_name||'',school?.school_name))}</strong>`:'—'}</td>`;
   }
   out+='</tr>';
  }
@@ -431,7 +452,7 @@ $('cancelSubjectEdit').addEventListener('click',resetSubjectForm);
 $('subjectsTable').addEventListener('click',async e=>{
  const edit=e.target.closest('[data-edit-subject]');
  const del=e.target.closest('[data-delete-subject]');
- if(edit){const subject=state.subjects.find(x=>x.id===edit.dataset.editSubject);if(!subject)return;editingSubjectId=subject.id;$('subjectName').value=subject.subject_name||'';$('subjectLevel').value=subject.education_level||'O-Level';$('saveSubject').textContent='Update Subject';$('cancelSubjectEdit').style.display='inline-block';$('subjectName').focus();return;}
+ if(edit){const subject=state.subjects.find(x=>x.id===edit.dataset.editSubject);if(!subject)return;editingSubjectId=subject.id;$('subjectName').value=displaySubjectName(subject.subject_name||'');$('subjectLevel').value=subject.education_level||'O-Level';$('saveSubject').textContent='Update Subject';$('cancelSubjectEdit').style.display='inline-block';$('subjectName').focus();return;}
  if(del){
   const id=del.dataset.deleteSubject;const subject=state.subjects.find(x=>x.id===id);if(!subject)return;
   const assigned=state.assignments.some(a=>a.subject_id===id);
@@ -445,7 +466,7 @@ $('subjectsTable').addEventListener('click',async e=>{
 });
 $('saveSubject').addEventListener('click',async()=>{
  clearMessage('subjectMsg');try{requireSchool();const name=$('subjectName').value.trim();if(!name)throw new Error('Enter the subject name.');
- const payload={subject_name:name,education_level:$('subjectLevel').value};
+ const payload={subject_name:displaySubjectName(name),education_level:$('subjectLevel').value};
  if(editingSubjectId){const {error}=await db.from('subjects').update(payload).eq('id',editingSubjectId).eq('school_id',schoolId());if(error)throw error;message('subjectMsg','Subject updated successfully.');}
  else{const {error}=await db.from('subjects').insert({...payload,school_id:schoolId()});if(error)throw error;message('subjectMsg','Subject saved successfully.');}
  resetSubjectForm();await loadSchoolData();
@@ -475,7 +496,7 @@ async function generate(){
  if(!state.assignments.length)throw new Error('Hakuna Teacher Assignment. Hifadhi assignments kwanza.');
  if(periodCount<1||periodCount>12)throw new Error('Vipindi kwa siku viwe kati ya 1 na 12.');
  const teacherName=id=>state.teachers.find(x=>x.id===id)?.full_name||'';
- const subjectName=id=>state.subjects.find(x=>x.id===id)?.subject_name||'';
+ const subjectName=id=>displaySubjectName(state.subjects.find(x=>x.id===id)?.subject_name||'');
  const isMorningScienceSubject=name=>/^(mathematics|maths?|physics|chemistry|chem|biology|bio)\b/i.test(String(name||'').trim());
  const endsBy1220=period=>{
   const range=periodTimeRange(period);
@@ -602,7 +623,7 @@ function timetableTable(type,target,dayCount,periodCount){
  out+='</tr></thead><tbody>';
  for(let d=0;d<dayCount;d++){out+=`<tr><th>${days[d]}</th>`;
   for(let p=1;p<=periodCount;p++){const r=filtered.find(x=>x.day===d&&x.period===p);let cell='—';
-   if(r)cell=type==='class'?`${esc(r.subject_name)}<br><span class="small">${esc(r.teacher_name)}</span>`:`${esc(r.class_name)}<br><span class="small">${esc(r.subject_name)}</span>`;
+   if(r)cell=type==='class'?`${esc(displaySubjectName(r.subject_name))}<br><span class="small">${esc(r.teacher_name)}</span>`:`${esc(r.class_name)}<br><span class="small">${esc(displaySubjectName(r.subject_name))}</span>`;
    out+=`<td>${cell}</td>`;if(p===4)out+=`<td class="break-cell"><strong>${shortBreakLabel}</strong><br>10:40 – 11:00</td>`;if(p===6)out+=`<td class="break-cell"><strong>${lunchBreakLabel}</strong><br>12:40 – 13:20</td>`;
   }out+='</tr>';
  }
@@ -616,7 +637,7 @@ function schoolOverviewTable(dayCount,periodCount){
  let out=`<section class="print-sheet school-overview"><h2>${esc(schoolName)}</h2><p class="print-subtitle">MWAKA WA MASOMO: ${esc($('academicYear').value||'')}</p><p class="print-subtitle">RATIBA YA JUMLA YA SHULE NZIMA – MADARASA, MIKONDO, MASOMO NA WALIMU</p><div class="table-wrap"><table><thead><tr><th>Siku / Kipindi</th>`;
  for(let p=1;p<=periodCount;p++){out+=`<th>Kipindi ${p}<br><span class="small">${periodTimeRange(p)}</span></th>`;if(p===4)out+=breakHeader(shortBreakLabel,'10:40 – 11:00');if(p===6)out+=breakHeader(lunchBreakLabel,'12:40 – 13:20');}
  out+='</tr></thead><tbody>';
- for(let d=0;d<dayCount;d++){out+=`<tr><th>${days[d]}</th>`;for(let p=1;p<=periodCount;p++){const lessons=state.timetable.filter(r=>r.day===d&&r.period===p).sort((a,b)=>(a.class_name||'').localeCompare(b.class_name||''));const cell=lessons.length?lessons.map(r=>`<div class="overview-lesson"><strong>${esc(r.class_name)}</strong>: ${esc(r.subject_name)}<br><span class="small">${esc(r.teacher_name)}</span></div>`).join(''):'—';out+=`<td>${cell}</td>`;if(p===4)out+=`<td class="break-cell"><strong>${shortBreakLabel}</strong><br>10:40 – 11:00</td>`;if(p===6)out+=`<td class="break-cell"><strong>${lunchBreakLabel}</strong><br>12:40 – 13:20</td>`;}out+='</tr>'; }
+ for(let d=0;d<dayCount;d++){out+=`<tr><th>${days[d]}</th>`;for(let p=1;p<=periodCount;p++){const lessons=state.timetable.filter(r=>r.day===d&&r.period===p).sort((a,b)=>(a.class_name||'').localeCompare(b.class_name||''));const cell=lessons.length?lessons.map(r=>`<div class="overview-lesson"><strong>${esc(r.class_name)}</strong>: ${esc(displaySubjectName(r.subject_name))}<br><span class="small">${esc(r.teacher_name)}</span></div>`).join(''):'—';out+=`<td>${cell}</td>`;if(p===4)out+=`<td class="break-cell"><strong>${shortBreakLabel}</strong><br>10:40 – 11:00</td>`;if(p===6)out+=`<td class="break-cell"><strong>${lunchBreakLabel}</strong><br>12:40 – 13:20</td>`;}out+='</tr>'; }
  return out+'</tbody></table></div><p class="small">Kila kisanduku kinaonyesha darasa/mkondo, somo na mwalimu anayefundisha katika kipindi hicho.</p></section>';
 }
 function renderTimetable(){
