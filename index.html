@@ -26,7 +26,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:15px}
 .stat{text-align:center;margin:0;padding:13px}.stat strong{display:block;font-size:25px;color:var(--blue)}
 .small{font-size:12px;color:#607080}.message{padding:10px;border-radius:7px;margin:10px 0;display:none;white-space:pre-wrap}
-.message.ok{display:block;background:#e8f7ee;color:#12643a}.message.err{display:block;background:#fff0ef;color:#9b2118}
+.message.ok{display:block;background:#e8f7ee;color:#12643a}.published-banner{display:none;background:#e8f7ee;border:2px solid #16a34a;color:#12643a;border-radius:10px;padding:14px;margin:12px 0;font-weight:800;text-align:center}.published-banner.show{display:block}.published-banner .published-sub{font-size:12px;font-weight:700;margin-top:5px}.message.err{display:block;background:#fff0ef;color:#9b2118}
 table{border-collapse:collapse;width:100%;margin-top:12px;font-size:13px}th,td{border:1px solid var(--line);padding:8px;text-align:left}th{background:#edf3f8}.break-cell{background:#fff4d6;text-align:center;font-weight:bold;min-width:88px}
 .overview-lesson{padding:3px 2px;border-bottom:1px solid #d7dee7;margin-bottom:3px}.overview-lesson:last-child{border-bottom:0}.school-overview table{font-size:11px}.school-overview td{min-width:125px;vertical-align:top}.table-wrap{overflow-x:auto}.hidden{display:none!important}.actions{display:flex;flex-wrap:wrap;gap:5px}
 #loginBox{max-width:460px;margin:35px auto}\n#teacherPortal{max-width:1150px;margin:20px auto}\n#teacherPortal .print-subtitle{text-align:center;font-weight:bold}
@@ -64,10 +64,11 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
    <h2>TEACHER DASHBOARD – DASHIBODI YA MWALIMU</h2>
    <p id="teacherWelcome" class="small"></p>
    <p id="teacherSchoolYear" class="print-subtitle"></p>
+   <div id="teacherPublishedBanner" class="published-banner" role="status">NOW TIME TABLE FOR 2027 CREATED AND PUBLISHED<div class="published-sub">FINAL TIMETABLE • PUBLISHED</div></div>
    <div id="teacherScheduleMessage" class="message"></div>
    <div class="grid no-print" style="margin:12px 0">
-    <div><label for="teacherTimetableType">Timetable Type / Aina ya Ratiba</label><select id="teacherTimetableType"><option value="school">General School Timetable – Ratiba ya Jumla ya Shule</option><option value="class">Class Timetable – Ratiba ya Darasa</option><option value="stream">Stream Timetable – Ratiba ya Mkondo</option><option value="teacher">Teacher Timetable – Ratiba ya Mwalimu</option></select></div>
-    <div><label for="teacherTimetableTarget">Select Class, Stream or Teacher</label><select id="teacherTimetableTarget" disabled><option value="">Whole School</option></select></div>
+    <div><label for="teacherTimetableType">Timetable Type / Aina ya Ratiba</label><select id="teacherTimetableType"><option value="school">Whole School Timetable – Ratiba ya Shule Nzima</option><option value="class">Class / Stream Timetable – Ratiba ya Darasa na Mkondo</option></select></div>
+    <div><label for="teacherTimetableTarget">Select Class / Stream</label><select id="teacherTimetableTarget" disabled><option value="">Whole School</option></select></div>
    </div>
    <div class="grid no-print" style="margin-bottom:12px;grid-template-columns:repeat(3,minmax(0,1fr))">
     <button id="teacherViewBtn" type="button">VIEW</button><button id="teacherDownloadBtn" class="secondary" type="button">DOWNLOAD</button><button id="teacherPrintBtn" class="secondary" type="button">PRINT</button>
@@ -402,25 +403,22 @@ let teacherPortalContext=null;
 function teacherPortalOptions(){
  const type=$('teacherTimetableType').value,sel=$('teacherTimetableTarget');
  let values=[];
- if(type==='class'||type==='stream'){
+ if(type==='class'){
   values=[...new Set((teacherPortalContext?.entries||[]).map(x=>String(x.class_name||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
- }else if(type==='teacher'){
-  values=[...new Map((teacherPortalContext?.entries||[]).filter(x=>x.teacher_id).map(x=>[String(x.teacher_id),{id:String(x.teacher_id),name:x.teacher_name||'Teacher'}])).values()];
  }
- sel.innerHTML=type==='school'?'<option value="">Whole School</option>':values.map(v=>type==='teacher'?`<option value="${esc(v.id)}">${esc(v.name)}</option>`:`<option value="${esc(v)}">${esc(v)}</option>`).join('');
+ sel.innerHTML=type==='school'?'<option value="">Whole School</option>':values.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');
  sel.disabled=type==='school';
 }
 function renderTeacherSelectedTimetable(){
  const ctx=teacherPortalContext;if(!ctx||!ctx.timetable){message('teacherScheduleMessage','Bado Admin hajaidhinisha ratiba.','err');return;}
  const type=$('teacherTimetableType').value,target=$('teacherTimetableTarget').value;
  let rows=ctx.entries||[];
- if(type==='class'||type==='stream')rows=rows.filter(x=>String(x.class_name||'')===target);
- if(type==='teacher')rows=rows.filter(x=>String(x.teacher_id||'')===target);
+ if(type==='class')rows=rows.filter(x=>String(x.class_name||'')===target);
  if(type!=='school'&&!target){message('teacherScheduleMessage','Chagua darasa, mkondo au mwalimu kwanza.','err');return;}
  if(!rows.length){$('teacherScheduleOutput').innerHTML='<p class="small">No timetable entries found for this selection.</p>';message('teacherScheduleMessage','Hakuna vipindi vilivyopatikana kwa uchaguzi huu.','err');return;}
  const days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
  rows=[...rows].sort((a,b)=>Number(a.day)-Number(b.day)||Number(a.period)-Number(b.period));
- const title=type==='school'?'GENERAL SCHOOL TIMETABLE':type==='class'?'CLASS TIMETABLE':type==='stream'?'STREAM TIMETABLE':'TEACHER TIMETABLE';
+ const title=type==='school'?'GENERAL SCHOOL TIMETABLE':'CLASS / STREAM TIMETABLE';
  let html=`<section class="print-sheet"><h2 style="text-align:center">${esc(ctx.school?.school_name||'SCHOOL')}</h2><p class="print-subtitle">${title} • ACADEMIC YEAR ${esc(ctx.timetable.academic_year)}</p><table><thead><tr><th>DAY</th><th>PERIOD</th><th>CLASS / STREAM</th><th>SUBJECT</th><th>TEACHER</th></tr></thead><tbody>`;
  for(const r of rows)html+=`<tr><td>${esc(days[Number(r.day)]||('Day '+(Number(r.day)+1)))}</td><td>${esc(r.period)}</td><td>${esc(r.class_name||'')}</td><td>${esc(displaySubjectName(r.subject_name||'',ctx.school?.school_name))}</td><td>${esc(r.teacher_name||'')}</td></tr>`;
  html+='</tbody></table></section>';
@@ -435,15 +433,18 @@ async function loadTeacherPortal(account){
  if(teacherError)throw new Error('Imeshindikana kusoma taarifa za mwalimu: '+teacherError.message);
  if(schoolError)throw new Error('Imeshindikana kusoma shule: '+schoolError.message);
  if(timetableError)throw new Error('Akaunti ya mwalimu haina ruhusa ya kusoma ratiba iliyochapishwa. Admin akague RLS ya school_timetables: '+timetableError.message);
- const approved=(timetableRows||[]).find(x=>['approved','published','final'].includes(String(x.settings?.approval_status||x.status||'').toLowerCase()))||null;
+ const approved=(timetableRows||[]).find(x=>{const st=String(x.settings?.approval_status||'').toLowerCase();const rowSt=String(x.status||'').toLowerCase();return ['approved','published','final'].includes(st)||['approved','published','final'].includes(rowSt)||x.settings?.published===true||x.published===true;})||null;
  $('teacherWelcome').textContent=`Karibu ${teacher?.full_name||account.email}.`;
  $('teacherSchoolYear').textContent=school?.school_name||'';
- if(!approved){teacherPortalContext={school,entries:[],timetable:null};$('teacherScheduleOutput').innerHTML='<p class="small">Bado Admin hajaidhinisha na kuchapisha ratiba ya shule.</p>';message('teacherScheduleMessage','Ratiba bado haijawa FINAL / PUBLISHED.','err');return;}
+ if(!approved){$('teacherPublishedBanner').classList.remove('show');teacherPortalContext={school,entries:[],timetable:null};$('teacherScheduleOutput').innerHTML='<p class="small">Bado Admin hajaidhinisha na kuchapisha ratiba ya shule.</p>';message('teacherScheduleMessage','Ratiba bado haijawa FINAL / PUBLISHED.','err');return;}
  teacherPortalContext={school,timetable:approved,entries:Array.isArray(approved.entries)?approved.entries:[]};
- $('teacherSchoolYear').textContent=`${school?.school_name||''} • ACADEMIC YEAR: ${approved.academic_year}`;
+ const publishedYear=approved.academic_year||2027;
+ $('teacherSchoolYear').textContent=`${school?.school_name||''} • ACADEMIC YEAR: ${publishedYear}`;
+ $('teacherPublishedBanner').innerHTML=`NOW TIME TABLE FOR ${esc(publishedYear)} CREATED AND PUBLISHED<div class="published-sub">FINAL TIMETABLE • PUBLISHED</div>`;
+ $('teacherPublishedBanner').classList.add('show');
  teacherPortalOptions();renderTeacherSelectedTimetable();
 }
-$('teacherTimetableType').addEventListener('change',()=>{teacherPortalOptions();if($('teacherTimetableType').value==='school')renderTeacherSelectedTimetable();});
+$('teacherTimetableType').addEventListener('change',()=>{teacherPortalOptions();if($('teacherTimetableType').value==='school')renderTeacherSelectedTimetable();else $('teacherScheduleOutput').innerHTML='<p class="small">Chagua darasa/mkondo kisha bonyeza VIEW.</p>';});
 $('teacherViewBtn').addEventListener('click',renderTeacherSelectedTimetable);
 $('teacherPrintBtn').addEventListener('click',()=>window.print());
 $('teacherDownloadBtn').addEventListener('click',()=>{
