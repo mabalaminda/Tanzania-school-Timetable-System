@@ -301,17 +301,40 @@ async function loadSchoolData(){
   db.from('subjects').select('*').eq('school_id',sid).order('subject_name'),
   db.from('school_classes').select('*').eq('school_id',sid).order('form_level'),
   db.from('class_subject_requirements').select('*, school_classes(form_level,stream), subjects(subject_name)').eq('school_id',sid),
-  db.from('teacher_subject_assignments').select('*, school_teachers(full_name), subjects(subject_name), school_classes(form_level,stream)').eq('school_id',sid),
+  // Load assignments without relying only on school_id: older assignment rows may
+  // have a missing/stale school_id. We safely scope them below by this school's
+  // teacher, subject and class IDs.
+  db.from('teacher_subject_assignments').select('*'),
   db.from('teacher_accounts').select('id,teacher_id,email,is_active,school_id').eq('school_id',sid),
   db.from('school_timetables').select('*').eq('school_id',sid).order('created_at',{ascending:false}).limit(50)
  ];
  const results=await Promise.all(requests);
  for(const r of results)if(r.error)throw r.error;
  [state.teachers,state.subjects,state.classes,state.requirements,state.assignments,state.teacherAccounts,state.drafts]=results.map(r=>r.data||[]);
- const kisongoFormsOnly=value=>{const v=String(value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');return ['FORMI','FORM1','FORMII','FORM2','FORMIII','FORM3'].includes(v);};
+ const kisongoFormsOnly=value=>{
+  const raw=String(value||'').trim().toUpperCase();
+  const v=raw.replace(/[^A-Z0-9]/g,'');
+  return ['I','1','FORMI','FORM1','FORMONE','KIDATOI','KIDATOCHA KWANZA'.replace(/[^A-Z0-9]/g,''),'II','2','FORMII','FORM2','FORMTWO','KIDATOII','KIDATOCHAPILI','III','3','FORMIII','FORM3','FORMTHREE','KIDATOIII','KIDATOCHATATU'].includes(v);
+ };
  state.classes=state.classes.filter(c=>kisongoFormsOnly(c.form_level));
- state.requirements=state.requirements.filter(r=>kisongoFormsOnly(r.school_classes?.form_level));
- state.assignments=state.assignments.filter(a=>kisongoFormsOnly(a.school_classes?.form_level));
+ state.requirements=state.requirements.filter(r=>{
+  const c=state.classes.find(x=>x.id===r.class_id);
+  return !!c;
+ });
+ // Match assignment records against the selected Kisongo school's own records.
+ // This recovers legacy rows whose school_id was blank or no longer matches,
+ // without mixing another school's teachers/classes/subjects into Kisongo.
+ const teacherIds=new Set(state.teachers.map(x=>String(x.id)));
+ const subjectIds=new Set(state.subjects.map(x=>String(x.id)));
+ const classIds=new Set(state.classes.map(x=>String(x.id)));
+ state.assignments=state.assignments
+  .filter(a=>teacherIds.has(String(a.teacher_id))&&subjectIds.has(String(a.subject_id))&&classIds.has(String(a.class_id)))
+  .map(a=>({
+   ...a,
+   school_teachers:state.teachers.find(t=>String(t.id)===String(a.teacher_id))||null,
+   subjects:state.subjects.find(s=>String(s.id)===String(a.subject_id))||null,
+   school_classes:state.classes.find(c=>String(c.id)===String(a.class_id))||null
+  }));
  state.approvedDraftId=state.drafts.find(d=>d.settings?.approval_status==='approved')?.id||null;
  state.draftSequence=state.drafts.reduce((m,d)=>Math.max(m,Number(d.settings?.draft_sequence)||0),0);
  renderAll();renderDraftReview();
