@@ -285,10 +285,20 @@ function requireSchool(){if(!schoolId())throw new Error('Tafadhali sajili au cha
 function options(el,items,labelFn,placeholder='-- Chagua --'){el.innerHTML=`<option value="">${placeholder}</option>`+items.map(x=>`<option value="${esc(x.id)}">${esc(labelFn(x))}</option>`).join('');}
 async function run(action){try{return await action();}catch(e){console.error(e);throw e;}}
 async function loadSchools(){
+ const previousSchoolId=$('schoolSelect').value;
  const {data,error}=await db.from('schools').select('*').order('school_name');
- if(error)throw error;state.schools=(data||[]).filter(s=>/^kisongo secondary school$/i.test(String(s.school_name||'').trim()));
- if(!state.schools.length){$('schoolSelect').innerHTML='<option value="">-- Sajili Kisongo Secondary School kwanza --</option>';}
- $('schoolSelect').innerHTML=state.schools.length?'<option value="">-- Chagua Kisongo Secondary School --</option>'+state.schools.map(s=>`<option value="${s.id}">${esc(s.school_name)}</option>`).join(''):'<option value="">-- Sajili Kisongo Secondary School kwanza --</option>';
+ if(error)throw error;
+ // Show the already-registered Kisongo school even if its saved name has
+ // a suffix/prefix; exclude the other school projects. This is display-only
+ // filtering and does not insert, update or delete database rows.
+ state.schools=(data||[]).filter(s=>{
+  const n=String(s.school_name||'').toLowerCase();
+  return n.includes('kisongo') && !n.includes('primary') && !n.includes('pande') && !n.includes('kishimba');
+ });
+ $('schoolSelect').innerHTML=state.schools.length
+  ? '<option value="">-- Chagua Kisongo Secondary School --</option>'+state.schools.map(s=>`<option value="${s.id}">${esc(s.school_name)}</option>`).join('')
+  : '<option value="">-- Hakuna rekodi ya shule ya Kisongo iliyoonekana --</option>';
+ if(previousSchoolId && state.schools.some(s=>String(s.id)===String(previousSchoolId))) $('schoolSelect').value=previousSchoolId;
  $('schoolsTable').innerHTML=state.schools.map(s=>`<tr><td>${esc(s.school_name)}</td><td>${esc(s.school_type)}</td><td>${esc(s.region)}</td></tr>`).join('');
  $('schoolCount').textContent=state.schools.length;
 }
