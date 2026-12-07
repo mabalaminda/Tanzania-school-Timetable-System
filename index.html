@@ -263,9 +263,9 @@ function displaySubjectName(name, schoolNameOverride){
   'biology/life skills':'Biology / Life Skills',
   'biology/life skill':'Biology / Life Skills',
   'life skills':'Biology / Life Skills',
-  'physics':'Physics / Acting',
+  'physics':'Physics',
   'physics/acting':'Physics / Acting',
-  'acting':'Physics / Acting',
+  'acting':'Acting',
   'chemistry':'Chemistry / Theatre Art',
   'chem':'Chemistry / Theatre Art',
   'chemistry/theatre art':'Chemistry / Theatre Art',
@@ -394,7 +394,7 @@ async function loadTeacherPortal(account){
   out+=`<tr><th>${dayNames[d]||('Day '+(d+1))}</th>`;
   for(let p=1;p<=periodCount;p++){
    const r=entries.find(x=>Number(x.day)===d&&Number(x.period)===p);
-   const cell=r?`${esc(r.class_name||'')}<br><strong>${esc(displaySubjectName(r.subject_name||'',school?.school_name))}</strong>`:(p>=4?`<span class="free-slot">FREE<span class="free-slot-time">${esc(times[p-1]||'')}</span></span>`:'');
+   const cell=r?`${esc(r.class_name||'')}<br><strong>${esc(displaySubjectName(r.subject_name||'',school?.school_name))}</strong>`:(p>=4?`<span class="free-slot">FREE<span class="free-slot-time">${esc(times[p-1]||'TIME NOT SET')}</span></span>`:'');
    out+=`<td>${cell}</td>`;
   }
   out+='</tr>';
@@ -717,7 +717,7 @@ function timetableTable(type,target,dayCount,periodCount){
  for(let d=0;d<dayCount;d++){out+=`<tr><th>${days[d]}</th>`;
   for(let p=1;p<=periodCount;p++){const r=filtered.find(x=>Number(x.day)===d&&Number(x.period)===p);let cell='';
    if(r)cell=type==='class'?`${esc(displaySubjectName(r.subject_name))}<br><span class="small">${esc(r.teacher_name)}</span>`:`${esc(r.class_name)}<br><span class="small">${esc(displaySubjectName(r.subject_name))}</span>`;
-   else if(p>=4)cell=`<span class="free-slot">FREE<span class="free-slot-time">${esc(periodTimeRange(p))}</span></span>`;
+   else if(p>=4){const freeTime=periodTimeRange(p)||'TIME NOT SET';cell=`<span class="free-slot">FREE<span class="free-slot-time">${esc(freeTime)}</span></span>`;}
    out+=`<td>${cell}</td>`;if(p===4)out+=`<td class="break-cell"><strong>${shortBreakLabel}</strong><br>10:40 – 11:00</td>`;if(p===6)out+=`<td class="break-cell"><strong>${lunchBreakLabel}</strong><br>12:40 – 13:20</td>`;
   }out+='</tr>';
  }
