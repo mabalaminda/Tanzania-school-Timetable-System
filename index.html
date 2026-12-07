@@ -28,7 +28,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .small{font-size:12px;color:#607080}.message{padding:10px;border-radius:7px;margin:10px 0;display:none;white-space:pre-wrap}
 .message.ok{display:block;background:#e8f7ee;color:#12643a}.message.err{display:block;background:#fff0ef;color:#9b2118}
 table{border-collapse:collapse;width:100%;margin-top:12px;font-size:13px}th,td{border:1px solid var(--line);padding:8px;text-align:left}th{background:#edf3f8}.break-cell{background:#fff4d6;text-align:center;font-weight:bold;min-width:88px}
-.overview-lesson{padding:3px 2px;border-bottom:1px solid #d7dee7;margin-bottom:3px}.overview-lesson:last-child{border-bottom:0}.school-overview table{font-size:11px}.school-overview td{min-width:125px;vertical-align:top}.table-wrap{overflow-x:auto}.hidden{display:none!important}.actions{display:flex;flex-wrap:wrap;gap:5px}.draft-card{border:1px solid var(--line);border-radius:10px;padding:13px;margin:10px 0;background:#fff}.draft-card.selected{border:2px solid var(--blue);background:#f5f9ff}.draft-card.approved{border:2px solid var(--green);background:#f1fbf5}.draft-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.draft-actions button{min-width:125px}.muted-actions{opacity:.35;pointer-events:none}
+.free-slot{display:block!important;font-weight:800!important;color:#155724!important;background:#eaf7ee!important;padding:6px 3px!important;border-radius:4px!important;min-width:90px}.free-slot-time{display:block!important;font-size:11px!important;font-weight:600!important;color:#155724!important;margin-top:3px}.overview-lesson{padding:3px 2px;border-bottom:1px solid #d7dee7;margin-bottom:3px}.overview-lesson:last-child{border-bottom:0}.school-overview table{font-size:11px}.school-overview td{min-width:125px;vertical-align:top}.table-wrap{overflow-x:auto}.hidden{display:none!important}.actions{display:flex;flex-wrap:wrap;gap:5px}.draft-card{border:1px solid var(--line);border-radius:10px;padding:13px;margin:10px 0;background:#fff}.draft-card.selected{border:2px solid var(--blue);background:#f5f9ff}.draft-card.approved{border:2px solid var(--green);background:#f1fbf5}.draft-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.draft-actions button{min-width:125px}.muted-actions{opacity:.35;pointer-events:none}
 #loginBox{max-width:460px;margin:35px auto}\n#teacherPortal{max-width:1150px;margin:20px auto}\n#teacherPortal .print-subtitle{text-align:center;font-weight:bold}
 footer{text-align:center;color:#657386;padding:20px;font-size:12px}
 @media(max-width:600px){.stats{grid-template-columns:repeat(2,1fr)}header h1{font-size:17px}}
@@ -360,13 +360,14 @@ async function enterAfterLogin(user){
  await refresh();applySchoolLanguage();
 }
 async function loadTeacherPortal(account){
- const [{data:teacher,error:teacherError},{data:school,error:schoolError},{data:timetable,error:timetableError}]=await Promise.all([
+ const [{data:teacher,error:teacherError},{data:school,error:schoolError},{data:timetableRows,error:timetableError}]=await Promise.all([
   db.from('school_teachers').select('full_name,email').eq('id',account.teacher_id).eq('school_id',account.school_id).maybeSingle(),
   db.from('schools').select('school_name').eq('id',account.school_id).maybeSingle(),
   db.from('school_timetables').select('*').eq('school_id',account.school_id).order('created_at',{ascending:false})
  ]);
  if(teacherError)throw teacherError;if(schoolError)throw schoolError;if(timetableError)throw timetableError;
  $('teacherWelcome').textContent=`Karibu ${teacher?.full_name||account.email}.`;
+ const timetable=(Array.isArray(timetableRows)?timetableRows:[]).find(row=>row.settings?.approval_status==='approved');
  if(!timetable){
   $('teacherSchoolYear').textContent=`${school?.school_name||''}`;
   $('teacherScheduleOutput').innerHTML='<p class="small">Bado Admin hajaidhinisha FINAL TIMETABLE. Ratiba yako itaonekana hapa baada ya Admin kubonyeza CORRECT.</p>';
@@ -377,7 +378,7 @@ async function loadTeacherPortal(account){
  const entries=Array.isArray(timetable.entries)?timetable.entries.filter(x=>String(x.teacher_id)===String(account.teacher_id)):[];
  const dayNames=['Jumatatu','Jumanne','Jumatano','Alhamisi','Ijumaa','Jumamosi'];
  const daysCount=Number(cfg.days_per_week)||5,periodCount=Number(cfg.periods_per_day)||9;
- const duration=Number(cfg.period_duration)||40;const start=String(cfg.start_time||'08:00');
+ const duration=Math.max(20,Number(cfg.period_duration)||40);const start=String(cfg.start_time||'08:00');
  let [hh,mm]=start.split(':').map(Number),cursor=hh*60+mm;
  const times=[];
  const breaks=[{a:640,b:660},{a:760,b:800}];
@@ -393,13 +394,14 @@ async function loadTeacherPortal(account){
   out+=`<tr><th>${dayNames[d]||('Day '+(d+1))}</th>`;
   for(let p=1;p<=periodCount;p++){
    const r=entries.find(x=>Number(x.day)===d&&Number(x.period)===p);
-   out+=`<td>${r?`${esc(r.class_name||'')}<br><strong>${esc(displaySubjectName(r.subject_name||'',school?.school_name))}</strong>`:(p>=4?`<strong>FREE</strong><br><span class="small">${esc(times[p-1]||'')}</span>`:'')}</td>`;
+   const cell=r?`${esc(r.class_name||'')}<br><strong>${esc(displaySubjectName(r.subject_name||'',school?.school_name))}</strong>`:(p>=4?`<span class="free-slot">FREE<span class="free-slot-time">${esc(times[p-1]||'')}</span></span>`:'');
+   out+=`<td>${cell}</td>`;
   }
   out+='</tr>';
  }
  out+='</tbody></table></div></section>';
  $('teacherScheduleOutput').innerHTML=out;
- if(!entries.length)message('teacherScheduleMessage','Hakuna vipindi vilivyopangwa kwa mwalimu huyu kwenye ratiba ya sasa.','err');
+ if(!entries.length)message('teacherScheduleMessage','Hakuna vipindi vilivyopangwa kwa mwalimu huyu kwenye ratiba ya sasa. Nafasi zisizo na vipindi kuanzia kipindi cha nne zimeonyeshwa kama FREE.','err');
  else clearMessage('teacherScheduleMessage');
 }
 $('teacherPrintBtn').addEventListener('click',()=>window.print());
@@ -715,7 +717,7 @@ function timetableTable(type,target,dayCount,periodCount){
  for(let d=0;d<dayCount;d++){out+=`<tr><th>${days[d]}</th>`;
   for(let p=1;p<=periodCount;p++){const r=filtered.find(x=>Number(x.day)===d&&Number(x.period)===p);let cell='';
    if(r)cell=type==='class'?`${esc(displaySubjectName(r.subject_name))}<br><span class="small">${esc(r.teacher_name)}</span>`:`${esc(r.class_name)}<br><span class="small">${esc(displaySubjectName(r.subject_name))}</span>`;
-   else if(p>=4)cell=`<strong>FREE</strong><br><span class="small">${esc(periodTimeRange(p))}</span>`;
+   else if(p>=4)cell=`<span class="free-slot">FREE<span class="free-slot-time">${esc(periodTimeRange(p))}</span></span>`;
    out+=`<td>${cell}</td>`;if(p===4)out+=`<td class="break-cell"><strong>${shortBreakLabel}</strong><br>10:40 – 11:00</td>`;if(p===6)out+=`<td class="break-cell"><strong>${lunchBreakLabel}</strong><br>12:40 – 13:20</td>`;
   }out+='</tr>';
  }
@@ -729,7 +731,7 @@ function schoolOverviewTable(dayCount,periodCount){
  let out=`<section class="print-sheet school-overview"><h2>${esc(schoolName)}</h2><p class="print-subtitle">MWAKA WA MASOMO: ${esc($('academicYear').value||'')}</p><p class="print-subtitle">RATIBA YA JUMLA YA SHULE NZIMA – MADARASA, MIKONDO, MASOMO NA WALIMU</p><div class="table-wrap"><table><thead><tr><th>Siku / Kipindi</th>`;
  for(let p=1;p<=periodCount;p++){out+=`<th>Kipindi ${p}<br><span class="small">${periodTimeRange(p)}</span></th>`;if(p===4)out+=breakHeader(shortBreakLabel,'10:40 – 11:00');if(p===6)out+=breakHeader(lunchBreakLabel,'12:40 – 13:20');}
  out+='</tr></thead><tbody>';
- for(let d=0;d<dayCount;d++){out+=`<tr><th>${days[d]}</th>`;for(let p=1;p<=periodCount;p++){const lessons=state.timetable.filter(r=>r.day===d&&r.period===p).sort((a,b)=>(a.class_name||'').localeCompare(b.class_name||''));const lessonClassIds=new Set(lessons.map(r=>String(r.class_id)));const freeClasses=p>=4?state.classes.filter(c=>!lessonClassIds.has(String(c.id))).map(c=>`<div class="overview-lesson"><strong>${esc(classLabel(c))}</strong>: FREE<br><span class="small">${esc(periodTimeRange(p))}</span></div>`):[];const lessonCells=lessons.map(r=>`<div class="overview-lesson"><strong>${esc(r.class_name)}</strong>: ${esc(displaySubjectName(r.subject_name))}<br><span class="small">${esc(r.teacher_name)}</span></div>`);const cell=[...lessonCells,...freeClasses].join('')||'—';out+=`<td>${cell}</td>`;if(p===4)out+=`<td class="break-cell"><strong>${shortBreakLabel}</strong><br>10:40 – 11:00</td>`;if(p===6)out+=`<td class="break-cell"><strong>${lunchBreakLabel}</strong><br>12:40 – 13:20</td>`;}out+='</tr>'; }
+ for(let d=0;d<dayCount;d++){out+=`<tr><th>${days[d]}</th>`;for(let p=1;p<=periodCount;p++){const lessons=state.timetable.filter(r=>Number(r.day)===d&&Number(r.period)===p).sort((a,b)=>(a.class_name||'').localeCompare(b.class_name||''));const lessonClassIds=new Set(lessons.map(r=>String(r.class_id)));const freeClasses=p>=4?state.classes.filter(c=>!lessonClassIds.has(String(c.id))).map(c=>`<div class="overview-lesson"><strong>${esc(classLabel(c))}</strong>: <span class="free-slot">FREE<span class="free-slot-time">${esc(periodTimeRange(p))}</span></span></div>`):[];const lessonCells=lessons.map(r=>`<div class="overview-lesson"><strong>${esc(r.class_name)}</strong>: ${esc(displaySubjectName(r.subject_name))}<br><span class="small">${esc(r.teacher_name)}</span></div>`);const cell=[...lessonCells,...freeClasses].join('')||'—';out+=`<td>${cell}</td>`;if(p===4)out+=`<td class="break-cell"><strong>${shortBreakLabel}</strong><br>10:40 – 11:00</td>`;if(p===6)out+=`<td class="break-cell"><strong>${lunchBreakLabel}</strong><br>12:40 – 13:20</td>`;}out+='</tr>'; }
  return out+'</tbody></table></div><p class="small">Kila kisanduku kinaonyesha darasa/mkondo, somo na mwalimu anayefundisha katika kipindi hicho.</p></section>';
 }
 function renderTimetable(){
