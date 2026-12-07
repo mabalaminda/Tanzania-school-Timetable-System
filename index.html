@@ -78,6 +78,19 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
  </section>
 
  <section id="app" class="hidden">
+  <section class="panel no-print" id="adminSecurityPanel">
+   <h2>ADMIN DASHBOARD – ACCOUNT &amp; SECURITY</h2>
+   <p class="small">Admin accounts: mosikarange@gmail.com and mabalaminda97@gmail.com. Both accounts use one shared password and open the same Admin dashboard.</p>
+   <h3>CHANGE SHARED ADMIN PASSWORD</h3>
+   <label for="adminCurrentPassword">Current password</label><input id="adminCurrentPassword" type="password" autocomplete="current-password">
+   <label for="adminNewPassword">New password (at least 12 characters)</label><input id="adminNewPassword" type="password" autocomplete="new-password">
+   <label for="adminConfirmPassword">Confirm new password</label><input id="adminConfirmPassword" type="password" autocomplete="new-password">
+   <button id="syncAdminPasswordBtn" type="button">UPDATE PASSWORD FOR BOTH ADMIN EMAILS</button>
+   <div id="adminPasswordMsg" class="message" role="status"></div>
+   <hr>
+   <h3>CHANGE ADMIN EMAIL</h3>
+   <p class="small">Email change is not connected yet. The currently deployed Supabase Function <strong>sync-admin-passwords</strong> changes passwords only; it does not change either email. Email changes need a separate secure Admin-only Edge Function before this control can safely update both accounts.</p>
+  </section>
   <div class="stats">
    <div class="stat">Shule<strong id="schoolCount">0</strong></div>
    <div class="stat">Walimu<strong id="teacherCount">0</strong></div>
@@ -464,6 +477,23 @@ $('loginBtn').addEventListener('click',async()=>{
  finally{$('loginBtn').disabled=false;}
 });
 $('logoutBtn').addEventListener('click',async()=>{await db.auth.signOut();location.reload();});
+$('syncAdminPasswordBtn').addEventListener('click',async()=>{
+ const btn=$('syncAdminPasswordBtn');clearMessage('adminPasswordMsg');
+ const current=$('adminCurrentPassword').value,newPass=$('adminNewPassword').value,confirmPass=$('adminConfirmPassword').value;
+ try{
+  if(!current||!newPass||!confirmPass)throw new Error('Jaza sehemu zote za password.');
+  if(newPass.length<12)throw new Error('Password mpya iwe na angalau herufi 12.');
+  if(newPass!==confirmPass)throw new Error('Password mpya na uthibitisho havifanani.');
+  if(newPass===current)throw new Error('Password mpya iwe tofauti na ya sasa.');
+  btn.disabled=true;btn.textContent='UPDATING BOTH ADMIN ACCOUNTS...';
+  const {data,error}=await db.functions.invoke('sync-admin-passwords',{body:{current_password:current,new_password:newPass}});
+  if(error)throw new Error(error.message||'Imeshindikana kubadilisha password.');
+  if(!data?.success)throw new Error(data?.error||'Server haikuthibitisha mabadiliko.');
+  $('adminCurrentPassword').value='';$('adminNewPassword').value='';$('adminConfirmPassword').value='';
+  message('adminPasswordMsg','SUCCESS: Password ya Admin accounts zote mbili imebadilishwa. Tumia password mpya kuingia kwa email yoyote kati ya hizo mbili.','ok');
+ }catch(e){message('adminPasswordMsg',e.message||'Imeshindikana kubadilisha password.','err');}
+ finally{btn.disabled=false;btn.textContent='UPDATE PASSWORD FOR BOTH ADMIN EMAILS';}
+});
 
 $('createTeacherAccountBtn').addEventListener('click',async()=>{
  clearMessage('teacherAccountMsg');
