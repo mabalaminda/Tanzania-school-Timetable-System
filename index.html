@@ -66,14 +66,22 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
    <p id="teacherSchoolYear" class="print-subtitle"></p>
    <div id="teacherPublishedBanner" class="published-banner" role="status">NOW TIME TABLE FOR 2027 CREATED AND PUBLISHED<div class="published-sub">FINAL TIMETABLE • PUBLISHED</div></div>
    <div id="teacherScheduleMessage" class="message"></div>
-   <div class="grid no-print" style="margin:12px 0">
-    <div><label for="teacherTimetableType">Timetable Type / Aina ya Ratiba</label><select id="teacherTimetableType"><option value="school">Whole School Timetable – Ratiba ya Shule Nzima</option><option value="class">Class / Stream Timetable – Ratiba ya Darasa na Mkondo</option></select></div>
+   <section class="panel no-print" style="background:#f8fafc">
+    <h3>DOWNLOAD & PRINT ACCESS – TSh 20,000/=</h3>
+    <p class="small">Walimu hawataona ratiba mpaka malipo ya TSh 20,000/= yakamilike na Admin abonyeze AFTER PAID. Tuma Transaction ID ili Admin athibitishe muamala.</p>
+    <p><strong>M-Pesa:</strong> 0742191183 – Bahati Mabala Minda<br><strong>M-Pesa:</strong> 0765114989<br><strong>NMB:</strong> 70110060861 – Bahati Mbala Minda<br><strong>Azania Bank:</strong> 053000040208 – Bahati Mabala Minda</p>
+    <label>Transaction ID / Namba ya muamala</label><input id="teacherPaymentReference" placeholder="Weka namba ya muamala baada ya kulipa">
+    <button id="submitPaymentRequest" type="button">SUBMIT PAYMENT DETAILS</button>
+    <div id="teacherPaymentMsg" class="message"></div><p id="teacherPaymentStatus" class="small"></p>
+   </section>
+   <div id="teacherScheduleControls" class="grid no-print hidden" style="margin:12px 0">
+    <div><label for="teacherTimetableType">Timetable Type / Aina ya Ratiba</label><select id="teacherTimetableType"><option value="school">Whole School Timetable – Ratiba ya Shule Nzima</option><option value="class">Class / Stream Timetable – Ratiba ya Darasa na Mkondo</option><option value="teacher">My Timetable – Ratiba Yangu</option></select></div>
     <div><label for="teacherTimetableTarget">Select Class / Stream</label><select id="teacherTimetableTarget" disabled><option value="">Whole School</option></select></div>
    </div>
-   <div class="grid no-print" style="margin-bottom:12px;grid-template-columns:repeat(3,minmax(0,1fr))">
+   <div id="teacherScheduleActions" class="grid no-print hidden" style="margin-bottom:12px;grid-template-columns:repeat(3,minmax(0,1fr))">
     <button id="teacherViewBtn" type="button">VIEW</button><button id="teacherDownloadBtn" class="secondary" type="button">DOWNLOAD</button><button id="teacherPrintBtn" class="secondary" type="button">PRINT</button>
    </div>
-   <div id="teacherScheduleOutput" class="table-wrap"><p class="small">Ratiba za shule zitaonekana hapa baada ya Admin kubonyeza CORRECT.</p></div>
+   <div id="teacherScheduleOutput" class="table-wrap"><p class="small">Ratiba itaonekana hapa baada ya malipo kuthibitishwa na Admin kubonyeza AFTER PAID.</p></div>
   </div>
  </section>
 
@@ -97,6 +105,13 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
    <div class="stat">Masomo<strong id="subjectCount">0</strong></div>
    <div class="stat">Madarasa<strong id="classCount">0</strong></div>
   </div>
+  <section class="panel no-print" id="paymentAdminPanel">
+   <h2>UTHIBITISHAJI WA MALIPO – TSh 20,000/=</h2>
+   <p class="small">Kagua Transaction ID na uthibitishe muamala. Kisha bonyeza AFTER PAID. Mfumo utachapisha na kusambaza ratiba iliyokaguliwa kwenye akaunti za walimu wa shule hiyo tu.</p>
+   <button id="refreshPaymentsBtn" class="secondary" type="button">REFRESH PAYMENT REQUESTS</button>
+   <div class="table-wrap"><table><thead><tr><th>Shule</th><th>Transaction ID</th><th>Tarehe</th><th>Hali</th><th>Kitendo</th></tr></thead><tbody id="paymentRequestsTable"></tbody></table></div>
+   <div id="paymentAdminMsg" class="message"></div>
+  </section>
   <section class="panel">
    <h2>Usimamizi wa Shule</h2>
    <p class="small">Chagua shule unayotaka kusimamia. Walimu, masomo, madarasa, assignments na ratiba huhifadhiwa kwa shule husika pekee.</p>
@@ -127,6 +142,7 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
     <div><label>Wilaya</label><input id="schoolDistrict"></div>
     <div><label>Anuani</label><input id="schoolAddress"></div>
     <div><label>URL ya nembo (hiari kwa sasa)</label><input id="schoolLogo"></div>
+    <div><label>Nenosiri la kuingia kwa shule *</label><input id="schoolAccessPassword" type="password" minlength="8" autocomplete="new-password" placeholder="Angalau herufi/namba 8"></div>
    </div>
    <button id="saveSchool">Hifadhi Shule</button><div id="schoolMsg" class="message"></div>
    <div class="table-wrap"><table><thead><tr><th>Shule</th><th>Aina</th><th>Mkoa</th></tr></thead><tbody id="schoolsTable"></tbody></table></div>
@@ -351,7 +367,7 @@ async function loadSchoolData(){
    subjects:state.subjects.find(s=>String(s.id)===String(a.subject_id))||null,
    school_classes:state.classes.find(c=>String(c.id)===String(a.class_id))||null
   }));
- state.approvedDraftId=state.drafts.find(d=>d.settings?.approval_status==='approved')?.id||null;
+ state.approvedDraftId=state.drafts.find(d=>['ready_for_payment','approved'].includes(d.settings?.approval_status))?.id||null;
  state.draftSequence=state.drafts.reduce((m,d)=>Math.max(m,Number(d.settings?.draft_sequence)||0),0);
  renderAll();renderDraftReview();
 }
@@ -397,9 +413,15 @@ async function enterAfterLogin(user){
  if(teacherError)throw teacherError;
  $('loginBox').classList.add('hidden');$('logoutBtn').classList.remove('hidden');
  if(teacherAccount){
+  const schoolPass=window.prompt('Ingiza nenosiri la shule ulilopewa na Admin:');
+  if(!schoolPass){await db.auth.signOut();throw new Error('Nenosiri la shule linahitajika.');}
+  const gate=await db.rpc('verify_school_access_password',{p_school_id:teacherAccount.school_id,p_password:schoolPass});
+  if(gate.error||gate.data!==true){await db.auth.signOut();throw new Error('Nenosiri la shule si sahihi. Wasiliana na Admin.');}
   state.role='teacher';state.teacherAccount=teacherAccount;
   $('app').classList.add('hidden');$('teacherPortal').classList.remove('hidden');
-  await loadTeacherPortal(teacherAccount);
+  if(teacherPaymentRealtimeChannel){try{await db.removeChannel(teacherPaymentRealtimeChannel);}catch(_){}}
+  teacherPaymentRealtimeChannel=db.channel('teacher-payment-'+teacherAccount.school_id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'school_timetable_payments',filter:'school_id=eq.'+teacherAccount.school_id},()=>{refreshTeacherPaymentStatus().catch(()=>{});}).subscribe();
+  await loadTeacherPortal(teacherAccount);await refreshTeacherPaymentStatus();
   return;
  }
  const {data:profile,error:profileError}=await db.from('profiles').select('role').eq('id',user.id).maybeSingle();
@@ -410,15 +432,16 @@ async function enterAfterLogin(user){
   throw new Error('Akaunti hii haijatambuliwa kama Admin au Mwalimu aliyewezeshwa. Wasiliana na Admin wa shule.');
  }
  state.role='admin';$('teacherPortal').classList.add('hidden');$('app').classList.remove('hidden');
- await refresh();applySchoolLanguage();
+ await refresh();await loadPaymentRequests();applySchoolLanguage();
 }
 let teacherPortalContext=null;
+let teacherPaymentRealtimeChannel=null;
 function teacherPortalOptions(){
  const type=$('teacherTimetableType').value,sel=$('teacherTimetableTarget');
  let values=[];
  if(type==='class'){
   values=[...new Set((teacherPortalContext?.entries||[]).map(x=>String(x.class_name||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
- }
+ } else if(type==='teacher'){values=['My Timetable'];}
  sel.innerHTML=type==='school'?'<option value="">Whole School</option>':values.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');
  sel.disabled=type==='school';
 }
@@ -427,11 +450,12 @@ function renderTeacherSelectedTimetable(){
  const type=$('teacherTimetableType').value,target=$('teacherTimetableTarget').value;
  let rows=ctx.entries||[];
  if(type==='class')rows=rows.filter(x=>String(x.class_name||'')===target);
+ if(type==='teacher')rows=rows.filter(x=>String(x.teacher_name||'').trim().toLowerCase()===String(teacherPortalContext?.teacher?.full_name||'').trim().toLowerCase());
  if(type!=='school'&&!target){message('teacherScheduleMessage','Chagua darasa, mkondo au mwalimu kwanza.','err');return;}
  if(!rows.length){$('teacherScheduleOutput').innerHTML='<p class="small">No timetable entries found for this selection.</p>';message('teacherScheduleMessage','Hakuna vipindi vilivyopatikana kwa uchaguzi huu.','err');return;}
  const days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
  rows=[...rows].sort((a,b)=>Number(a.day)-Number(b.day)||Number(a.period)-Number(b.period));
- const title=type==='school'?'GENERAL SCHOOL TIMETABLE':'CLASS / STREAM TIMETABLE';
+ const title=type==='school'?'GENERAL SCHOOL TIMETABLE':type==='teacher'?'MY PERSONAL TIMETABLE':'CLASS / STREAM TIMETABLE';
  let html=`<section class="print-sheet"><h2 style="text-align:center">${esc(ctx.school?.school_name||'SCHOOL')}</h2><p class="print-subtitle">${title} • ACADEMIC YEAR ${esc(ctx.timetable.academic_year)}</p><table><thead><tr><th>DAY</th><th>PERIOD</th><th>CLASS / STREAM</th><th>SUBJECT</th><th>TEACHER</th></tr></thead><tbody>`;
  for(const r of rows)html+=`<tr><td>${esc(days[Number(r.day)]||('Day '+(Number(r.day)+1)))}</td><td>${esc(r.period)}</td><td>${esc(r.class_name||'')}</td><td>${esc(displaySubjectName(r.subject_name||'',ctx.school?.school_name))}</td><td>${esc(r.teacher_name||'')}</td></tr>`;
  html+='</tbody></table></section>';
@@ -446,11 +470,11 @@ async function loadTeacherPortal(account){
  if(teacherError)throw new Error('Imeshindikana kusoma taarifa za mwalimu: '+teacherError.message);
  if(schoolError)throw new Error('Imeshindikana kusoma shule: '+schoolError.message);
  if(timetableError)throw new Error('Akaunti ya mwalimu haina ruhusa ya kusoma ratiba iliyochapishwa. Admin akague RLS ya school_timetables: '+timetableError.message);
- const approved=(timetableRows||[]).find(x=>{const st=String(x.settings?.approval_status||'').toLowerCase();const rowSt=String(x.status||'').toLowerCase();return ['approved','published','final'].includes(st)||['approved','published','final'].includes(rowSt)||x.settings?.published===true||x.published===true;})||null;
+ const approved=(timetableRows||[]).find(x=>{const st=String(x.settings?.approval_status||'').toLowerCase();return st==='approved'&&x.settings?.published===true;})||null;
  $('teacherWelcome').textContent=`Karibu ${teacher?.full_name||account.email}.`;
  $('teacherSchoolYear').textContent=school?.school_name||'';
- if(!approved){$('teacherPublishedBanner').classList.remove('show');teacherPortalContext={school,entries:[],timetable:null};$('teacherScheduleOutput').innerHTML='<p class="small">Bado Admin hajaidhinisha na kuchapisha ratiba ya shule.</p>';message('teacherScheduleMessage','Ratiba bado haijawa FINAL / PUBLISHED.','err');return;}
- teacherPortalContext={school,timetable:approved,entries:Array.isArray(approved.entries)?approved.entries:[]};
+ if(!approved){$('teacherPublishedBanner').classList.remove('show');$('teacherScheduleControls').classList.add('hidden');$('teacherScheduleActions').classList.add('hidden');teacherPortalContext={school,teacher,entries:[],timetable:null};$('teacherScheduleOutput').innerHTML='<p class="small">Ratiba bado haijawekwa kwenye akaunti za walimu. Itapatikana baada ya malipo kuthibitishwa na Admin kubonyeza AFTER PAID.</p>';message('teacherScheduleMessage','RATIBA HAIPATIKANI KWA SASA. SUBIRI MALIPO YATHIBITISHWE NA ADMIN.','err');return;}
+ teacherPortalContext={school,teacher,timetable:approved,entries:Array.isArray(approved.entries)?approved.entries:[]};$('teacherScheduleControls').classList.remove('hidden');$('teacherScheduleActions').classList.remove('hidden');
  const publishedYear=approved.academic_year||2027;
  $('teacherSchoolYear').textContent=`${school?.school_name||''} • ACADEMIC YEAR: ${publishedYear}`;
  $('teacherPublishedBanner').innerHTML=`NOW TIME TABLE FOR ${esc(publishedYear)} CREATED AND PUBLISHED<div class="published-sub">FINAL TIMETABLE • PUBLISHED</div>`;
@@ -459,13 +483,37 @@ async function loadTeacherPortal(account){
 }
 $('teacherTimetableType').addEventListener('change',()=>{teacherPortalOptions();if($('teacherTimetableType').value==='school')renderTeacherSelectedTimetable();else $('teacherScheduleOutput').innerHTML='<p class="small">Chagua darasa/mkondo kisha bonyeza VIEW.</p>';});
 $('teacherViewBtn').addEventListener('click',renderTeacherSelectedTimetable);
-$('teacherPrintBtn').addEventListener('click',()=>window.print());
-$('teacherDownloadBtn').addEventListener('click',()=>{
+$('teacherPrintBtn').addEventListener('click',async()=>{if(!(await teacherHasPaidAccess())){message('teacherPaymentMsg','DOWNLOAD na PRINT bado hazijafunguliwa. Lipa TSh 20,000/= na subiri uthibitisho wa Admin.','err');return;}window.print();});
+$('teacherDownloadBtn').addEventListener('click',async()=>{
+ if(!(await teacherHasPaidAccess())){message('teacherPaymentMsg','DOWNLOAD na PRINT bado hazijafunguliwa. Lipa TSh 20,000/= na subiri uthibitisho wa Admin.','err');return;}
  const content=$('teacherScheduleOutput').innerHTML;if(!content||!content.includes('print-sheet')){message('teacherScheduleMessage','Bonyeza VIEW kwanza ili kuonyesha ratiba.','err');return;}
  const css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n');
  const blob=new Blob([`<!doctype html><html><head><meta charset="utf-8"><title>School Timetable</title><style>${css}body{background:white;padding:16px}.print-sheet{display:block!important}</style></head><body>${content}</body></html>`],{type:'text/html;charset=utf-8'});
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='School_Timetable.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
 });
+async function teacherHasPaidAccess(){
+ const {data,error}=await db.from('school_timetable_payments').select('status').eq('school_id',state.teacherAccount.school_id).eq('status','approved').maybeSingle();
+ if(error){message('teacherPaymentMsg','Imeshindikana kuhakiki ruhusa ya malipo: '+error.message,'err');return false;}
+ return !!data;
+}
+async function refreshTeacherPaymentStatus(){
+ if(!state.teacherAccount)return;const sid=state.teacherAccount.school_id;
+ const {data,error}=await db.from('school_timetable_payments').select('status,transaction_reference,created_at').eq('school_id',sid).order('created_at',{ascending:false}).limit(1).maybeSingle();
+ if(error){$('teacherPaymentStatus').textContent='Payment status could not be loaded.';return;}
+ $('teacherPaymentStatus').textContent=data?(data.status==='approved'?'PAYMENT APPROVED – RATIBA IMESAMBAZWA; DOWNLOAD & PRINT UNLOCKED':data.status==='pending'?'PAYMENT PENDING ADMIN VERIFICATION':'PAYMENT NOT APPROVED'):'No payment request submitted yet.';if(data?.status==='approved'&&state.teacherAccount)await loadTeacherPortal(state.teacherAccount);
+}
+window.addEventListener('focus',()=>{if(state.teacherAccount)refreshTeacherPaymentStatus().catch(()=>{});});
+
+$('submitPaymentRequest').addEventListener('click',async()=>{
+ try{const reference=$('teacherPaymentReference').value.trim();if(!reference)throw new Error('Weka Transaction ID kwanza.');const {error}=await db.from('school_timetable_payments').upsert({school_id:state.teacherAccount.school_id,transaction_reference:reference,amount_tzs:20000,status:'pending',submitted_by:state.user.id,verified_by:null,verified_at:null},{onConflict:'school_id'});if(error)throw error;$('teacherPaymentReference').value='';message('teacherPaymentMsg','Taarifa za malipo zimetumwa. Subiri Admin athibitishe muamala.');await refreshTeacherPaymentStatus();}catch(e){message('teacherPaymentMsg',e.message,'err');}
+});
+async function loadPaymentRequests(){
+ const host=$('paymentRequestsTable');if(!host)return;const {data,error}=await db.from('school_timetable_payments').select('id,school_id,transaction_reference,status,created_at,schools(school_name)').order('created_at',{ascending:false});if(error){message('paymentAdminMsg',error.message,'err');return;}
+ host.innerHTML=(data||[]).map(x=>`<tr><td>${esc(x.schools?.school_name||x.school_id)}</td><td>${esc(x.transaction_reference)}</td><td>${esc(new Date(x.created_at).toLocaleString())}</td><td>${esc(x.status)}</td><td>${x.status==='pending'?`<button class="green" data-approve-payment="${esc(x.id)}">AFTER PAID</button><button class="danger" data-reject-payment="${esc(x.id)}">REJECT</button>`:'—'}</td></tr>`).join('')||'<tr><td colspan="5">No payment requests.</td></tr>';
+}
+$('refreshPaymentsBtn').addEventListener('click',loadPaymentRequests);
+$('paymentRequestsTable').addEventListener('click',async e=>{const a=e.target.closest('[data-approve-payment]'),r=e.target.closest('[data-reject-payment]');if(!a&&!r)return;try{if(a){if(!confirm('Umethibitisha muamala wa TSh 20,000/= kwa shule hii? Bonyeza OK kusambaza ratiba kwa walimu wa shule husika.'))return;const {data,error}=await db.rpc('admin_confirm_timetable_payment',{p_payment_id:a.dataset.approvePayment});if(error)throw error;message('paymentAdminMsg','AFTER PAID: Malipo yamethibitishwa na ratiba imesambazwa kwenye akaunti za walimu wa shule husika.');}else{const {error}=await db.from('school_timetable_payments').update({status:'rejected',verified_by:state.user.id,verified_at:new Date().toISOString()}).eq('id',r.dataset.rejectPayment).eq('status','pending');if(error)throw error;message('paymentAdminMsg','Malipo yamekataliwa.');}await loadPaymentRequests();}catch(err){message('paymentAdminMsg',err.message,'err');}});
+
 $('loginBtn').addEventListener('click',async()=>{
  clearMessage('loginMsg');$('loginBtn').disabled=true;
  try{
@@ -517,9 +565,9 @@ $('createTeacherAccountBtn').addEventListener('click',async()=>{
 $('saveSchool').addEventListener('click',async()=>{
  clearMessage('schoolMsg');
  try{
-  const name=$('schoolName').value.trim();if(!name)throw new Error('Andika jina la shule.');
-  const {error}=await db.from('schools').insert({school_name:name,school_type:$('schoolType').value,registration_number:$('schoolReg').value.trim()||null,phone:$('schoolPhone').value.trim()||null,email:$('schoolEmail').value.trim()||null,region:$('schoolRegion').value.trim()||null,district:$('schoolDistrict').value.trim()||null,address:$('schoolAddress').value.trim()||null,logo_url:$('schoolLogo').value.trim()||null});
-  if(error)throw error;message('schoolMsg','Shule imehifadhiwa.');$('schoolName').value='';await loadSchools();
+  const name=$('schoolName').value.trim(),schoolPassword=$('schoolAccessPassword').value;if(!name)throw new Error('Andika jina la shule.');if(schoolPassword.length<8)throw new Error('Nenosiri la shule lazima liwe na angalau herufi/namba 8.');
+  const {data:newSchool,error}=await db.from('schools').insert({school_name:name,school_type:$('schoolType').value,registration_number:$('schoolReg').value.trim()||null,phone:$('schoolPhone').value.trim()||null,email:$('schoolEmail').value.trim()||null,region:$('schoolRegion').value.trim()||null,district:$('schoolDistrict').value.trim()||null,address:$('schoolAddress').value.trim()||null,logo_url:$('schoolLogo').value.trim()||null}).select('id').single();
+  if(error)throw error;const gateSave=await db.rpc('set_school_access_password',{p_school_id:newSchool.id,p_password:schoolPassword});if(gateSave.error)throw new Error('Shule imehifadhiwa lakini nenosiri halikuwekwa: '+gateSave.error.message);message('schoolMsg','Shule na nenosiri lake vimehifadhiwa.');$('schoolName').value='';$('schoolAccessPassword').value='';await loadSchools();
  }catch(e){message('schoolMsg',e.message,'err');}
 });
 $('saveTeacher').addEventListener('click',async()=>{
@@ -865,13 +913,13 @@ function renderDraftReview(){
  if(!state.drafts.length){host.innerHTML='<p class="small">Bado hakuna rasimu iliyotengenezwa.</p>';return;}
  const ordered=[...state.drafts].sort((a,b)=>(Number(a.settings?.draft_sequence)||0)-(Number(b.settings?.draft_sequence)||0));
  host.innerHTML=ordered.map(d=>{
-  const approved=d.settings?.approval_status==='approved',rejected=d.settings?.approval_status==='rejected',locked=!!state.approvedDraftId&&!approved&&!rejected;
-  const status=approved?'FINAL TIMETABLE – APPROVED':rejected?'NOT CORRECT':locked?'LOCKED':'PENDING REVIEW';
+  const approved=['ready_for_payment','approved'].includes(d.settings?.approval_status),published=d.settings?.approval_status==='approved'&&d.settings?.published===true,rejected=d.settings?.approval_status==='rejected',locked=!!state.approvedDraftId&&!approved&&!rejected;
+  const status=published?'PUBLISHED TO TEACHERS':approved?'ADMIN CHECKED – WAITING FOR PAYMENT':rejected?'NOT CORRECT':locked?'LOCKED':'PENDING REVIEW';
   return `<div class="draft-card ${approved?'approved':''}" style="border:1px solid #cbd5e1;border-radius:8px;padding:12px;margin:8px 0">
    <strong>${esc(draftTitle(d))}</strong> <span class="small">• ${esc(status)}</span>
    <div class="small">Academic Year: ${esc(d.academic_year||'')} • Periods: ${(d.entries||[]).length}</div>
    <div class="draft-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-    <button type="button" class="green" data-draft-correct="${esc(d.id)}" ${approved||locked?'disabled':''}>CORRECT</button>
+    <button type="button" class="green" data-draft-correct="${esc(d.id)}" ${approved||locked?'disabled':''}>ADMIN CHECK / CORRECT</button>
     <button type="button" class="danger" data-draft-reject="${esc(d.id)}" ${approved||rejected||locked?'disabled':''}>NOT CORRECT</button>
     <button type="button" class="secondary" data-draft-view="${esc(d.id)}">VIEW</button>
    </div></div>`;
@@ -886,7 +934,7 @@ async function viewDraftById(id){
 async function approveDraft(id){
  if(state.approvedDraftId)throw new Error('Ratiba ya mwisho tayari imeidhinishwa.');
  const d=state.drafts.find(x=>String(x.id)===String(id));if(!d)throw new Error('Rasimu haijapatikana.');
- const settings={...(d.settings||{}),draft_status:'approved',approval_status:'approved',approved_at:new Date().toISOString(),approved_by:state.user?.id||null,published_at:new Date().toISOString(),published:true};
+ const settings={...(d.settings||{}),draft_status:'ready_for_payment',approval_status:'ready_for_payment',approved_at:new Date().toISOString(),approved_by:state.user?.id||null,published:false};
  // Save the approved timetable without requiring a returned row; RLS may hide
  // UPDATE RETURNING rows even when the update request itself succeeds.
  const {error}=await db.from('school_timetables').update({settings}).eq('id',d.id).eq('school_id',schoolId());
@@ -897,7 +945,7 @@ async function approveDraft(id){
  // teacher accounts read it through their own school-scoped SELECT policy.
  d.settings=settings;state.approvedDraftId=d.id;state.currentDraftId=d.id;
  for(const other of state.drafts.filter(x=>String(x.id)!==String(d.id)&&!['rejected'].includes(x.settings?.approval_status))){const otherSettings={...(other.settings||{}),draft_status:'locked',approval_status:'locked'};const result=await db.from('school_timetables').update({settings:otherSettings}).eq('id',other.id).eq('school_id',schoolId());if(!result.error)other.settings=otherSettings;}
- await viewDraftById(d.id);renderDraftReview();message('generateMsg',`FINAL TIMETABLE SUCCESSFULLY DISTRIBUTED: ${draftTitle(d)} imeidhinishwa na kuwekwa PUBLISHED kwa shule hii. Walimu waingie tena kwenye akaunti zao waone ratiba.`, 'ok');
+ await viewDraftById(d.id);renderDraftReview();message('generateMsg',`ADMIN CHECK COMPLETE: ${draftTitle(d)} imekaguliwa. Ratiba bado imefungwa kwa walimu mpaka malipo ya TSh 20,000/= yathibitishwe. Admin atabonyeza AFTER PAID kwenye sehemu ya malipo ili mfumo usambaze ratiba.`, 'ok');
 }
 async function rejectDraft(id){
  if(state.approvedDraftId)throw new Error('Ratiba ya mwisho tayari imeidhinishwa.');
