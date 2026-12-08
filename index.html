@@ -378,7 +378,7 @@ async function openSchoolFile(id){
  const newTab=window.open('about:blank','_blank');
  try{
   const path=await uploadSchoolHtmlFile(id);
-  const {data,error}=await db.storage.from('school-html-files').createSignedUrl(path,600);
+  const {data,error}=await db.storage.from('school-html-files').createSignedUrl(path,600,{download:false});
   if(error||!data?.signedUrl)throw new Error('Imeshindikana kufungua HTML file. Hakikisha Storage bucket na policies zimewekwa: '+(error?.message||'Signed URL haikupatikana.'));
   if(newTab)newTab.location.href=data.signedUrl;else window.location.href=data.signedUrl;
   message('schoolFileMsg',`Faili ${schoolFileName(school.school_name)} limefunguliwa kwenye kichupo kipya. Ingia kwa Admin kisha tumia password ya shule kwa herufi ndogo.`);
@@ -470,6 +470,32 @@ async function save(table,payload,msgId,successText){
  const query=editingTeacherId&&table==='school_teachers'?db.from(table).update(payload).eq('id',editingTeacherId):db.from(table).insert(payload);const {error}=await query;if(error)throw error;
  message(msgId,successText);await loadSchoolData();
 }
+
+function askSchoolFilePassword(schoolName){
+ return new Promise(resolve=>{
+  let overlay=document.getElementById('schoolFilePasswordGate');
+  if(!overlay){
+   overlay=document.createElement('div');
+   overlay.id='schoolFilePasswordGate';
+   overlay.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(10,20,35,.82);display:flex;align-items:center;justify-content:center;padding:18px;';
+   overlay.innerHTML='<div style="background:#fff;color:#172033;width:min(100%,420px);padding:24px;border-radius:14px;box-shadow:0 12px 40px #0005"><h2 style="margin:0 0 10px">PASSWORD YA SHULE</h2><p id="schoolFilePasswordPrompt" style="margin:0 0 14px"></p><label for="schoolFilePasswordInput" style="display:block;margin-bottom:6px;font-weight:700">Nenosiri la shule</label><input id="schoolFilePasswordInput" type="password" autocomplete="current-password" style="box-sizing:border-box;width:100%;padding:12px;border:1px solid #9aa6b2;border-radius:8px;font-size:16px"><p style="font-size:13px;color:#526071">Andika jina kamili la shule kwa herufi ndogo.</p><div style="display:flex;gap:10px;justify-content:flex-end"><button type="button" id="schoolFilePasswordCancel" style="background:#64748b">Ghairi</button><button type="button" id="schoolFilePasswordSubmit">Fungua Shule</button></div><p id="schoolFilePasswordError" style="color:#b91c1c;margin:10px 0 0"></p></div>';
+   document.body.appendChild(overlay);
+  }
+  overlay.style.display='flex';
+  overlay.querySelector('#schoolFilePasswordPrompt').textContent='Ingiza nenosiri la '+schoolName+'.';
+  const input=overlay.querySelector('#schoolFilePasswordInput');
+  const submit=overlay.querySelector('#schoolFilePasswordSubmit');
+  const cancel=overlay.querySelector('#schoolFilePasswordCancel');
+  const error=overlay.querySelector('#schoolFilePasswordError');
+  input.value='';error.textContent='';
+  const cleanup=()=>{submit.onclick=null;cancel.onclick=null;input.onkeydown=null;overlay.style.display='none';};
+  submit.onclick=()=>{const value=input.value.trim();if(!value){error.textContent='Tafadhali andika nenosiri.';return;}cleanup();resolve(value);};
+  cancel.onclick=()=>{cleanup();resolve(null);};
+  input.onkeydown=e=>{if(e.key==='Enter')submit.click();};
+  setTimeout(()=>input.focus(),100);
+ });
+}
+
 async function enterAfterLogin(user){
  state.user=user;
  const {data:teacherAccount,error:teacherError}=await db.from('teacher_accounts').select('*').eq('user_id',user.id).eq('is_active',true).maybeSingle();
@@ -500,7 +526,7 @@ async function enterAfterLogin(user){
   const school=state.schools.find(x=>String(x.id)===String(SCHOOL_FILE_ID));
   if(!school){await db.auth.signOut();throw new Error('Faili hili limefungwa kwa shule ambayo haipatikani.');}
   $('schoolFoldersPanel').classList.add('hidden');$('paymentAdminPanel').classList.add('hidden');$('adminSecurityPanel').classList.add('hidden');
-  const filePassword=prompt(`PASSWORD YA ${school.school_name} (andika jina lote kwa herufi ndogo):`);
+  const filePassword=await askSchoolFilePassword(school.school_name);
   if(filePassword===null){await db.auth.signOut();throw new Error('Password ya faili inahitajika.');}
   const gate=await db.rpc('verify_school_file_password',{p_school_id:SCHOOL_FILE_ID,p_password:filePassword.trim()});
   if(gate.error||gate.data!==true){await db.auth.signOut();throw new Error('Password ya faili si sahihi. Tumia jina kamili la shule kwa herufi ndogo.');}
