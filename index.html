@@ -286,6 +286,7 @@ const SUPABASE_ANON_KEY = 'sb_publishable_Xz-B3XLqMZrLxdVtI3vytw_ZpEAlD_6';
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = id => document.getElementById(id);
 const state = {user:null, role:null, teacherAccount:null, schools:[], teachers:[], teacherAccounts:[], subjects:[], classes:[], requirements:[], assignments:[], timetable:[], drafts:[], currentDraftId:null, approvedDraftId:null, draftSequence:0};
+let pendingSchoolFilePassword=null;
 let editingSchoolId=null;
 let editingTeacherId=null;
 let editingSubjectId=null;
@@ -328,7 +329,7 @@ async function uploadSchoolHtmlFile(id){
  const html=source.replace(marker,`const SCHOOL_FILE_ID = ${JSON.stringify(String(id))};`);
  const path=`${id}/index.html`;
  const blob=new Blob([html],{type:'text/html;charset=utf-8'});
- const {error:uploadError}=await db.storage.from('school-html-files').upload(path,blob,{upsert:true,contentType:'text/html'});
+ const {error:uploadError}=await db.storage.from('school-html-files').upload(path,blob,{upsert:true,contentType:'text/html; charset=utf-8',cacheControl:'0'});
  if(uploadError)throw new Error('Imeshindikana kuhifadhi HTML ya shule kwenye Storage. Endesha SQL ya school-html-files: '+uploadError.message);
  const {error:updateError}=await db.from('schools').update({html_file_path:path}).eq('id',id);
  if(updateError)throw new Error('Faili limehifadhiwa lakini njia yake haikuandikwa kwenye taarifa za shule: '+updateError.message);
@@ -482,7 +483,7 @@ function askSchoolFilePassword(schoolName){
    document.body.appendChild(overlay);
   }
   overlay.style.display='flex';
-  overlay.querySelector('#schoolFilePasswordPrompt').textContent='Ingiza nenosiri la '+schoolName+'.';
+  overlay.querySelector('#schoolFilePasswordPrompt').textContent='Ingiza nenosiri la '+schoolName+' ili kuendelea.';
   const input=overlay.querySelector('#schoolFilePasswordInput');
   const submit=overlay.querySelector('#schoolFilePasswordSubmit');
   const cancel=overlay.querySelector('#schoolFilePasswordCancel');
@@ -498,6 +499,18 @@ function askSchoolFilePassword(schoolName){
 
 async function enterAfterLogin(user){
  state.user=user;
+ if(SCHOOL_FILE_ID){
+  if(!pendingSchoolFilePassword){
+   await db.auth.signOut();
+   throw new Error('Password ya shule inahitajika. Fungua tena faili la shule na uweke password kwanza.');
+  }
+  const fileGate=await db.rpc('verify_school_file_password',{p_school_id:SCHOOL_FILE_ID,p_password:pendingSchoolFilePassword});
+  pendingSchoolFilePassword=null;
+  if(fileGate.error||fileGate.data!==true){
+   await db.auth.signOut();
+   throw new Error('Password ya faili si sahihi. Tumia jina kamili la shule kwa herufi ndogo.');
+  }
+ }
  const {data:teacherAccount,error:teacherError}=await db.from('teacher_accounts').select('*').eq('user_id',user.id).eq('is_active',true).maybeSingle();
  if(teacherError)throw teacherError;
  $('loginBox').classList.add('hidden');$('logoutBtn').classList.remove('hidden');
@@ -526,10 +539,6 @@ async function enterAfterLogin(user){
   const school=state.schools.find(x=>String(x.id)===String(SCHOOL_FILE_ID));
   if(!school){await db.auth.signOut();throw new Error('Faili hili limefungwa kwa shule ambayo haipatikani.');}
   $('schoolFoldersPanel').classList.add('hidden');$('paymentAdminPanel').classList.add('hidden');$('adminSecurityPanel').classList.add('hidden');
-  const filePassword=await askSchoolFilePassword(school.school_name);
-  if(filePassword===null){await db.auth.signOut();throw new Error('Password ya faili inahitajika.');}
-  const gate=await db.rpc('verify_school_file_password',{p_school_id:SCHOOL_FILE_ID,p_password:filePassword.trim()});
-  if(gate.error||gate.data!==true){await db.auth.signOut();throw new Error('Password ya faili si sahihi. Tumia jina kamili la shule kwa herufi ndogo.');}
   $('schoolSelect').value=String(SCHOOL_FILE_ID);await loadSchoolData();$('schoolSelect').disabled=true;
   const schoolTab=document.querySelector('.tabs button[data-tab="schools"]');if(schoolTab)schoolTab.click();
   populateSchoolEditForm(school);
@@ -1150,7 +1159,25 @@ $('printScope').addEventListener('change',updatePrintTargets);
  $('printBtn').addEventListener('click',printTimetable);
  $('downloadTimetableBtn').addEventListener('click',downloadTimetable);
  updatePrintTargets();
-(async()=>{const {data}=await db.auth.getSession();if(data.session){try{await enterAfterLogin(data.session.user);}catch(e){$('loginBox').classList.remove('hidden');message('loginMsg',e.message||'Imeshindikana kufungua akaunti.','err');}}})();
+(async()=>{
+ if(SCHOOL_FILE_ID){
+  $('loginBox').classList.add('hidden');
+  // Require a fresh login on each school-specific file opening.
+  await db.auth.signOut();
+  const firstPassword=await askSchoolFilePassword('shule hii');
+  if(firstPassword===null){
+   message('loginMsg','Umeghairi. Fungua upya faili la shule ili kuanza tena.','err');
+   return;
+  }
+  pendingSchoolFilePassword=firstPassword;
+  $('loginBox').classList.remove('hidden');
+ }
+ const {data}=await db.auth.getSession();
+ if(data.session){
+  try{await enterAfterLogin(data.session.user);}
+  catch(e){$('loginBox').classList.remove('hidden');message('loginMsg',e.message||'Imeshindikana kufungua akaunti.','err');}
+ }
+})();
 })();
 </script>
 </body>
