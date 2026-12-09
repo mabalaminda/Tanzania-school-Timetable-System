@@ -431,10 +431,9 @@ async function enterAfterLogin(user){
  if(teacherError)throw teacherError;
  $('loginBox').classList.add('hidden');$('logoutBtn').classList.remove('hidden');
  if(teacherAccount){
-  const schoolPass=window.prompt('Ingiza nenosiri la shule ulilopewa na Admin:');
-  if(!schoolPass){await db.auth.signOut();throw new Error('Nenosiri la shule linahitajika.');}
-  const gate=await db.rpc('verify_school_access_password',{p_school_id:teacherAccount.school_id,p_password:schoolPass});
-  if(gate.error||gate.data!==true){await db.auth.signOut();throw new Error('Nenosiri la shule si sahihi. Wasiliana na Admin.');}
+  // Teachers authenticate only with their own Supabase username/email and password.
+  // The school-file password is checked separately in openSchoolFile() for Admin use.
+  // Never ask a teacher for the school's password during ordinary account login.
   state.role='teacher';state.teacherAccount=teacherAccount;
   $('app').classList.add('hidden');$('teacherPortal').classList.remove('hidden');
   if(teacherPaymentRealtimeChannel){try{await db.removeChannel(teacherPaymentRealtimeChannel);}catch(_){}}
