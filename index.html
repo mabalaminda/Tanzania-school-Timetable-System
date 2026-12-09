@@ -289,7 +289,7 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
 (() => {
 'use strict';
 // Fixed school ID is inserted into each generated school-specific HTML file.
-const SCHOOL_FILE_ID = new URLSearchParams(window.location.search).get("school") || null;
+let SCHOOL_FILE_ID = new URLSearchParams(window.location.search).get("school") || null;
 const SUPABASE_URL = 'https://slyidqcwuhrxbmdnfaqy.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_Xz-B3XLqMZrLxdVtI3vytw_ZpEAlD_6';
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -404,12 +404,21 @@ async function openSchoolFile(id){
   const gate=await db.rpc('verify_school_file_password',{p_school_id:id,p_password:filePassword.trim()});
   if(gate.error)throw new Error('Hitilafu ya Supabase RPC: '+gate.error.message);
   if(gate.data!==true)throw new Error('Password si sahihi. Hakiki password ya shule.');
-  const target=new URL(window.location.href);
-  target.searchParams.set('school',String(id));
-  target.hash='';
-  message('schoolFileMsg',`Dashboard ya ${school.school_name} inafunguliwa.`);
-  // Navigate this same authenticated tab so the existing Supabase session is retained.
-  window.location.assign(target.toString());
+  // Open the selected school's dashboard in-place. Do not reload a local HTML
+  // file with a query string: some mobile browsers keep showing the loading page.
+  SCHOOL_FILE_ID=String(id);
+  $('schoolFoldersPanel').classList.add('hidden');
+  $('paymentAdminPanel').classList.add('hidden');
+  $('adminSecurityPanel').classList.add('hidden');
+  $('schoolSelect').value=String(id);
+  $('schoolSelect').disabled=true;
+  message('schoolFileMsg',`Dashboard ya ${school.school_name} inafunguliwa...`);
+  await loadSchoolData();
+  const schoolTab=document.querySelector('.tabs button[data-tab="schools"]');
+  if(schoolTab)schoolTab.click();
+  populateSchoolEditForm(school);
+  message('globalMsg',`Dashboard ya ${school.school_name} imefunguliwa.`);
+  message('schoolFileMsg',`Dashboard ya ${school.school_name} imefunguliwa.`);
  }catch(err){
   console.error('OPEN SCHOOL DASHBOARD ERROR:',err);
   message('schoolFileMsg',err.message||'Imeshindikana kufungua dashboard.','err');
