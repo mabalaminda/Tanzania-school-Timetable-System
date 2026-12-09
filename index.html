@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tanzania School Timetable System</title>
+<title>Multi-School Timetable Management System</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--navy:#12345a;--blue:#1769aa;--bg:#f3f6fa;--line:#dbe3ec;--green:#16834a;--red:#b42318}
@@ -26,7 +26,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:15px}
 .stat{text-align:center;margin:0;padding:13px}.stat strong{display:block;font-size:25px;color:var(--blue)}
 .small{font-size:12px;color:#607080}.message{padding:10px;border-radius:7px;margin:10px 0;display:none;white-space:pre-wrap}
-.message.ok{display:block;background:#e8f7ee;color:#12643a}.message.err{display:block;background:#fff0ef;color:#9b2118}
+.message.ok{display:block;background:#e8f7ee;color:#12643a}.published-banner{display:none;background:#e8f7ee;border:2px solid #16a34a;color:#12643a;border-radius:10px;padding:14px;margin:12px 0;font-weight:800;text-align:center}.published-banner.show{display:block}.published-banner .published-sub{font-size:12px;font-weight:700;margin-top:5px}.message.err{display:block;background:#fff0ef;color:#9b2118}
 table{border-collapse:collapse;width:100%;margin-top:12px;font-size:13px}th,td{border:1px solid var(--line);padding:8px;text-align:left}th{background:#edf3f8}.break-cell{background:#fff4d6;text-align:center;font-weight:bold;min-width:88px}
 .overview-lesson{padding:3px 2px;border-bottom:1px solid #d7dee7;margin-bottom:3px}.overview-lesson:last-child{border-bottom:0}.school-overview table{font-size:11px}.school-overview td{min-width:125px;vertical-align:top}.table-wrap{overflow-x:auto}.hidden{display:none!important}.actions{display:flex;flex-wrap:wrap;gap:5px}
 #loginBox{max-width:460px;margin:35px auto}\n#teacherPortal{max-width:1150px;margin:20px auto}\n#teacherPortal .print-subtitle{text-align:center;font-weight:bold}
@@ -41,11 +41,12 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
  #printOutput table{font-size:10px;table-layout:fixed;width:100%}#printOutput th,#printOutput td{padding:6px;text-align:center;vertical-align:middle}
 }
 .draft-actions button:disabled{opacity:.45;cursor:not-allowed}.school-overview td strong{font-size:11px;letter-spacing:.2px}.print-sheet td{vertical-align:middle}
+.school-folders{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:12px;margin-top:14px}.school-folder{border:1px solid var(--line);border-radius:11px;background:#f8fafc;padding:14px}.school-folder .folder-head{display:flex;align-items:center;gap:9px;font-weight:700;color:var(--navy)}.school-folder .file-name{font-family:monospace;font-size:12px;background:#fff;border:1px solid var(--line);padding:8px;border-radius:6px;margin-top:10px;overflow-wrap:anywhere}.school-folder button{width:100%;margin-top:9px}.school-folder.active{border:2px solid var(--green);background:#f0fbf4}.file-workspace-banner{background:#edf7ff;border:1px solid #b9d8f2;border-radius:9px;padding:11px;margin:10px 0;font-weight:700;color:#12345a}
 </style>
 </head>
 <body>
 <header>
- <div><h1>TANZANIA SCHOOL TIMETABLE SYSTEM</h1><p>Multi-school administration • Ratiba za shule mbalimbali</p></div>
+ <div><h1>SECONDARY SCHOOL TIMETABLE MANAGEMENT SYSTEM</h1><p>Usimamizi wa shule nyingi kwa taarifa na ratiba zinazojitegemea</p></div>
  <button id="logoutBtn" class="secondary hidden">Toka (Logout)</button>
 </header>
 <main>
@@ -64,25 +65,67 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
    <h2>TEACHER DASHBOARD – DASHIBODI YA MWALIMU</h2>
    <p id="teacherWelcome" class="small"></p>
    <p id="teacherSchoolYear" class="print-subtitle"></p>
+   <div id="teacherPublishedBanner" class="published-banner" role="status">NOW TIME TABLE FOR 2027 CREATED AND PUBLISHED<div class="published-sub">FINAL TIMETABLE • PUBLISHED</div></div>
    <div id="teacherScheduleMessage" class="message"></div>
-   <div id="teacherScheduleOutput" class="table-wrap"><p class="small">Ratiba ya mwalimu itaonekana hapa baada ya Admin kutengeneza na kuhifadhi ratiba ya shule.</p></div>
-   <button id="teacherPrintBtn" class="secondary no-print" type="button">PRINT MY TIMETABLE</button>
+   <section id="teacherPaymentPanel" class="panel no-print hidden" style="background:#f8fafc">
+    <h3>PAYMENT REQUIRED – TSh 20,000/=</h3>
+    <p class="small">Walimu hawataona ratiba mpaka malipo ya TSh 20,000/= yakamilike na Admin abonyeze AFTER PAID. Tuma Transaction ID ili Admin athibitishe muamala.</p>
+    <p><strong>M-Pesa:</strong> 0742191183 – Bahati Mabala Minda<br><strong>M-Pesa:</strong> 0765114989<br><strong>NMB:</strong> 70110060861 – Bahati Mbala Minda<br><strong>Azania Bank:</strong> 053000040208 – Bahati Mabala Minda</p>
+    <label>Transaction ID / Namba ya muamala</label><input id="teacherPaymentReference" placeholder="Weka namba ya muamala baada ya kulipa">
+    <button id="submitPaymentRequest" type="button">SUBMIT PAYMENT DETAILS</button>
+    <div id="teacherPaymentMsg" class="message"></div><p id="teacherPaymentStatus" class="small"></p>
+   </section>
+   <div id="teacherScheduleControls" class="grid no-print hidden" style="margin:12px 0">
+    <div><label for="teacherTimetableType">Timetable Type / Aina ya Ratiba</label><select id="teacherTimetableType"><option value="school">Whole School Timetable – Ratiba ya Shule Nzima</option><option value="class">Class / Stream Timetable – Ratiba ya Darasa na Mkondo</option><option value="teacher">My Timetable – Ratiba Yangu</option></select></div>
+    <div><label for="teacherTimetableTarget">Select Class / Stream</label><select id="teacherTimetableTarget" disabled><option value="">Whole School</option></select></div>
+   </div>
+   <div id="teacherScheduleActions" class="grid no-print hidden" style="margin-bottom:12px;grid-template-columns:repeat(3,minmax(0,1fr))">
+    <button id="teacherViewBtn" type="button">VIEW</button><button id="teacherDownloadBtn" class="secondary" type="button">DOWNLOAD</button><button id="teacherPrintBtn" class="secondary" type="button">PRINT</button>
+   </div>
+   <div id="teacherScheduleOutput" class="table-wrap"><p class="small">Ratiba itaonekana hapa baada ya malipo kuthibitishwa na Admin kubonyeza AFTER PAID.</p></div>
   </div>
  </section>
 
  <section id="app" class="hidden">
+  <section class="panel no-print" id="adminSecurityPanel">
+   <h2>ADMIN DASHBOARD – ACCOUNT &amp; SECURITY</h2>
+   <p class="small">Admin accounts: mosikarange@gmail.com and mabalaminda97@gmail.com. Both accounts use one shared password and open the same Admin dashboard.</p>
+   <h3>CHANGE SHARED ADMIN PASSWORD</h3>
+   <label for="adminCurrentPassword">Current password</label><input id="adminCurrentPassword" type="password" autocomplete="current-password">
+   <label for="adminNewPassword">New password (at least 12 characters)</label><input id="adminNewPassword" type="password" autocomplete="new-password">
+   <label for="adminConfirmPassword">Confirm new password</label><input id="adminConfirmPassword" type="password" autocomplete="new-password">
+   <button id="syncAdminPasswordBtn" type="button">UPDATE PASSWORD FOR BOTH ADMIN EMAILS</button>
+   <div id="adminPasswordMsg" class="message" role="status"></div>
+   <hr>
+   <h3>CHANGE ADMIN EMAIL</h3>
+   <p class="small">Email change is not connected yet. The currently deployed Supabase Function <strong>sync-admin-passwords</strong> changes passwords only; it does not change either email. Email changes need a separate secure Admin-only Edge Function before this control can safely update both accounts.</p>
+  </section>
   <div class="stats">
    <div class="stat">Shule<strong id="schoolCount">0</strong></div>
    <div class="stat">Walimu<strong id="teacherCount">0</strong></div>
    <div class="stat">Masomo<strong id="subjectCount">0</strong></div>
    <div class="stat">Madarasa<strong id="classCount">0</strong></div>
   </div>
+  <section class="panel no-print" id="paymentAdminPanel">
+   <h2>UTHIBITISHAJI WA MALIPO – TSh 20,000/=</h2>
+   <p class="small">Kagua Transaction ID na uthibitishe muamala. Kisha bonyeza AFTER PAID. Mfumo utachapisha na kusambaza ratiba iliyokaguliwa kwenye akaunti za walimu wa shule hiyo tu.</p>
+   <button id="refreshPaymentsBtn" class="secondary" type="button">REFRESH PAYMENT REQUESTS</button>
+   <div class="table-wrap"><table><thead><tr><th>Shule</th><th>Transaction ID</th><th>Tarehe</th><th>Hali</th><th>Kitendo</th></tr></thead><tbody id="paymentRequestsTable"></tbody></table></div>
+   <div id="paymentAdminMsg" class="message"></div>
+  </section>
   <section class="panel">
    <h2>Usimamizi wa Shule</h2>
-   <p class="small">Chagua shule unayotengenezea ratiba. Taarifa za shule nyingine zitabaki tofauti.</p>
-   <label>Shule unayofanyia kazi</label><select id="schoolSelect"><option value="">-- Chagua shule --</option></select>
+   <p class="small">Chagua shule unayotaka kusimamia. Walimu, masomo, madarasa, assignments na ratiba huhifadhiwa kwa shule husika pekee.</p>
+   <label>Shule inayosimamiwa sasa</label><select id="schoolSelect"><option value="">-- Chagua shule --</option></select>
    <div id="globalMsg" class="message"></div>
   </section>
+   <section class="panel no-print" id="schoolFoldersPanel">
+    <h2>MAJALADA YA SHULE – SCHOOL HTML FILES</h2>
+    <p class="small">Kila shule ina jalada na faili lake la HTML. Fungua faili kwa nenosiri la jina la shule kwa herufi ndogo. Ukifungua, sehemu zilizopo za mfumo zitasimamia shule hiyo pekee.</p>
+    <button id="refreshSchoolFoldersBtn" type="button" class="secondary">REFRESH SCHOOL FILES</button>
+    <div id="schoolFolders" class="school-folders"><p class="small">Bonyeza REFRESH SCHOOL FILES kupakia mafaili ya shule.</p></div>
+    <div id="schoolFileMsg" class="message"></div>
+   </section>
 
   <nav class="tabs no-print">
    <button class="active" data-tab="schools">Shule</button>
@@ -96,10 +139,10 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
   </nav>
 
   <section id="tab-schools" class="tab-panel active">
-   <h2>Usajili wa Shule</h2>
+   <h2>Usajili na Taarifa za Shule</h2>
    <div class="grid">
     <div><label>Jina la shule *</label><input id="schoolName"></div>
-    <div><label>Aina ya shule</label><select id="schoolType"><option>Secondary School</option><option>Primary School</option><option>Combined School</option></select></div>
+    <div><label>Aina ya shule</label><select id="schoolType"><option value="Primary School">Primary School</option><option value="Secondary School" selected>Secondary School</option><option value="Combined School">Combined School</option></select></div>
     <div><label>Namba ya usajili</label><input id="schoolReg"></div>
     <div><label>Simu</label><input id="schoolPhone"></div>
     <div><label>Email</label><input id="schoolEmail" type="email"></div>
@@ -107,9 +150,10 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
     <div><label>Wilaya</label><input id="schoolDistrict"></div>
     <div><label>Anuani</label><input id="schoolAddress"></div>
     <div><label>URL ya nembo (hiari kwa sasa)</label><input id="schoolLogo"></div>
+    <div><label>Nenosiri la akaunti za walimu wa shule *</label><input id="schoolAccessPassword" type="password" minlength="8" autocomplete="new-password" placeholder="Angalau herufi/namba 8"><p class="small">Hili ni nenosiri la sasa la mfumo wa walimu; halibadilishwi na nenosiri la faili.</p></div>
    </div>
-   <button id="saveSchool">Hifadhi Shule</button><div id="schoolMsg" class="message"></div>
-   <div class="table-wrap"><table><thead><tr><th>Shule</th><th>Aina</th><th>Mkoa</th></tr></thead><tbody id="schoolsTable"></tbody></table></div>
+   <button id="saveSchool">Hifadhi Shule</button> <button id="cancelSchoolEdit" type="button" class="secondary" style="display:none">Cancel Edit</button><div id="schoolMsg" class="message"></div>
+   <div class="table-wrap"><table><thead><tr><th>Shule</th><th>Aina</th><th>Mkoa</th><th>Kitendo</th></tr></thead><tbody id="schoolsTable"></tbody></table></div>
   </section>
 
   <section id="tab-teachers" class="tab-panel">
@@ -150,7 +194,7 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
    <h2>Usajili wa Madarasa</h2>
    <div class="grid">
     <div><label>Kiwango *</label><select id="classLevel"><option>O-Level</option><option>A-Level</option></select></div>
-    <div><label>Kidato *</label><select id="classForm"><option>Form I</option><option>Form II</option><option>Form III</option><option>Form IV</option><option>Form V</option><option>Form VI</option></select></div>
+    <div><label>Kidato *</label><select id="classForm"><option>Form I</option><option>Form II</option><option>Form III</option></select></div>
     <div><label>Mkondo *</label><input id="classStream" placeholder="Mfano A"></div>
    </div>
    <button id="saveClass">Hifadhi Darasa</button> <button id="cancelClassEdit" type="button" class="secondary" style="display:none">Cancel Edit</button><div id="classMsg" class="message"></div>
@@ -172,14 +216,23 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
   </section>
 
   <section id="tab-generate" class="tab-panel">
-   <h2>Generate The Time Table</h2><p class="small">Mfumo hutengeneza ratiba ya shule nzima kwa assignments zote kwa pamoja. Baada ya hapo unaweza kuona ratiba ya kila darasa/mkondo au mwalimu. Ratiba hii haijahifadhiwa kwenye database.</p>
+   <h2>Generate The Time Table</h2><p class="small">Mfumo hutengeneza ratiba ya shule nzima kwa assignments zote kwa pamoja. Baada ya hapo unaweza kuona ratiba ya kila darasa/mkondo au mwalimu. Ratiba itabaki kwa Admin kama rasimu mpaka Admin abonyeze CORRECT. Baada ya hapo itaonekana kwenye akaunti za walimu.</p>
    <div class="grid">
     <div><label>Siku za masomo kwa wiki</label><select id="daysPerWeek"><option value="5">5 (Jumatatu–Ijumaa)</option><option value="6">6 (Jumatatu–Jumamosi)</option></select></div>
     <div><label>Vipindi kwa siku</label><input id="periodsPerDay" type="number" min="1" max="12" value="9"></div>
     <div><label>Muda wa kuanza shule</label><input id="dayStartTime" type="time" value="08:00"></div>
     <div><label>Muda wa kipindi (dakika)</label><input id="periodDuration" type="number" min="20" max="120" value="40"></div>
     <div><label>Mwaka wa masomo</label><input id="academicYear" type="number" min="2020" max="2100" value="2026" required></div>
-   </div><p class="small">Kila kipindi ni dakika 40. Kwa Pande: mapumziko pekee ni 10:40–11:10; vipindi 9 huisha 14:30. Shule nyingine hutumia mapumziko yake ya kawaida. Mathematics, Physics, Chemistry na Biology zitapangwa tu kwenye vipindi vinavyoisha kabla au saa 6:20 mchana.</p>
+    </div>
+    <h3 style="margin-top:16px">MIPANGILIO YA MAPUMZIKO YA SHULE HII</h3>
+    <div class="grid">
+     <div><label>Mapumziko mafupi – kuanza</label><input id="shortBreakStart" type="time" value="10:40"></div>
+     <div><label>Mapumziko mafupi – kumaliza</label><input id="shortBreakEnd" type="time" value="11:00"></div>
+     <div><label>Mapumziko ya chakula – kuanza</label><input id="lunchBreakStart" type="time" value="12:40"></div>
+     <div><label>Mapumziko ya chakula – kumaliza</label><input id="lunchBreakEnd" type="time" value="13:20"></div>
+    </div>
+    <button id="saveTimetableSettings" type="button" class="secondary">HIFADHI MUDA WA SHULE HII</button><div id="timetableSettingsMsg" class="message"></div>
+    <p class="small">Muda huu utahifadhiwa kwa shule iliyofunguliwa pekee. Masomo na ratiba za shule nyingine hazitabadilika.</p>
    <div class="grid no-print">
     <button id="generateBtn" class="green" type="button">ZERO DRAFT</button>
     <button id="generateNextBtn" class="secondary" type="button">GENERATE NEXT DRAFT</button>
@@ -222,25 +275,28 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
   </section>
  </section>
 </main>
-<footer>© Tanzania School Timetable System</footer>
+<footer>© Secondary School Timetable Management System</footer>
 
 <script>
 (() => {
 'use strict';
+// Fixed school ID is inserted into each generated school-specific HTML file.
+const SCHOOL_FILE_ID = null;
 const SUPABASE_URL = 'https://slyidqcwuhrxbmdnfaqy.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_Xz-B3XLqMZrLxdVtI3vytw_ZpEAlD_6';
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = id => document.getElementById(id);
 const state = {user:null, role:null, teacherAccount:null, schools:[], teachers:[], teacherAccounts:[], subjects:[], classes:[], requirements:[], assignments:[], timetable:[], drafts:[], currentDraftId:null, approvedDraftId:null, draftSequence:0};
+let editingSchoolId=null;
 let editingTeacherId=null;
 let editingSubjectId=null;
 let editingClassId=null;
 let editingRequirementId=null;
 let editingAssignmentId=null;
-const enMap={'Usimamizi wa Shule':'School Management','Chagua shule unayotengenezea ratiba. Taarifa za shule nyingine zitabaki tofauti.':'Select the school whose timetable you are managing. Other schools’ data remains separate.','Shule unayofanyia kazi':'Active School','Shule':'Schools','Walimu':'Teachers','Masomo':'Subjects','Madarasa':'Classes','Vipindi kwa wiki':'Periods per Week','Usajili wa Shule':'School Registration','Jina la shule *':'School Name *','Aina ya shule':'School Type','Namba ya usajili':'Registration Number','Mkoa':'Region','Wilaya':'District','Anuani':'Address','Hifadhi Shule':'Save School','Usajili wa Walimu':'Teacher Registration','Kwanza chagua shule hapo juu. Admin anaweza kufungua akaunti kwa walimu waliosajiliwa.':'Select a school above. Teacher accounts will be linked in a later step.','Majina kamili (angalau mawili) *':'Full Name (at least two names) *','Namba ya utumishi':'Staff Number','Jinsia':'Gender','Chagua':'Select','Me':'Male','Ke':'Female','Namba ya simu *':'Phone Number *','Email *':'Email *','Sifa za elimu':'Academic Qualification','Hifadhi Mwalimu':'Save Teacher','Jina':'Name','Namba':'Number','Usajili wa Masomo':'Subject Registration','Jina la somo *':'Subject Name *','Kiwango *':'Education Level *','Darasa':'Class','Kidato':'Form','Mkondo':'Stream','PRINT TIMETABLE – CHAPISHA RATIBA':'PRINT TIMETABLE','Shule nzima – madarasa na mikondo yote':'Whole School – all classes and streams','Darasa / mkondo mmoja':'One Class / Stream','Mwalimu mmoja':'One Teacher','Chagua darasa / mwalimu':'Select Class / Teacher','Ratiba zote za shule':'All school timetables','Mfumo hutengeneza ratiba ya shule nzima kwa assignments zote kwa pamoja. Baada ya hapo unaweza kuona ratiba ya kila darasa/mkondo au mwalimu. Ratiba hii haijahifadhiwa kwenye database.':'Generate a timetable from teacher assignments and weekly periods. The generated timetable is not saved to the database.','Siku za masomo kwa wiki':'School Days per Week','Vipindi kwa siku':'Periods per Day','Angalia ratiba kwa':'View Timetable By','Chagua shule':'Select School','Ingia kama Admin':'Admin Login','Tumia email na password ya akaunti ya Admin uliyotengeneza Supabase.':'Use the Admin email and password created in Supabase.','Ingia':'Log In','Toka (Logout)':'Log Out','Shule mbalimbali':'Multiple Schools','Ratiba za shule mbalimbali':'School timetables for multiple schools','Ingia kama Admin':'Admin Login','Tumia email na password ya akaunti ya Admin uliyotengeneza Supabase.':'Use the Admin email and password registered in Supabase.','Ingia':'Log In','Toka (Logout)':'Log Out','Hifadhi Mwalimu':'Save Teacher','Hifadhi Shule':'Save School','Hifadhi Darasa':'Save Class','Hifadhi Mahitaji':'Save Requirements','Hifadhi Assignment':'Save Assignment','Hifadhi':'Save','Usajili wa Madarasa':'Class Registration','Vipindi vinavyohitajika kwa wiki':'Required Periods per Week','Chagua darasa, somo na idadi ya vipindi vya somo hilo kwa wiki.':'Select a class, subject and the number of weekly periods for that subject.','Chagua darasa / mwalimu':'Select Class / Teacher','Siku / Kipindi':'Day / Period','Kipindi':'Period','Mwalimu':'Teacher','Somo':'Subject','Darasa':'Class','Kidato':'Form','Mkondo':'Stream','Aina ya ratiba ya kuchapisha':'Timetable Print Type','Shule nzima – madarasa na mikondo yote':'Whole School – all classes and streams','Darasa / mkondo mmoja':'One Class / Stream','Mwalimu mmoja':'One Teacher','Tengeneza ratiba':'Generate Timetable','Ratiba imetengenezwa':'Timetable generated','Chagua darasa au mwalimu ili kuona ratiba.':'Select a class or teacher to view the timetable.','Andika mkondo.':'Enter a stream.','Chagua darasa, somo na vipindi sahihi.':'Select a valid class, subject and number of periods.','Jaza taarifa zote za assignment.':'Complete all assignment fields.','Tafadhali sajili au chagua shule kwanza.':'Please register or select a school first.','Shule imehifadhiwa.':'School saved successfully.','Darasa limehifadhiwa.':'Class saved successfully.','Mahitaji ya vipindi yamehifadhiwa.':'Period requirements saved successfully.','Assignment imehifadhiwa.':'Assignment saved successfully.','Walimu':'Teachers','Masomo':'Subjects','Madarasa':'Classes','Shule':'Schools','Chagua shule':'Select School','Chagua':'Select','Jina la shule *':'School Name *','Namba ya usajili':'Registration Number','Mkoa':'Region','Wilaya':'District','Anuani':'Address','Simu':'Phone','URL ya nembo (hiari kwa sasa)':'Logo URL (optional)','Usajili wa Shule':'School Registration','Usimamizi wa Shule':'School Management','Shule unayofanyia kazi':'Active School','Kiwango':'Education Level','Jina la somo *':'Subject Name *','Kiwango *':'Education Level *','Usajili wa Masomo':'Subject Registration','Vipindi kwa wiki':'Periods per Week','Angalia ratiba kwa':'View Timetable By','Shule nzima':'Whole School','Ratiba zote za shule':'All School Timetables','PRINT TIMETABLE':'PRINT TIMETABLE','Chagua shule hapo juu.':'Select a school above.','Muda wa kuanza shule':'School day starts at','Muda wa kipindi (dakika)':'Period duration (minutes)','Hifadhi Darasa':'Save Class','Usajili wa Madarasa':'Class Registration','Hifadhi Mahitaji':'Save Requirements','Hifadhi Assignment':'Save Assignment'};
+const enMap={'Usimamizi wa Shule':'School Management','Chagua shule unayotaka kusimamia. Walimu, masomo, madarasa, assignments na ratiba huhifadhiwa kwa shule husika pekee.':'Select a school to manage. Teachers, subjects, classes, assignments and timetables are stored separately for each school.','Shule inayosimamiwa sasa':'Active School','Shule':'Schools','Walimu':'Teachers','Masomo':'Subjects','Madarasa':'Classes','Vipindi kwa wiki':'Periods per Week','Usajili wa Shule':'School Registration','Jina la shule *':'School Name *','Aina ya shule':'School Type','Namba ya usajili':'Registration Number','Mkoa':'Region','Wilaya':'District','Anuani':'Address','Hifadhi Shule':'Save School','Usajili wa Walimu':'Teacher Registration','Kwanza chagua shule hapo juu. Admin anaweza kufungua akaunti kwa walimu waliosajiliwa.':'Select a school above. Teacher accounts will be linked in a later step.','Majina kamili (angalau mawili) *':'Full Name (at least two names) *','Namba ya utumishi':'Staff Number','Jinsia':'Gender','Chagua':'Select','Me':'Male','Ke':'Female','Namba ya simu *':'Phone Number *','Email *':'Email *','Sifa za elimu':'Academic Qualification','Hifadhi Mwalimu':'Save Teacher','Jina':'Name','Namba':'Number','Usajili wa Masomo':'Subject Registration','Jina la somo *':'Subject Name *','Kiwango *':'Education Level *','Darasa':'Class','Kidato':'Form','Mkondo':'Stream','PRINT TIMETABLE – CHAPISHA RATIBA':'PRINT TIMETABLE','Shule nzima – madarasa na mikondo yote':'Whole School – all classes and streams','Darasa / mkondo mmoja':'One Class / Stream','Mwalimu mmoja':'One Teacher','Chagua darasa / mwalimu':'Select Class / Teacher','Ratiba zote za shule':'All school timetables','Mfumo hutengeneza ratiba ya shule nzima kwa assignments zote kwa pamoja. Baada ya hapo unaweza kuona ratiba ya kila darasa/mkondo au mwalimu. Ratiba itabaki kwa Admin kama rasimu mpaka Admin abonyeze CORRECT. Baada ya hapo itaonekana kwenye akaunti za walimu.':'Generate a timetable from teacher assignments and weekly periods. The generated timetable is not saved to the database.','Siku za masomo kwa wiki':'School Days per Week','Vipindi kwa siku':'Periods per Day','Angalia ratiba kwa':'View Timetable By','Chagua shule':'Select School','Ingia kama Admin':'Admin Login','Tumia email na password ya akaunti ya Admin uliyotengeneza Supabase.':'Use the Admin email and password created in Supabase.','Ingia':'Log In','Toka (Logout)':'Log Out','Shule mbalimbali':'Multiple Schools','Ratiba za shule mbalimbali':'School timetables for multiple schools','Ingia kama Admin':'Admin Login','Tumia email na password ya akaunti ya Admin uliyotengeneza Supabase.':'Use the Admin email and password registered in Supabase.','Ingia':'Log In','Toka (Logout)':'Log Out','Hifadhi Mwalimu':'Save Teacher','Hifadhi Shule':'Save School','Hifadhi Darasa':'Save Class','Hifadhi Mahitaji':'Save Requirements','Hifadhi Assignment':'Save Assignment','Hifadhi':'Save','Usajili wa Madarasa':'Class Registration','Vipindi vinavyohitajika kwa wiki':'Required Periods per Week','Chagua darasa, somo na idadi ya vipindi vya somo hilo kwa wiki.':'Select a class, subject and the number of weekly periods for that subject.','Chagua darasa / mwalimu':'Select Class / Teacher','Siku / Kipindi':'Day / Period','Kipindi':'Period','Mwalimu':'Teacher','Somo':'Subject','Darasa':'Class','Kidato':'Form','Mkondo':'Stream','Aina ya ratiba ya kuchapisha':'Timetable Print Type','Shule nzima – madarasa na mikondo yote':'Whole School – all classes and streams','Darasa / mkondo mmoja':'One Class / Stream','Mwalimu mmoja':'One Teacher','Tengeneza ratiba':'Generate Timetable','Ratiba imetengenezwa':'Timetable generated','Chagua darasa au mwalimu ili kuona ratiba.':'Select a class or teacher to view the timetable.','Andika mkondo.':'Enter a stream.','Chagua darasa, somo na vipindi sahihi.':'Select a valid class, subject and number of periods.','Jaza taarifa zote za assignment.':'Complete all assignment fields.','Tafadhali sajili au chagua shule kwanza.':'Please register or select a school first.','Shule imehifadhiwa.':'School saved successfully.','Darasa limehifadhiwa.':'Class saved successfully.','Mahitaji ya vipindi yamehifadhiwa.':'Period requirements saved successfully.','Assignment imehifadhiwa.':'Assignment saved successfully.','Walimu':'Teachers','Masomo':'Subjects','Madarasa':'Classes','Shule':'Schools','Chagua shule':'Select School','Chagua':'Select','Jina la shule *':'School Name *','Namba ya usajili':'Registration Number','Mkoa':'Region','Wilaya':'District','Anuani':'Address','Simu':'Phone','URL ya nembo (hiari kwa sasa)':'Logo URL (optional)','Usajili wa Shule':'School Registration','Usimamizi wa Shule':'School Management','Shule inayosimamiwa sasa':'Active School','Kiwango':'Education Level','Jina la somo *':'Subject Name *','Kiwango *':'Education Level *','Usajili wa Masomo':'Subject Registration','Vipindi kwa wiki':'Periods per Week','Angalia ratiba kwa':'View Timetable By','Shule nzima':'Whole School','Ratiba zote za shule':'All School Timetables','PRINT TIMETABLE':'PRINT TIMETABLE','Chagua shule hapo juu.':'Select a school above.','Muda wa kuanza shule':'School day starts at','Muda wa kipindi (dakika)':'Period duration (minutes)','Hifadhi Darasa':'Save Class','Usajili wa Madarasa':'Class Registration','Hifadhi Mahitaji':'Save Requirements','Hifadhi Assignment':'Save Assignment'};
 const originalTextNodes=new WeakMap();
 function applySchoolLanguage(){
- const sec=$('schoolType')?.value==='Secondary School';
+ const sec=['Secondary School','Combined School'].includes($('schoolType')?.value);
  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
  while(n=walker.nextNode()){
   if(!originalTextNodes.has(n))originalTextNodes.set(n,n.nodeValue);
@@ -257,57 +313,139 @@ function message(id,text,kind='ok'){const el=$(id);el.textContent=text;el.classN
 function clearMessage(id){const el=$(id);el.textContent='';el.className='message';}
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function schoolId(){return $('schoolSelect').value;}
+const DEFAULT_BREAK_SETTINGS={short_break_start:'10:40',short_break_end:'11:00',lunch_break_start:'12:40',lunch_break_end:'13:20'};
+function currentBreakSettings(){return {short_break_start:$('shortBreakStart')?.value||DEFAULT_BREAK_SETTINGS.short_break_start,short_break_end:$('shortBreakEnd')?.value||DEFAULT_BREAK_SETTINGS.short_break_end,lunch_break_start:$('lunchBreakStart')?.value||DEFAULT_BREAK_SETTINGS.lunch_break_start,lunch_break_end:$('lunchBreakEnd')?.value||DEFAULT_BREAK_SETTINGS.lunch_break_end};}
+function minutesOf(t){const [h,m]=String(t||'00:00').split(':').map(Number);return h*60+m;}
+function fmtMinutes(n){return `${String(Math.floor(n/60)%24).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`;}
+function schoolBreaks(){const b=currentBreakSettings();return [{key:'short',start:minutesOf(b.short_break_start),end:minutesOf(b.short_break_end),label:'SHORT BREAK'},{key:'lunch',start:minutesOf(b.lunch_break_start),end:minutesOf(b.lunch_break_end),label:'LUNCH BREAK'}];}
+function breakPositions(periodCount){const times=buildPeriodTimes(periodCount);return schoolBreaks().map(b=>{let after=0;times.forEach((range,i)=>{const m=range.match(/(\d{2}):(\d{2})\s*[–-]\s*(\d{2}):(\d{2})/);if(m&&Number(m[3])*60+Number(m[4])<=b.start)after=i+1;});return {...b,after,range:`${fmtMinutes(b.start)} – ${fmtMinutes(b.end)}`};}).filter(b=>b.after>0&&b.after<periodCount).sort((a,b)=>a.after-b.after);}
+function loadBreakSettingsForSchool(school){const b={...DEFAULT_BREAK_SETTINGS,...(school?.timetable_settings||{})};$('shortBreakStart').value=b.short_break_start;$('shortBreakEnd').value=b.short_break_end;$('lunchBreakStart').value=b.lunch_break_start;$('lunchBreakEnd').value=b.lunch_break_end;}
+function schoolFileName(name){const slug=String(name||'school').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'');return `${slug||'school'}.html`;}
+async function uploadSchoolHtmlFile(id){
+ const school=state.schools.find(x=>String(x.id)===String(id));if(!school)throw new Error('Shule haijapatikana kwa kutengeneza faili.');
+ const source='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+ const marker=/const SCHOOL_FILE_ID = (?:null|\"[^\"]*\");/;
+ if(!marker.test(source))throw new Error('Template ya HTML ya shule haijapatikana.');
+ const html=source.replace(marker,`const SCHOOL_FILE_ID = ${JSON.stringify(String(id))};`);
+ const path=`${id}/index.html`;
+ const blob=new Blob([html],{type:'text/html;charset=utf-8'});
+ const {error:uploadError}=await db.storage.from('school-html-files').upload(path,blob,{upsert:true,contentType:'text/html'});
+ if(uploadError)throw new Error('Imeshindikana kuhifadhi HTML ya shule kwenye Storage. Endesha SQL ya school-html-files: '+uploadError.message);
+ const {error:updateError}=await db.from('schools').update({html_file_path:path}).eq('id',id);
+ if(updateError)throw new Error('Faili limehifadhiwa lakini njia yake haikuandikwa kwenye taarifa za shule: '+updateError.message);
+ school.html_file_path=path;return path;
+}
 function displaySubjectName(name, schoolNameOverride, formLevel){
- const original = String(name ?? '').trim();
- const normalized = original.toLowerCase().replace(/\s*\/\s*/g,'/').replace(/\s+/g,' ').trim();
+ const original=String(name??'').trim();
+ const activeName=String(schoolNameOverride||state.schools.find(x=>String(x.id)===String(schoolId()))?.school_name||'').toLowerCase();
+ if(!activeName.includes('kisongo'))return original;
+ const normalized=original.toLowerCase().replace(/\s*\/\s*/g,'/').replace(/\s+/g,' ').trim();
  const formText=String(formLevel||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
- const isThird=['FORMIII','FORM3'].includes(formText);
- if(isThird){const third={'biology':'Biology','bio':'Biology','biology/life skills':'Biology','biology/life skill':'Biology','life skills':'Life Skills','physics':'Physics','physics/acting':'Physics','acting':'Acting','chemistry':'Chemistry','chem':'Chemistry','chemistry/theatre art':'Chemistry','chemistry/theatr art':'Chemistry','theatre art':'Theatre Art','theatr art':'Theatre Art'};return third[normalized]||original;}
- const kisongoSubjects = {
-  'biology':'Biology / Life Skills',
-  'bio':'Biology / Life Skills',
-  'biology/life skills':'Biology / Life Skills',
-  'biology/life skill':'Biology / Life Skills',
-  'life skills':'Biology / Life Skills',
-  'physics':'Physics / Acting',
-  'physics/acting':'Physics / Acting',
-  'acting':'Physics / Acting',
-  'chemistry':'Chemistry / Theatre Art',
-  'chem':'Chemistry / Theatre Art',
-  'chemistry/theatre art':'Chemistry / Theatre Art',
-  'chemistry/theatr art':'Chemistry / Theatre Art',
-  'theatre art':'Chemistry / Theatre Art',
-  'theatr art':'Chemistry / Theatre Art'
+ const isThird=['FORMIII','FORM3','III','3'].includes(formText);
+ if(isThird){const third={'biology':'Biology','bio':'Biology','biology/life skills':'Biology','biology/life skill':'Biology','physics':'Physics','physics/acting':'Physics','chemistry':'Chemistry','chem':'Chemistry','chemistry/theatre art':'Chemistry','chemistry/theatr art':'Chemistry'};return third[normalized]||original;}
+ const kisongoSubjects={
+  'biology':'Biology / Life Skills','bio':'Biology / Life Skills','biology/life skills':'Biology / Life Skills','biology/life skill':'Biology / Life Skills','life skills':'Biology / Life Skills',
+  'physics':'Physics / Acting','physics/acting':'Physics / Acting','acting':'Physics / Acting',
+  'chemistry':'Chemistry / Theatre Art','chem':'Chemistry / Theatre Art','chemistry/theatre art':'Chemistry / Theatre Art','chemistry/theatr art':'Chemistry / Theatre Art','theatre art':'Chemistry / Theatre Art','theatr art':'Chemistry / Theatre Art'
  };
- return kisongoSubjects[normalized] || original;
+ return kisongoSubjects[normalized]||original;
 }
 function requireSchool(){if(!schoolId())throw new Error('Tafadhali sajili au chagua shule kwanza.');}
 function options(el,items,labelFn,placeholder='-- Chagua --'){el.innerHTML=`<option value="">${placeholder}</option>`+items.map(x=>`<option value="${esc(x.id)}">${esc(labelFn(x))}</option>`).join('');}
 async function run(action){try{return await action();}catch(e){console.error(e);throw e;}}
 async function loadSchools(){
- const {data,error}=await db.from('schools').select('*').order('school_name');
- if(error)throw error;state.schools=data||[];
- $('schoolSelect').innerHTML='<option value="">-- Chagua shule --</option>'+state.schools.map(s=>`<option value="${s.id}">${esc(s.school_name)}</option>`).join('');
- $('schoolsTable').innerHTML=state.schools.map(s=>`<tr><td>${esc(s.school_name)}</td><td>${esc(s.school_type)}</td><td>${esc(s.region)}</td></tr>`).join('');
+ const previousSchoolId=$('schoolSelect').value;
+ const folderHost=$('schoolFolders');
+ if(folderHost)folderHost.innerHTML='<p class="small">Inapakia mafaili ya shule...</p>';
+ clearMessage('schoolFileMsg');
+ let schoolQuery=db.from('schools').select('*');if(SCHOOL_FILE_ID)schoolQuery=schoolQuery.eq('id',SCHOOL_FILE_ID);
+ const {data,error}=await schoolQuery.order('school_name');
+ if(error){
+  if(folderHost)folderHost.innerHTML='<p class="small">Orodha ya shule haijapatikana.</p>';
+  message('schoolFileMsg','Imeshindikana kupakia orodha ya shule kutoka Supabase. Kagua ruhusa za kusoma jedwali la schools (RLS) na muunganisho. Maelezo: '+error.message,'err');
+  throw error;
+ }
+ // Every school registered in this platform is selectable. All operational data
+ // is subsequently loaded using the selected school's unique school_id.
+ state.schools=data||[];
+ $('schoolSelect').innerHTML=state.schools.length
+  ? '<option value="">-- Chagua shule --</option>'+state.schools.map(s=>`<option value="${s.id}">${esc(s.school_name)}</option>`).join('')
+  : '<option value="">-- Hakuna shule iliyosajiliwa bado --</option>';
+ if(previousSchoolId&&state.schools.some(s=>String(s.id)===String(previousSchoolId)))$('schoolSelect').value=previousSchoolId;
+ $('schoolsTable').innerHTML=state.schools.map(s=>`<tr><td>${esc(s.school_name)}</td><td>${esc(s.school_type)}</td><td>${esc(s.region)}</td><td><button type="button" class="secondary" data-edit-school="${esc(s.id)}">EDIT</button> ${SCHOOL_FILE_ID?'':`<button type="button" class="danger" data-delete-school="${esc(s.id)}">FUTA SHULE</button>`}</td></tr>`).join('');
+ renderSchoolFolders();
  $('schoolCount').textContent=state.schools.length;
 }
+function renderSchoolFolders(){
+ const host=$('schoolFolders');if(!host)return;
+ if(!state.schools.length){host.innerHTML='<p class="small">Hakuna shule iliyosajiliwa bado.</p>';return;}
+ host.innerHTML=state.schools.map(s=>{const active=String(s.id)===String(schoolId());const fileStatus=s.html_file_path?'HTML file imehifadhiwa kwenye Storage':'HTML file itatengenezwa unapobonyeza FUNGUA';return `<div class="school-folder ${active?'active':''}"><div class="folder-head"><span style="font-size:22px">📁</span><span>${esc(s.school_name)}</span></div><div class="file-name">📄 ${esc(schoolFileName(s.school_name))}</div><div class="small">${esc(s.school_type||'')} • ${esc(s.region||'')}</div><div class="small">${fileStatus}</div><button type="button" class="green" data-open-school-file="${esc(s.id)}">FUNGUA FAILI LA SHULE</button></div>`;}).join('');
+}
+async function openSchoolFile(id){
+ const school=state.schools.find(x=>String(x.id)===String(id));if(!school)return;
+ // Ask for the school's own password immediately when its folder is clicked.
+ const filePassword=await askSchoolFilePassword(school.school_name);
+ if(filePassword===null)return;
+ const gate=await db.rpc('verify_school_file_password',{p_school_id:id,p_password:filePassword.trim()});
+ if(gate.error)throw new Error('Imeshindikana kuthibitisha password ya shule: '+gate.error.message);
+ if(gate.data!==true)throw new Error('Password si sahihi. Tumia jina kamili la shule kwa herufi ndogo.');
+ // Open a blank tab synchronously to avoid popup blockers while the file is prepared.
+ const newTab=window.open('about:blank','_blank');
+ try{
+  const path=await uploadSchoolHtmlFile(id);
+  const {data,error}=await db.storage.from('school-html-files').createSignedUrl(path,600,{download:false});
+  if(error||!data?.signedUrl)throw new Error('Imeshindikana kufungua HTML file. Hakikisha Storage bucket na policies zimewekwa: '+(error?.message||'Signed URL haikupatikana.'));
+  if(newTab)newTab.location.href=data.signedUrl;else window.location.href=data.signedUrl;
+  message('schoolFileMsg',`Password imekubaliwa. Faili ${schoolFileName(school.school_name)} limefunguliwa kwenye kichupo kipya. Ingia kwa akaunti ya Admin kuona ratiba ya shule hii.`);
+ }catch(err){if(newTab)newTab.close();throw err;}
+}
+
 async function loadSchoolData(){
  const sid=schoolId();
  state.teachers=[];state.teacherAccounts=[];state.subjects=[];state.classes=[];state.requirements=[];state.assignments=[];state.drafts=[];state.currentDraftId=null;state.approvedDraftId=null;state.draftSequence=0;
  if(!sid){renderAll();return;}
+ const activeSchool=state.schools.find(x=>String(x.id)===String(sid));
+ if(activeSchool?.school_type)$('schoolType').value=activeSchool.school_type;
+ loadBreakSettingsForSchool(activeSchool);
  const requests=[
   db.from('school_teachers').select('*').eq('school_id',sid).order('full_name'),
   db.from('subjects').select('*').eq('school_id',sid).order('subject_name'),
   db.from('school_classes').select('*').eq('school_id',sid).order('form_level'),
   db.from('class_subject_requirements').select('*, school_classes(form_level,stream), subjects(subject_name)').eq('school_id',sid),
-  db.from('teacher_subject_assignments').select('*, school_teachers(full_name), subjects(subject_name), school_classes(form_level,stream)').eq('school_id',sid),
+  // Scope assignments to the selected school's registered teachers. We then
+  // cross-check subject and class IDs below to prevent cross-school mixing.
+  db.from('teacher_subject_assignments').select('*').eq('school_id',sid),
   db.from('teacher_accounts').select('id,teacher_id,email,is_active,school_id').eq('school_id',sid),
   db.from('school_timetables').select('*').eq('school_id',sid).order('created_at',{ascending:false}).limit(50)
  ];
  const results=await Promise.all(requests);
  for(const r of results)if(r.error)throw r.error;
  [state.teachers,state.subjects,state.classes,state.requirements,state.assignments,state.teacherAccounts,state.drafts]=results.map(r=>r.data||[]);
- state.approvedDraftId=state.drafts.find(d=>d.settings?.approval_status==='approved')?.id||null;
+ const selectedSchoolName=String(state.schools.find(x=>String(x.id)===String(sid))?.school_name||'').toLowerCase();
+ const kisongoFormsOnly=value=>{
+  const raw=String(value||'').trim().toUpperCase();
+  const v=raw.replace(/[^A-Z0-9]/g,'');
+  return ['I','1','FORMI','FORM1','FORMONE','KIDATOI','II','2','FORMII','FORM2','FORMTWO','KIDATOII','III','3','FORMIII','FORM3','FORMTHREE','KIDATOIII'].includes(v);
+ };
+ if(selectedSchoolName.includes('kisongo'))state.classes=state.classes.filter(c=>kisongoFormsOnly(c.form_level));
+ state.requirements=state.requirements.filter(r=>{
+  const c=state.classes.find(x=>x.id===r.class_id);
+  return !!c;
+ });
+ // Match assignments against the selected school's teacher, subject and class IDs.
+ // This prevents assignments belonging to other registered schools from appearing here.
+ const teacherIds=new Set(state.teachers.map(x=>String(x.id)));
+ const subjectIds=new Set(state.subjects.map(x=>String(x.id)));
+ const classIds=new Set(state.classes.map(x=>String(x.id)));
+ state.assignments=state.assignments
+  .filter(a=>teacherIds.has(String(a.teacher_id))&&subjectIds.has(String(a.subject_id))&&classIds.has(String(a.class_id)))
+  .map(a=>({
+   ...a,
+   school_teachers:state.teachers.find(t=>String(t.id)===String(a.teacher_id))||null,
+   subjects:state.subjects.find(s=>String(s.id)===String(a.subject_id))||null,
+   school_classes:state.classes.find(c=>String(c.id)===String(a.class_id))||null
+  }));
+ state.approvedDraftId=state.drafts.find(d=>['ready_for_payment','approved'].includes(d.settings?.approval_status))?.id||null;
  state.draftSequence=state.drafts.reduce((m,d)=>Math.max(m,Number(d.settings?.draft_sequence)||0),0);
  renderAll();renderDraftReview();
 }
@@ -347,15 +485,47 @@ async function save(table,payload,msgId,successText){
  const query=editingTeacherId&&table==='school_teachers'?db.from(table).update(payload).eq('id',editingTeacherId):db.from(table).insert(payload);const {error}=await query;if(error)throw error;
  message(msgId,successText);await loadSchoolData();
 }
+
+function askSchoolFilePassword(schoolName){
+ return new Promise(resolve=>{
+  let overlay=document.getElementById('schoolFilePasswordGate');
+  if(!overlay){
+   overlay=document.createElement('div');
+   overlay.id='schoolFilePasswordGate';
+   overlay.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(10,20,35,.82);display:flex;align-items:center;justify-content:center;padding:18px;';
+   overlay.innerHTML='<div style="background:#fff;color:#172033;width:min(100%,420px);padding:24px;border-radius:14px;box-shadow:0 12px 40px #0005"><h2 style="margin:0 0 10px">PASSWORD YA SHULE</h2><p id="schoolFilePasswordPrompt" style="margin:0 0 14px"></p><label for="schoolFilePasswordInput" style="display:block;margin-bottom:6px;font-weight:700">Nenosiri la shule</label><input id="schoolFilePasswordInput" type="password" autocomplete="current-password" style="box-sizing:border-box;width:100%;padding:12px;border:1px solid #9aa6b2;border-radius:8px;font-size:16px"><p style="font-size:13px;color:#526071">Andika jina kamili la shule kwa herufi ndogo.</p><div style="display:flex;gap:10px;justify-content:flex-end"><button type="button" id="schoolFilePasswordCancel" style="background:#64748b">Ghairi</button><button type="button" id="schoolFilePasswordSubmit">Fungua Shule</button></div><p id="schoolFilePasswordError" style="color:#b91c1c;margin:10px 0 0"></p></div>';
+   document.body.appendChild(overlay);
+  }
+  overlay.style.display='flex';
+  overlay.querySelector('#schoolFilePasswordPrompt').textContent='Ingiza nenosiri la '+schoolName+'.';
+  const input=overlay.querySelector('#schoolFilePasswordInput');
+  const submit=overlay.querySelector('#schoolFilePasswordSubmit');
+  const cancel=overlay.querySelector('#schoolFilePasswordCancel');
+  const error=overlay.querySelector('#schoolFilePasswordError');
+  input.value='';error.textContent='';
+  const cleanup=()=>{submit.onclick=null;cancel.onclick=null;input.onkeydown=null;overlay.style.display='none';};
+  submit.onclick=()=>{const value=input.value.trim();if(!value){error.textContent='Tafadhali andika nenosiri.';return;}cleanup();resolve(value);};
+  cancel.onclick=()=>{cleanup();resolve(null);};
+  input.onkeydown=e=>{if(e.key==='Enter')submit.click();};
+  setTimeout(()=>input.focus(),100);
+ });
+}
+
 async function enterAfterLogin(user){
  state.user=user;
  const {data:teacherAccount,error:teacherError}=await db.from('teacher_accounts').select('*').eq('user_id',user.id).eq('is_active',true).maybeSingle();
  if(teacherError)throw teacherError;
  $('loginBox').classList.add('hidden');$('logoutBtn').classList.remove('hidden');
  if(teacherAccount){
+  const schoolPass=window.prompt('Ingiza nenosiri la shule ulilopewa na Admin:');
+  if(!schoolPass){await db.auth.signOut();throw new Error('Nenosiri la shule linahitajika.');}
+  const gate=await db.rpc('verify_school_access_password',{p_school_id:teacherAccount.school_id,p_password:schoolPass});
+  if(gate.error||gate.data!==true){await db.auth.signOut();throw new Error('Nenosiri la shule si sahihi. Wasiliana na Admin.');}
   state.role='teacher';state.teacherAccount=teacherAccount;
   $('app').classList.add('hidden');$('teacherPortal').classList.remove('hidden');
-  await loadTeacherPortal(teacherAccount);
+  if(teacherPaymentRealtimeChannel){try{await db.removeChannel(teacherPaymentRealtimeChannel);}catch(_){}}
+  teacherPaymentRealtimeChannel=db.channel('teacher-payment-'+teacherAccount.school_id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'school_timetable_payments',filter:'school_id=eq.'+teacherAccount.school_id},()=>{refreshTeacherPaymentStatus().catch(()=>{});}).subscribe();
+  await loadTeacherPortal(teacherAccount);await refreshTeacherPaymentStatus();
   return;
  }
  const {data:profile,error:profileError}=await db.from('profiles').select('role').eq('id',user.id).maybeSingle();
@@ -366,7 +536,44 @@ async function enterAfterLogin(user){
   throw new Error('Akaunti hii haijatambuliwa kama Admin au Mwalimu aliyewezeshwa. Wasiliana na Admin wa shule.');
  }
  state.role='admin';$('teacherPortal').classList.add('hidden');$('app').classList.remove('hidden');
- await refresh();applySchoolLanguage();
+ await refresh();await loadPaymentRequests();applySchoolLanguage();
+ if(SCHOOL_FILE_ID){
+  const school=state.schools.find(x=>String(x.id)===String(SCHOOL_FILE_ID));
+  if(!school){await db.auth.signOut();throw new Error('Faili hili limefungwa kwa shule ambayo haipatikani.');}
+  $('schoolFoldersPanel').classList.add('hidden');$('paymentAdminPanel').classList.add('hidden');$('adminSecurityPanel').classList.add('hidden');
+  // The school-file password was verified before the signed HTML file was opened.
+  // Keep this school-specific dashboard locked to its own school after Admin login.
+  $('schoolSelect').value=String(SCHOOL_FILE_ID);await loadSchoolData();$('schoolSelect').disabled=true;
+  const schoolTab=document.querySelector('.tabs button[data-tab="schools"]');if(schoolTab)schoolTab.click();
+  populateSchoolEditForm(school);
+ }
+}
+let teacherPortalContext=null;
+let teacherPaymentRealtimeChannel=null;
+function teacherPortalOptions(){
+ const type=$('teacherTimetableType').value,sel=$('teacherTimetableTarget');
+ let values=[];
+ if(type==='class'){
+  values=[...new Set((teacherPortalContext?.entries||[]).map(x=>String(x.class_name||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+ } else if(type==='teacher'){values=['My Timetable'];}
+ sel.innerHTML=type==='school'?'<option value="">Whole School</option>':values.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');
+ sel.disabled=type==='school';
+}
+function renderTeacherSelectedTimetable(){
+ const ctx=teacherPortalContext;if(!ctx||!ctx.timetable){message('teacherScheduleMessage','Bado Admin hajaidhinisha ratiba.','err');return;}
+ const type=$('teacherTimetableType').value,target=$('teacherTimetableTarget').value;
+ let rows=ctx.entries||[];
+ if(type==='class')rows=rows.filter(x=>String(x.class_name||'')===target);
+ if(type==='teacher')rows=rows.filter(x=>String(x.teacher_name||'').trim().toLowerCase()===String(teacherPortalContext?.teacher?.full_name||'').trim().toLowerCase());
+ if(type!=='school'&&!target){message('teacherScheduleMessage','Chagua darasa, mkondo au mwalimu kwanza.','err');return;}
+ if(!rows.length){$('teacherScheduleOutput').innerHTML='<p class="small">No timetable entries found for this selection.</p>';message('teacherScheduleMessage','Hakuna vipindi vilivyopatikana kwa uchaguzi huu.','err');return;}
+ const days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+ rows=[...rows].sort((a,b)=>Number(a.day)-Number(b.day)||Number(a.period)-Number(b.period));
+ const title=type==='school'?'GENERAL SCHOOL TIMETABLE':type==='teacher'?'MY PERSONAL TIMETABLE':'CLASS / STREAM TIMETABLE';
+ let html=`<section class="print-sheet"><h2 style="text-align:center">${esc(ctx.school?.school_name||'SCHOOL')}</h2><p class="print-subtitle">${title} • ACADEMIC YEAR ${esc(ctx.timetable.academic_year)}</p><table><thead><tr><th>DAY</th><th>PERIOD</th><th>CLASS / STREAM</th><th>SUBJECT</th><th>TEACHER</th></tr></thead><tbody>`;
+ for(const r of rows)html+=`<tr><td>${esc(days[Number(r.day)]||('Day '+(Number(r.day)+1)))}</td><td>${esc(r.period)}</td><td>${esc(r.class_name||'')}</td><td>${esc(displaySubjectName(r.subject_name||'',ctx.school?.school_name))}</td><td>${esc(r.teacher_name||'')}</td></tr>`;
+ html+='</tbody></table></section>';
+ $('teacherScheduleOutput').innerHTML=html;clearMessage('teacherScheduleMessage');
 }
 async function loadTeacherPortal(account){
  const [{data:teacher,error:teacherError},{data:school,error:schoolError},{data:timetableRows,error:timetableError}]=await Promise.all([
@@ -374,48 +581,60 @@ async function loadTeacherPortal(account){
   db.from('schools').select('school_name').eq('id',account.school_id).maybeSingle(),
   db.from('school_timetables').select('*').eq('school_id',account.school_id).order('created_at',{ascending:false}).limit(50)
  ]);
- if(teacherError)throw teacherError;if(schoolError)throw schoolError;if(timetableError)throw timetableError;
- const approvedTimetable=(timetableRows||[]).find(x=>x.settings?.approval_status==='approved')||null;
+ if(teacherError)throw new Error('Imeshindikana kusoma taarifa za mwalimu: '+teacherError.message);
+ if(schoolError)throw new Error('Imeshindikana kusoma shule: '+schoolError.message);
+ if(timetableError)throw new Error('Akaunti ya mwalimu haina ruhusa ya kusoma ratiba iliyochapishwa. Admin akague RLS ya school_timetables: '+timetableError.message);
+ const approved=(timetableRows||[]).find(x=>['ready_for_payment','approved'].includes(String(x.settings?.approval_status||'').toLowerCase()) && (String(x.settings?.approval_status||'').toLowerCase()==='ready_for_payment' || x.settings?.published===true))||null;
  $('teacherWelcome').textContent=`Karibu ${teacher?.full_name||account.email}.`;
- if(!approvedTimetable){
-  $('teacherSchoolYear').textContent=`${school?.school_name||''}`;
-  $('teacherScheduleOutput').innerHTML='<p class="small">Bado Admin hajatengeneza na kuhifadhi ratiba ya shule. Ratiba yako itaonekana hapa baada ya hatua hiyo.</p>';
-  return;
- }
- const timetable=approvedTimetable;
- const cfg=timetable.settings||{};
- $('teacherSchoolYear').textContent=`${school?.school_name||''} • MWAKA WA MASOMO: ${timetable.academic_year}`;
- const entries=Array.isArray(timetable.entries)?timetable.entries.filter(x=>String(x.teacher_id)===String(account.teacher_id)):[];
- const dayNames=['Jumatatu','Jumanne','Jumatano','Alhamisi','Ijumaa','Jumamosi'];
- const daysCount=Number(cfg.days_per_week)||5,periodCount=Number(cfg.periods_per_day)||9;
- const duration=Number(cfg.period_duration)||40;const start=String(cfg.start_time||'08:00');
- let [hh,mm]=start.split(':').map(Number),cursor=hh*60+mm;
- const times=[];
- const isPande=/pande/i.test(String(school?.school_name||''));
- const breaks=isPande?[{a:640,b:670}]:[{a:640,b:660},{a:760,b:800}];
- const fmt=n=>`${String(Math.floor(n/60)%24).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`;
- for(let p=1;p<=periodCount;p++){
-  let changed=true;while(changed){changed=false;for(const b of breaks){if(cursor>=b.a&&cursor<b.b){cursor=b.b;changed=true;break;}if(cursor<b.a&&cursor+duration>b.a){cursor=b.b;changed=true;break;}}}
-  times.push(`${fmt(cursor)} – ${fmt(cursor+duration)}`);cursor+=duration;
- }
- let out=`<section class="print-sheet"><h2 style="text-align:center">${esc(school?.school_name||'SCHOOL')}</h2><p class="print-subtitle">MWAKA WA MASOMO: ${esc(timetable.academic_year)}</p><p class="print-subtitle">RATIBA YA MWALIMU: ${esc(teacher?.full_name||account.email)}</p><div class="table-wrap"><table><thead><tr><th>Siku / Kipindi</th>`;
- for(let p=1;p<=periodCount;p++){out+=`<th>Kipindi ${p}<br><span class="small">${times[p-1]||''}</span></th>`;if(isPande&&p===4)out+='<th class="break-cell">MAPUMZIKO<br><span class="small">10:40 – 11:10</span></th>';}
- out+='</tr></thead><tbody>';
- for(let d=0;d<daysCount;d++){
-  out+=`<tr><th>${dayNames[d]||('Day '+(d+1))}</th>`;
-  for(let p=1;p<=periodCount;p++){
-   const r=entries.find(x=>Number(x.day)===d&&Number(x.period)===p);
-   out+=`<td>${r?`${esc(r.class_name||'')}<br><strong>${esc(displaySubjectName(r.subject_name||'',school?.school_name))}</strong>`:'—'}</td>`;if(isPande&&p===4)out+='<td class="break-cell"><strong>MAPUMZIKO</strong><br>10:40 – 11:10</td>';
-  }
-  out+='</tr>';
- }
- out+='</tbody></table></div></section>';
- if(/pande/i.test(String(school?.school_name||'')))out+=pandeSupplementaryHtml(cfg,account.teacher_id,teacher?.full_name||account.email);
- $('teacherScheduleOutput').innerHTML=out;
- if(!entries.length)message('teacherScheduleMessage','Hakuna vipindi vya kawaida vilivyopangwa kwa mwalimu huyu. Angalia pia shughuli za shule na remedial hapa chini.','err');
- else clearMessage('teacherScheduleMessage');
+ $('teacherSchoolYear').textContent=school?.school_name||'';
+ if(!approved){$('teacherPublishedBanner').classList.remove('show');$('teacherScheduleControls').classList.add('hidden');$('teacherScheduleActions').classList.add('hidden');$('teacherPaymentPanel').classList.add('hidden');teacherPortalContext={school,teacher,entries:[],timetable:null};$('teacherScheduleOutput').innerHTML='<p class="small">Ratiba bado haijaidhinishwa na Admin. Itafunguliwa kwa VIEW baada ya ADMIN CORRECT.</p>';message('teacherScheduleMessage','RATIBA BADO IPO KWENYE DRAFT. SUBIRI ADMIN AIBONYEZE ADMIN CORRECT.','err');return;}
+ teacherPortalContext={school,teacher,timetable:approved,entries:Array.isArray(approved.entries)?approved.entries:[]};$('teacherScheduleControls').classList.remove('hidden');$('teacherScheduleActions').classList.remove('hidden');
+ const isPaid=String(approved.settings?.approval_status||'').toLowerCase()==='approved' && approved.settings?.published===true;
+ $('teacherPaymentPanel').classList.toggle('hidden',isPaid);
+ const publishedYear=approved.academic_year||2027;
+ $('teacherSchoolYear').textContent=`${school?.school_name||''} • ACADEMIC YEAR: ${publishedYear}`;
+ $('teacherPublishedBanner').innerHTML=isPaid?`NOW TIME TABLE FOR ${esc(publishedYear)} CREATED AND PUBLISHED<div class="published-sub">PAYMENT APPROVED • FINAL TIMETABLE DISTRIBUTED</div>`:`FINAL TIMETABLE READY FOR VIEW<div class="published-sub">ADMIN CORRECT COMPLETED • DOWNLOAD & PRINT REQUIRE PAYMENT</div>`;
+ $('teacherPublishedBanner').classList.add('show');
+ teacherPortalOptions();renderTeacherSelectedTimetable();
 }
-$('teacherPrintBtn').addEventListener('click',()=>window.print());
+$('teacherTimetableType').addEventListener('change',()=>{teacherPortalOptions();if($('teacherTimetableType').value==='school')renderTeacherSelectedTimetable();else $('teacherScheduleOutput').innerHTML='<p class="small">Chagua darasa/mkondo kisha bonyeza VIEW.</p>';});
+$('teacherViewBtn').addEventListener('click',renderTeacherSelectedTimetable);
+$('teacherPrintBtn').addEventListener('click',async()=>{if(!(await teacherHasPaidAccess())){showTeacherPaymentPrompt('PRINT');return;}window.print();});
+$('teacherDownloadBtn').addEventListener('click',async()=>{
+ if(!(await teacherHasPaidAccess())){showTeacherPaymentPrompt('DOWNLOAD');return;}
+ const content=$('teacherScheduleOutput').innerHTML;if(!content||!content.includes('print-sheet')){message('teacherScheduleMessage','Bonyeza VIEW kwanza ili kuonyesha ratiba.','err');return;}
+ const css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n');
+ const blob=new Blob([`<!doctype html><html><head><meta charset="utf-8"><title>School Timetable</title><style>${css}body{background:white;padding:16px}.print-sheet{display:block!important}</style></head><body>${content}</body></html>`],{type:'text/html;charset=utf-8'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='School_Timetable.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+});
+function showTeacherPaymentPrompt(action){
+ const panel=$('teacherPaymentPanel');panel.classList.remove('hidden');
+ message('teacherPaymentMsg',`${action}: Ili kutumia huduma hii, lipia ratiba TSh 20,000/= kupitia M-Pesa au benki. Weka Transaction ID baada ya kulipa; Admin atakagua muamala na kubonyeza AFTER PAID.`,'err');
+ panel.scrollIntoView({behavior:'smooth',block:'center'});
+}
+async function teacherHasPaidAccess(){
+ const {data,error}=await db.from('school_timetable_payments').select('status').eq('school_id',state.teacherAccount.school_id).eq('status','approved').maybeSingle();
+ if(error){message('teacherPaymentMsg','Imeshindikana kuhakiki ruhusa ya malipo: '+error.message,'err');return false;}
+ return !!data;
+}
+async function refreshTeacherPaymentStatus(){
+ if(!state.teacherAccount)return;const sid=state.teacherAccount.school_id;
+ const {data,error}=await db.from('school_timetable_payments').select('status,transaction_reference,created_at').eq('school_id',sid).order('created_at',{ascending:false}).limit(1).maybeSingle();
+ if(error){$('teacherPaymentStatus').textContent='Payment status could not be loaded.';return;}
+ $('teacherPaymentStatus').textContent=data?(data.status==='approved'?'PAYMENT APPROVED – RATIBA IMESAMBAZWA; DOWNLOAD & PRINT UNLOCKED':data.status==='pending'?'PAYMENT PENDING ADMIN VERIFICATION':'PAYMENT NOT APPROVED'):'No payment request submitted yet.';if(data?.status==='approved'&&state.teacherAccount)await loadTeacherPortal(state.teacherAccount);
+}
+window.addEventListener('focus',()=>{if(state.teacherAccount)refreshTeacherPaymentStatus().catch(()=>{});});
+
+$('submitPaymentRequest').addEventListener('click',async()=>{
+ try{const reference=$('teacherPaymentReference').value.trim();if(!reference)throw new Error('Weka Transaction ID kwanza.');const {error}=await db.from('school_timetable_payments').upsert({school_id:state.teacherAccount.school_id,transaction_reference:reference,amount_tzs:20000,status:'pending',submitted_by:state.user.id,verified_by:null,verified_at:null},{onConflict:'school_id'});if(error)throw error;$('teacherPaymentReference').value='';message('teacherPaymentMsg','Taarifa za malipo zimetumwa. Subiri Admin athibitishe muamala.');await refreshTeacherPaymentStatus();}catch(e){message('teacherPaymentMsg',e.message,'err');}
+});
+async function loadPaymentRequests(){
+ const host=$('paymentRequestsTable');if(!host)return;if(SCHOOL_FILE_ID){host.innerHTML='';return;}const {data,error}=await db.from('school_timetable_payments').select('id,school_id,transaction_reference,status,created_at,schools(school_name)').order('created_at',{ascending:false});if(error){message('paymentAdminMsg',error.message,'err');return;}
+ host.innerHTML=(data||[]).map(x=>`<tr><td>${esc(x.schools?.school_name||x.school_id)}</td><td>${esc(x.transaction_reference)}</td><td>${esc(new Date(x.created_at).toLocaleString())}</td><td>${esc(x.status)}</td><td>${x.status==='pending'?`<button class="green" data-approve-payment="${esc(x.id)}">AFTER PAID</button><button class="danger" data-reject-payment="${esc(x.id)}">REJECT</button>`:'—'}</td></tr>`).join('')||'<tr><td colspan="5">No payment requests.</td></tr>';
+}
+$('refreshPaymentsBtn').addEventListener('click',loadPaymentRequests);
+$('paymentRequestsTable').addEventListener('click',async e=>{const a=e.target.closest('[data-approve-payment]'),r=e.target.closest('[data-reject-payment]');if(!a&&!r)return;try{if(a){if(!confirm('Umethibitisha muamala wa TSh 20,000/= kwa shule hii? Bonyeza OK kusambaza ratiba kwa walimu wa shule husika.'))return;const {data,error}=await db.rpc('admin_confirm_timetable_payment',{p_payment_id:a.dataset.approvePayment});if(error)throw error;message('paymentAdminMsg','AFTER PAID: Malipo yamethibitishwa na ratiba imesambazwa kwenye akaunti za walimu wa shule husika.');}else{const {error}=await db.from('school_timetable_payments').update({status:'rejected',verified_by:state.user.id,verified_at:new Date().toISOString()}).eq('id',r.dataset.rejectPayment).eq('status','pending');if(error)throw error;message('paymentAdminMsg','Malipo yamekataliwa.');}await loadPaymentRequests();}catch(err){message('paymentAdminMsg',err.message,'err');}});
+
 $('loginBtn').addEventListener('click',async()=>{
  clearMessage('loginMsg');$('loginBtn').disabled=true;
  try{
@@ -427,6 +646,23 @@ $('loginBtn').addEventListener('click',async()=>{
  finally{$('loginBtn').disabled=false;}
 });
 $('logoutBtn').addEventListener('click',async()=>{await db.auth.signOut();location.reload();});
+$('syncAdminPasswordBtn').addEventListener('click',async()=>{
+ const btn=$('syncAdminPasswordBtn');clearMessage('adminPasswordMsg');
+ const current=$('adminCurrentPassword').value,newPass=$('adminNewPassword').value,confirmPass=$('adminConfirmPassword').value;
+ try{
+  if(!current||!newPass||!confirmPass)throw new Error('Jaza sehemu zote za password.');
+  if(newPass.length<12)throw new Error('Password mpya iwe na angalau herufi 12.');
+  if(newPass!==confirmPass)throw new Error('Password mpya na uthibitisho havifanani.');
+  if(newPass===current)throw new Error('Password mpya iwe tofauti na ya sasa.');
+  btn.disabled=true;btn.textContent='UPDATING BOTH ADMIN ACCOUNTS...';
+  const {data,error}=await db.functions.invoke('sync-admin-passwords',{body:{current_password:current,new_password:newPass}});
+  if(error)throw new Error(error.message||'Imeshindikana kubadilisha password.');
+  if(!data?.success)throw new Error(data?.error||'Server haikuthibitisha mabadiliko.');
+  $('adminCurrentPassword').value='';$('adminNewPassword').value='';$('adminConfirmPassword').value='';
+  message('adminPasswordMsg','SUCCESS: Password ya Admin accounts zote mbili imebadilishwa. Tumia password mpya kuingia kwa email yoyote kati ya hizo mbili.','ok');
+ }catch(e){message('adminPasswordMsg',e.message||'Imeshindikana kubadilisha password.','err');}
+ finally{btn.disabled=false;btn.textContent='UPDATE PASSWORD FOR BOTH ADMIN EMAILS';}
+});
 
 $('createTeacherAccountBtn').addEventListener('click',async()=>{
  clearMessage('teacherAccountMsg');
@@ -447,14 +683,85 @@ $('createTeacherAccountBtn').addEventListener('click',async()=>{
  }catch(e){message('teacherAccountMsg',e.message||'Imeshindikana kutengeneza akaunti. Hakiki Edge Function na SQL.','err');}
 });
 
+$('schoolsTable').addEventListener('click',async(e)=>{
+ const btn=e.target.closest('[data-delete-school]');
+ if(!btn)return;
+ const id=btn.dataset.deleteSchool;
+ const school=state.schools.find(x=>String(x.id)===String(id));
+ if(!school)return;
+ const confirmation=prompt(`UNATAKA KUFUTA SHULE HII?\n${school.school_name}\n\nAndika jina la shule kama lilivyo ili kuthibitisha:`);
+ if(confirmation!==school.school_name){if(confirmation!==null)message('schoolMsg','Jina halijalingana. Hakuna shule iliyofutwa.','err');return;}
+ if(!confirm(`UTHIBITISHO WA MWISHO:\nShule ${school.school_name} itafutwa kabisa. Shule nyingine hazitaguswa. Endelea?`))return;
+ btn.disabled=true;
+ try{
+  // Block deletion if any timetable or school records already depend on it.
+  const checks=[
+   ['school_teachers','walimu'],['subjects','masomo'],['school_classes','madarasa'],
+   ['class_subject_requirements','mahitaji ya vipindi'],['teacher_subject_assignments','teacher assignments'],
+   ['teacher_accounts','akaunti za walimu'],['school_timetables','rasimu/ratiba']
+  ];
+  const used=[];
+  for(const [table,label] of checks){
+   const {count,error}=await db.from(table).select('id',{count:'exact',head:true}).eq('school_id',id);
+   if(error)throw new Error(`Imeshindikana kukagua ${label} (${table}): ${error.message}`);
+   if((count||0)>0)used.push(`${label}: ${count}`);
+  }
+  if(used.length)throw new Error('Shule hii ina taarifa zilizounganishwa, hivyo haijafutwa ili kulinda data. Ondoa au hifadhi kwanza taarifa hizi: '+used.join('; ')+'.');
+  const {error}=await db.from('schools').delete().eq('id',id);
+  if(error)throw new Error('Supabase haijaruhusu kufuta shule: '+error.message);
+  if(String($('schoolSelect').value)===String(id))$('schoolSelect').value='';
+  message('schoolMsg',`Shule ${school.school_name} imefutwa kikamilifu. Shule nyingine hazijabadilishwa.`,'ok');
+  await loadSchools();
+  if(!$('schoolSelect').value)await loadSchoolData();
+ }catch(err){message('schoolMsg',err.message||'Imeshindikana kufuta shule.','err');}
+ finally{btn.disabled=false;}
+});
+
+function resetSchoolForm(){editingSchoolId=null;['schoolName','schoolReg','schoolPhone','schoolEmail','schoolRegion','schoolDistrict','schoolAddress','schoolLogo','schoolAccessPassword'].forEach(id=>$(id).value='');$('schoolType').value='Secondary School';$('saveSchool').textContent='Hifadhi Shule';$('cancelSchoolEdit').style.display='none';}
+$('cancelSchoolEdit').addEventListener('click',resetSchoolForm);
+function populateSchoolEditForm(school){
+ editingSchoolId=school.id;$('schoolName').value=school.school_name||'';$('schoolType').value=school.school_type||'Secondary School';$('schoolReg').value=school.registration_number||'';$('schoolPhone').value=school.phone||'';$('schoolEmail').value=school.email||'';$('schoolRegion').value=school.region||'';$('schoolDistrict').value=school.district||'';$('schoolAddress').value=school.address||'';$('schoolLogo').value=school.logo_url||'';$('schoolAccessPassword').value='';$('saveSchool').textContent='UPDATE SCHOOL DETAILS';$('cancelSchoolEdit').style.display='inline-block';applySchoolLanguage();
+}
+$('schoolsTable').addEventListener('click',async e=>{
+ const edit=e.target.closest('[data-edit-school]');if(!edit)return;
+ const school=state.schools.find(x=>String(x.id)===String(edit.dataset.editSchool));if(!school)return;
+ populateSchoolEditForm(school);$('schoolName').focus();
+});
+$('schoolFolders').addEventListener('click',async e=>{const b=e.target.closest('[data-open-school-file]');if(!b)return;b.disabled=true;try{await openSchoolFile(b.dataset.openSchoolFile);}catch(err){message('schoolFileMsg',err.message||'Imeshindikana kufungua faili la shule.','err');}finally{b.disabled=false;}});
+$('refreshSchoolFoldersBtn').addEventListener('click',async()=>{
+ const btn=$('refreshSchoolFoldersBtn');
+ btn.disabled=true;btn.textContent='INAPAKIA...';
+ try{
+  await loadSchools();
+  renderSchoolFolders();
+  message('schoolFileMsg',`Orodha imepakiwa. Jumla ya shule zilizoonekana: ${state.schools.length}.`);
+ }catch(err){
+  if(!$('schoolFileMsg').classList.contains('err'))message('schoolFileMsg','Imeshindikana kupakia mafaili: '+(err.message||'Hitilafu ya Supabase.'),'err');
+ }finally{btn.disabled=false;btn.textContent='REFRESH SCHOOL FILES';}
+});
 $('saveSchool').addEventListener('click',async()=>{
  clearMessage('schoolMsg');
  try{
-  const name=$('schoolName').value.trim();if(!name)throw new Error('Andika jina la shule.');
-  const {error}=await db.from('schools').insert({school_name:name,school_type:$('schoolType').value,registration_number:$('schoolReg').value.trim()||null,phone:$('schoolPhone').value.trim()||null,email:$('schoolEmail').value.trim()||null,region:$('schoolRegion').value.trim()||null,district:$('schoolDistrict').value.trim()||null,address:$('schoolAddress').value.trim()||null,logo_url:$('schoolLogo').value.trim()||null});
-  if(error)throw error;message('schoolMsg','Shule imehifadhiwa.');$('schoolName').value='';await loadSchools();
+  const name=$('schoolName').value.trim(),schoolPassword=$('schoolAccessPassword').value;
+  if(!name)throw new Error('Andika jina la shule.');
+  let schoolIdForFile=editingSchoolId;
+  if(editingSchoolId){
+   const payload={school_name:name,school_type:$('schoolType').value,registration_number:$('schoolReg').value.trim()||null,phone:$('schoolPhone').value.trim()||null,email:$('schoolEmail').value.trim()||null,region:$('schoolRegion').value.trim()||null,district:$('schoolDistrict').value.trim()||null,address:$('schoolAddress').value.trim()||null,logo_url:$('schoolLogo').value.trim()||null};
+   const {error}=await db.from('schools').update(payload).eq('id',editingSchoolId);if(error)throw error;
+   const filePass=await db.rpc('set_school_file_password',{p_school_id:editingSchoolId,p_password:name.toLowerCase()});if(filePass.error)throw new Error('Taarifa zimebadilishwa lakini password ya faili haikusasishwa: '+filePass.error.message);
+   const updatedSchool=state.schools.find(x=>String(x.id)===String(editingSchoolId));if(updatedSchool){updatedSchool.school_name=name;updatedSchool.school_type=$('schoolType').value;}await uploadSchoolHtmlFile(editingSchoolId);message('schoolMsg','Taarifa za shule na faili lake la HTML zimebadilishwa. Password ya faili sasa ni jina jipya la shule kwa herufi ndogo.');
+  }else{
+   if(schoolPassword.length<8)throw new Error('Nenosiri la akaunti za walimu lazima liwe na angalau herufi/namba 8.');
+   const {data:newSchool,error}=await db.from('schools').insert({school_name:name,school_type:$('schoolType').value,registration_number:$('schoolReg').value.trim()||null,phone:$('schoolPhone').value.trim()||null,email:$('schoolEmail').value.trim()||null,region:$('schoolRegion').value.trim()||null,district:$('schoolDistrict').value.trim()||null,address:$('schoolAddress').value.trim()||null,logo_url:$('schoolLogo').value.trim()||null}).select('id').single();
+   if(error)throw error;schoolIdForFile=newSchool.id;
+   const gateSave=await db.rpc('set_school_access_password',{p_school_id:newSchool.id,p_password:schoolPassword});if(gateSave.error)throw new Error('Shule imehifadhiwa lakini password ya akaunti za walimu haikuwekwa: '+gateSave.error.message);
+   const fileSave=await db.rpc('set_school_file_password',{p_school_id:newSchool.id,p_password:name.toLowerCase()});if(fileSave.error)throw new Error('Shule imehifadhiwa lakini password ya faili haikuwekwa. Endesha SQL ya School HTML Files: '+fileSave.error.message);
+   message('schoolMsg',`Shule imehifadhiwa. Jalada ${schoolFileName(name)} limetengenezwa kwenye Admin Dashboard; password yake ni jina la shule kwa herufi ndogo.`);
+  }
+  resetSchoolForm();await loadSchools();if(schoolIdForFile){$('schoolSelect').value=String(schoolIdForFile);await loadSchoolData();if(!state.schools.find(x=>String(x.id)===String(schoolIdForFile))?.html_file_path)await uploadSchoolHtmlFile(schoolIdForFile);}
  }catch(e){message('schoolMsg',e.message,'err');}
 });
+
 $('saveTeacher').addEventListener('click',async()=>{
  clearMessage('teacherMsg');try{requireSchool();const name=$('teacherName').value.trim();const phone=$('teacherPhone').value.trim();const email=$('teacherEmail').value.trim();
   const oldTeacher=editingTeacherId?state.teachers.find(t=>t.id===editingTeacherId):null;const nameCount=name.split(/\s+/).filter(Boolean).length;if(!name)throw new Error('Enter the teacher full name.');if(nameCount<2&&(!oldTeacher||name!==String(oldTeacher.full_name||'').trim()))throw new Error('Enter at least two names.');
@@ -470,7 +777,7 @@ $('cancelTeacherEdit').addEventListener('click',resetTeacherForm);
 $('teachersTable').addEventListener('click',async e=>{const edit=e.target.closest('[data-edit-teacher]');const del=e.target.closest('[data-delete-teacher]');if(edit){const t=state.teachers.find(x=>x.id===edit.dataset.editTeacher);if(!t)return;editingTeacherId=t.id;$('teacherName').value=t.full_name||'';$('teacherStaff').value=t.staff_id||'';$('teacherPhone').value=t.phone||'';$('teacherEmail').value=t.email||'';$('teacherQualification').value=t.qualification||'';$('teacherGender').value=t.gender||'';$('saveTeacher').textContent='Update Teacher';$('cancelTeacherEdit').style.display='inline-block';$('teacherName').focus();return;}if(del){const id=del.dataset.deleteTeacher;const t=state.teachers.find(x=>x.id===id);if(!t||!confirm(`Delete teacher ${t.full_name}? Related teacher assignments will also be deleted.`))return;try{const {error:a}=await db.from('teacher_subject_assignments').delete().eq('teacher_id',id);if(a)throw a;const {error:b}=await db.from('school_teachers').delete().eq('id',id).eq('school_id',schoolId());if(b)throw b;if(editingTeacherId===id)resetTeacherForm();message('teacherMsg','Teacher deleted successfully.');await loadSchoolData();}catch(err){message('teacherMsg',err.message||'Unable to delete teacher. Check database permissions.','err');}}});
 $('schoolType').addEventListener('change',applySchoolLanguage);
 applySchoolLanguage();
-$('schoolSelect').addEventListener('change',async()=>{clearMessage('globalMsg');try{await loadSchoolData();applySchoolLanguage();}catch(e){message('globalMsg',e.message,'err');}});
+$('schoolSelect').addEventListener('change',async()=>{clearMessage('globalMsg');try{await loadSchoolData();renderSchoolFolders();applySchoolLanguage();}catch(e){message('globalMsg',e.message,'err');}});
 function resetSubjectForm(){editingSubjectId=null;$('subjectName').value='';$('subjectLevel').value='O-Level';$('saveSubject').textContent='Save Subject';$('cancelSubjectEdit').style.display='none';}
 $('cancelSubjectEdit').addEventListener('click',resetSubjectForm);
 $('subjectsTable').addEventListener('click',async e=>{
@@ -479,12 +786,26 @@ $('subjectsTable').addEventListener('click',async e=>{
  if(edit){const subject=state.subjects.find(x=>x.id===edit.dataset.editSubject);if(!subject)return;editingSubjectId=subject.id;$('subjectName').value=displaySubjectName(subject.subject_name||'');$('subjectLevel').value=subject.education_level||'O-Level';$('saveSubject').textContent='Update Subject';$('cancelSubjectEdit').style.display='inline-block';$('subjectName').focus();return;}
  if(del){
   const id=del.dataset.deleteSubject;const subject=state.subjects.find(x=>x.id===id);if(!subject)return;
-  const assigned=state.assignments.some(a=>a.subject_id===id);
-  if(assigned){message('subjectMsg','This subject has already been assigned to a teacher. Please remove the teacher assignment before deleting this subject.','err');return;}
-  const required=state.requirements.some(r=>r.subject_id===id);
-  if(required){message('subjectMsg','This subject is already used in class period requirements. Please remove those requirements before deleting this subject.','err');return;}
-  if(!confirm(`Are you sure you want to delete ${subject.subject_name}? This action cannot be undone.`))return;
-  try{const {error}=await db.from('subjects').delete().eq('id',id).eq('school_id',schoolId());if(error)throw error;if(editingSubjectId===id)resetSubjectForm();message('subjectMsg','Subject deleted successfully.');await loadSchoolData();}
+  const sid=schoolId();
+  const assignedCount=state.assignments.filter(a=>String(a.subject_id)===String(id)).length;
+  const requiredCount=state.requirements.filter(r=>String(r.subject_id)===String(id)).length;
+  const relatedCount=assignedCount+requiredCount;
+  const warning=relatedCount
+   ? `\\n\\nThis will also remove ${requiredCount} period requirement(s) and ${assignedCount} teacher assignment(s) for this subject in the selected school.`
+   : '';
+  if(!confirm(`Delete subject "${subject.subject_name}" from this school?${warning}\\n\\nOther schools' records will not be changed.`))return;
+  try{
+   // Remove only dependent records belonging to the currently selected school.
+   const {error:reqError}=await db.from('class_subject_requirements').delete().eq('school_id',sid).eq('subject_id',id);
+   if(reqError)throw reqError;
+   const {error:assignError}=await db.from('teacher_subject_assignments').delete().eq('school_id',sid).eq('subject_id',id);
+   if(assignError)throw assignError;
+   const {error}=await db.from('subjects').delete().eq('id',id).eq('school_id',sid);
+   if(error)throw error;
+   if(editingSubjectId===id)resetSubjectForm();
+   message('subjectMsg','Subject and its related requirements/assignments deleted for this school.');
+   await loadSchoolData();
+  }
   catch(err){message('subjectMsg',err.message||'Unable to delete subject.','err');}
  }
 });
@@ -498,8 +819,39 @@ $('saveSubject').addEventListener('click',async()=>{
 });
 function resetClassForm(){editingClassId=null;$('classStream').value='';$('classLevel').value='O-Level';$('classForm').value='Form I';$('saveClass').textContent='Save Class';$('cancelClassEdit').style.display='none';}
 $('cancelClassEdit').addEventListener('click',resetClassForm);
-$('classesTable').addEventListener('click',async e=>{const edit=e.target.closest('[data-edit-class]'),del=e.target.closest('[data-delete-class]');if(edit){const c=state.classes.find(x=>x.id===edit.dataset.editClass);if(!c)return;editingClassId=c.id;$('classLevel').value=c.education_level;$('classForm').value=c.form_level;$('classStream').value=c.stream||'';$('saveClass').textContent='Update Class';$('cancelClassEdit').style.display='inline-block';return;}if(del){const id=del.dataset.deleteClass;if(!confirm('Delete this class? Related requirements and teacher assignments must be removed first.'))return;try{const used=state.assignments.some(a=>a.class_id===id)||state.requirements.some(r=>r.class_id===id);if(used)throw new Error('This class is used by period requirements or teacher assignments. Remove them first.');const {error}=await db.from('school_classes').delete().eq('id',id).eq('school_id',schoolId());if(error)throw error;message('classMsg','Class deleted successfully.');await loadSchoolData();}catch(err){message('classMsg',err.message,'err');}}});
-$('saveClass').addEventListener('click',async()=>{clearMessage('classMsg');try{requireSchool();const stream=$('classStream').value.trim();if(!stream)throw new Error('Enter a stream.');const activeSchool=String(state.schools.find(x=>x.id===schoolId())?.school_name||'').toLowerCase();const requestedForm=formRank($('classForm').value);if(/kisongo/.test(activeSchool)&&requestedForm>3)throw new Error('Kisongo Secondary School inaruhusiwa Form One hadi Form Three pekee.');if(/pande/.test(activeSchool)&&requestedForm>4)throw new Error('Pande Secondary School inaruhusiwa Form One hadi Form Four pekee.');const payload={school_id:schoolId(),education_level:$('classLevel').value,form_level:$('classForm').value,stream};const q=editingClassId?db.from('school_classes').update(payload).eq('id',editingClassId).eq('school_id',schoolId()):db.from('school_classes').insert(payload);const {error}=await q;if(error)throw error;message('classMsg',editingClassId?'Class updated successfully.':'Class saved successfully.');resetClassForm();await loadSchoolData();}catch(e){message('classMsg',e.message,'err');}});
+$('classesTable').addEventListener('click',async e=>{
+ const edit=e.target.closest('[data-edit-class]');
+ const del=e.target.closest('[data-delete-class]');
+ if(edit){
+  const c=state.classes.find(x=>x.id===edit.dataset.editClass);if(!c)return;
+  editingClassId=c.id;$('classLevel').value=c.education_level;$('classForm').value=c.form_level;$('classStream').value=c.stream||'';
+  $('saveClass').textContent='Update Class';$('cancelClassEdit').style.display='inline-block';return;
+ }
+ if(del){
+  const id=del.dataset.deleteClass;
+  const cls=state.classes.find(x=>String(x.id)===String(id));if(!cls)return;
+  const sid=schoolId();
+  const reqCount=state.requirements.filter(r=>String(r.class_id)===String(id)).length;
+  const assignCount=state.assignments.filter(a=>String(a.class_id)===String(id)).length;
+  const warning=(reqCount+assignCount)
+   ? `\\n\\nThe system will also remove ${reqCount} period requirement(s) and ${assignCount} teacher assignment(s) linked to this class.`
+   : '';
+  if(!confirm(`Delete class "${cls.form_level} ${cls.stream||''}" from this school?${warning}\\n\\nOther schools' records will not be changed.`))return;
+  try{
+   // Delete dependent records first, scoped to the selected school only.
+   const {error:reqError}=await db.from('class_subject_requirements').delete().eq('school_id',sid).eq('class_id',id);
+   if(reqError)throw reqError;
+   const {error:assignError}=await db.from('teacher_subject_assignments').delete().eq('school_id',sid).eq('class_id',id);
+   if(assignError)throw assignError;
+   const {error}=await db.from('school_classes').delete().eq('id',id).eq('school_id',sid);
+   if(error)throw error;
+   if(editingClassId===id)resetClassForm();
+   message('classMsg','Class and its related requirements/assignments deleted for this school.');
+   await loadSchoolData();
+  }catch(err){message('classMsg',err.message||'Unable to delete class. Check Supabase permissions.','err');}
+ }
+});
+$('saveClass').addEventListener('click',async()=>{clearMessage('classMsg');try{requireSchool();const stream=$('classStream').value.trim();if(!stream)throw new Error('Enter a stream.');const activeSchool=String(state.schools.find(x=>String(x.id)===String(schoolId()))?.school_name||'').toLowerCase();const requestedForm=formRank($('classForm').value);if(activeSchool.includes('kisongo')&&requestedForm>3)throw new Error('Kisongo Secondary School inaruhusiwa Form One hadi Form Three pekee.');const payload={school_id:schoolId(),education_level:$('classLevel').value,form_level:$('classForm').value,stream};const q=editingClassId?db.from('school_classes').update(payload).eq('id',editingClassId).eq('school_id',schoolId()):db.from('school_classes').insert(payload);const {error}=await q;if(error)throw error;message('classMsg',editingClassId?'Class updated successfully.':'Class saved successfully.');resetClassForm();await loadSchoolData();}catch(e){message('classMsg',e.message,'err');}});
 function resetRequirementForm(){editingRequirementId=null;$('reqPeriods').value=4;$('saveRequirement').textContent='Save Requirements';$('cancelRequirementEdit').style.display='none';}
 $('cancelRequirementEdit').addEventListener('click',resetRequirementForm);
 $('requirementsTable').addEventListener('click',async e=>{const edit=e.target.closest('[data-edit-requirement]'),del=e.target.closest('[data-delete-requirement]');if(edit){const r=state.requirements.find(x=>x.id===edit.dataset.editRequirement);if(!r)return;editingRequirementId=r.id;$('reqClass').value=r.class_id;$('reqSubject').value=r.subject_id;$('reqPeriods').value=r.weekly_periods;$('saveRequirement').textContent='Update Requirements';$('cancelRequirementEdit').style.display='inline-block';return;}if(del){if(!confirm('Delete this class period requirement?'))return;try{const {error}=await db.from('class_subject_requirements').delete().eq('id',del.dataset.deleteRequirement).eq('school_id',schoolId());if(error)throw error;message('requirementMsg','Requirement deleted successfully.');await loadSchoolData();}catch(err){message('requirementMsg',err.message,'err');}}});
@@ -518,32 +870,35 @@ async function generate(draftLabel='ZERO DRAFT',draftSequence=0){
  const academicYear=Number($('academicYear').value);
  if(!Number.isInteger(academicYear)||academicYear<2020||academicYear>2100)throw new Error('Weka mwaka sahihi wa masomo, mfano 2026.');
  if(!state.assignments.length)throw new Error('Hakuna Teacher Assignment. Hifadhi assignments kwanza.');
- if(periodCount<1||periodCount>12)throw new Error('Vipindi kwa siku viwe kati ya 1 na 12.');
+ if(periodCount<5||periodCount>12)throw new Error('Weka angalau vipindi 5 kwa siku ili ratiba ijazwe kuanzia kipindi cha kwanza hadi cha tano.');
  const schoolName=String(state.schools.find(x=>x.id===schoolId())?.school_name||'').toLowerCase();
- const isKisongo=/kisongo/.test(schoolName),isPande=/pande/.test(schoolName);
- if(isPande&&(periodCount!==9||$('dayStartTime').value!=='08:00'||(Number($('periodDuration').value)||40)!==40))throw new Error('Kwa Pande, weka vipindi 9, muda wa kuanza 08:00 na kila kipindi dakika 40 ili kipindi cha mwisho kiishe 14:30.');
+ const isKisongo=/kisongo/.test(schoolName);
  const teacherName=id=>state.teachers.find(x=>x.id===id)?.full_name||'';
  const rawSubject=id=>String(state.subjects.find(x=>x.id===id)?.subject_name||'').trim();
- const subjectName=id=>displaySubjectName(rawSubject(id));
  const formRank=value=>{const v=String(value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');return ({FORMI:1,FORM1:1,FORMII:2,FORM2:2,FORMIII:3,FORM3:3,FORMIV:4,FORM4:4,FORMV:5,FORM5:5,FORMVI:6,FORM6:6})[v]||0;};
  const formOf=id=>state.classes.find(c=>c.id===id)?.form_level||'';
+ const subjectName=id=>displaySubjectName(rawSubject(id),schoolName);
  const sharedSubjects=/^(business studies|business|mathematics|maths?|english language|english|historia ya tanzania|tanzania history|maadili)$/i;
  const isShared=id=>sharedSubjects.test(rawSubject(id));
  const isFormThree=id=>formRank(formOf(id))===3;
- const standaloneRemoved=id=>isFormThree(id)&&/^(acting|theatre art|theatr art|life skills?)$/i.test(rawSubject(id));
+ const standaloneRemoved=id=>isKisongo&&isFormThree(id)&&/^(acting|theatre art|theatr art|life skills?)$/i.test(rawSubject(id));
  const isMorningScienceSubject=name=>/^(mathematics|maths?|physics|chemistry|chem|biology|bio)\b/i.test(String(name||'').trim());
  const endsBy1220=period=>{const range=periodTimeRange(period);if(!range)return false;const match=range.match(/(\d{2}):(\d{2})\s*[–-]\s*(\d{2}):(\d{2})/);return !!match&&Number(match[3])*60+Number(match[4])<=12*60+20;};
  const className=id=>{const c=state.classes.find(x=>x.id===id);return c?classLabel(c):'';};
- const schoolAllowsForm=id=>{const n=formRank(formOf(id));if(isKisongo)return n>=1&&n<=3;if(isPande)return n>=1&&n<=4;return true;};
+ const schoolAllowsForm=id=>{const n=formRank(formOf(id));return !isKisongo||(n>=1&&n<=3);};
  // Form Three: retain Biology, Physics and Chemistry as standalone subjects; remove separate Life Skills, Acting and Theatre Art assignments.
  const validAssignments=state.assignments.filter(a=>schoolAllowsForm(a.class_id)&&!standaloneRemoved(a.subject_id));
+ const classWeeklyLoads=new Map();
+ for(const a of validAssignments)classWeeklyLoads.set(a.class_id,(classWeeklyLoads.get(a.class_id)||0)+Number(a.weekly_periods||0));
+ const underfilledClasses=[...classWeeklyLoads.entries()].filter(([,total])=>total<dayCount*5);
+ if(underfilledClasses.length){const names=underfilledClasses.map(([id,total])=>`${className(id)} (${total}/${dayCount*5})`).join(', ');throw new Error(`Ili vipindi 1–5 visiwe na FREE, kila darasa linahitaji angalau ${dayCount*5} vipindi kwa wiki. Rekebisha Teacher Assignment za: ${names}.`);}
  if(!validAssignments.length)throw new Error('Hakuna assignments halali kwa madarasa yanayoruhusiwa katika shule hii.');
  // Shared subjects: combine matching stream assignments only when they have the same teacher, subject, form and weekly period count.
  const units=[],sharedBuckets=new Map();
  validAssignments.forEach(a=>{
   const total=Number(a.weekly_periods||0);if(!Number.isFinite(total)||total<1)return;
   const form=formRank(formOf(a.class_id));
-  const canShare=(isKisongo||isPande)&&form>=1&&form<=(isKisongo?3:4)&&isShared(a.subject_id);
+  const canShare=isKisongo&&form>=1&&form<=3&&isShared(a.subject_id);
   const bucketKey=canShare?[a.teacher_id,a.subject_id,form,total].join('|'):null;
   if(bucketKey){if(!sharedBuckets.has(bucketKey))sharedBuckets.set(bucketKey,[]);sharedBuckets.get(bucketKey).push(a);}
   else addUnits(a,[a.class_id]);
@@ -562,7 +917,7 @@ async function generate(draftLabel='ZERO DRAFT',draftSequence=0){
   for(let i=0;i<singleCount;i++)units.push({teacher:a.teacher_id,classes:classIds,subject:a.subject_id,length:1});
  }
  if(!units.length)throw new Error('Hakuna vipindi halali vilivyowekwa kwenye Teacher Assignment.');
- const rowsFrom=placed=>placed.map(x=>({...x,class_name:className(x.class_id),teacher_name:teacherName(x.teacher_id),subject_name:subjectName(x.subject_id)}));
+ const rowsFrom=placed=>placed.map(x=>({...x,class_name:className(x.class_id),teacher_name:teacherName(x.teacher_id),subject_name:displaySubjectName(rawSubject(x.subject_id),schoolName,formOf(x.class_id))}));
  const maxAttempts=450;
  for(let attempt=0;attempt<maxAttempts;attempt++){
   const occupiedClass=new Set(),occupiedTeacher=new Set(),placed=[];
@@ -570,8 +925,11 @@ async function generate(draftLabel='ZERO DRAFT',draftSequence=0){
   const key=(d,p)=>`${d}-${p}`,groupKey=(cls,d,subject)=>`${cls}-${d}-${subject}`,classDayKey=(cls,d)=>`${cls}-${d}`;
   const canPlace=(u,d,p)=>{
    if(p+u.length-1>periodCount)return false;
-   if(isMorningScienceSubject(subjectName(u.subject)))for(let k=0;k<u.length;k++)if(!endsBy1220(p+k))return false;
-   if(u.length===2&&(p===4||p===6))return false;
+   for(const cls of u.classes){
+    if(p>5){for(let morning=1;morning<=5;morning++)if(!placed.some(x=>x.cls===cls&&x.day===d&&x.period===morning))return false;}
+   }
+   if(isKisongo&&isMorningScienceSubject(rawSubject(u.subject)))for(let k=0;k<u.length;k++)if(!endsBy1220(p+k))return false;
+   if(u.length===2&&breakPositions(periodCount).some(b=>b.after===p))return false;
    for(let k=0;k<u.length;k++){
     const slot=key(d,p+k);
     if(occupiedTeacher.has(`${u.teacher}-${slot}`))return false;
@@ -579,6 +937,7 @@ async function generate(draftLabel='ZERO DRAFT',draftSequence=0){
    }
    for(const cls of u.classes){
     const periods=placed.filter(x=>x.cls===cls&&x.day===d).map(x=>x.period);
+    if(!periods.length&&p!==1)return false;
     if(periods.length){const first=Math.min(...periods),last=Math.max(...periods);if(p>last+1||p+u.length-1<first-1)return false;}
     const subjectAt=period=>placed.some(x=>x.cls===cls&&x.day===d&&x.period===period&&x.subject===u.subject);
     let run=0;for(let period=1;period<=periodCount;period++){const same=subjectAt(period)||(period>=p&&period<p+u.length);run=same?run+1:0;if(run>2)return false;}
@@ -599,7 +958,9 @@ async function generate(draftLabel='ZERO DRAFT',draftSequence=0){
    for(let d=0;d<dayCount;d++)for(let p=1;p<=periodCount-u.length+1;p++){
     if(!canPlace(u,d,p))continue;
     let score=0;
-    for(const cls of u.classes){const subjectLoad=daySubjectCount.get(groupKey(cls,d,u.subject))||0,totalLoad=dayLoad.get(classDayKey(cls,d))||0;const neighbor=u.length===1&&placed.some(x=>x.cls===cls&&x.day===d&&x.subject===u.subject&&(x.period===p-1||x.period===p+1));score+=subjectLoad*18+totalLoad*14+(neighbor?35:0);}
+    for(const cls of u.classes){const subjectLoad=daySubjectCount.get(groupKey(cls,d,u.subject))||0,totalLoad=dayLoad.get(classDayKey(cls,d))||0;const neighbor=u.length===1&&placed.some(x=>x.cls===cls&&x.day===d&&x.subject===u.subject&&(x.period===p-1||x.period===p+1));
+     // First fill periods 1–5 for each class/day. Only after five lessons are placed may later periods be used.
+     score+=subjectLoad*18+totalLoad*14+(neighbor?35:0)+(totalLoad<5&&p>5?20000:0)+(totalLoad>=5&&p<=5?0:0)+p*3;}
     candidates.push({d,p,score:score/u.classes.length+Math.random()*9});
    }
    if(!candidates.length){failed=true;break;}
@@ -610,16 +971,7 @@ async function generate(draftLabel='ZERO DRAFT',draftSequence=0){
    $('viewType').value='school';updateViewTargets();renderTimetable();clearMessage('viewMsg');
    const expected=validAssignments.reduce((n,a)=>n+Number(a.weekly_periods||0),0);
    if(state.timetable.length!==expected)throw new Error(`Ratiba haijakamilika: imepangwa ${state.timetable.length} kati ya ${expected} vipindi vinavyohitajika.`);
-   const isPandeSchool=/pande/i.test(schoolName);
-   const remedialSchedule=[];
-   if(isPandeSchool){
-    const eligibleClasses=state.classes.filter(c=>[2,4].includes(formRank(c.form_level)));
-    const teacherCandidates=form=>{const assigned=[...new Set(state.assignments.filter(a=>formRank(formOf(a.class_id))===form).map(a=>String(a.teacher_id)))];const all=[...new Set(state.teachers.map(t=>String(t.id)))];return [...assigned,...all.filter(id=>!assigned.includes(id))];};
-    for(let d=0;d<Math.min(dayCount,5);d++){let used=[];for(const form of [2,4]){const formClasses=eligibleClasses.filter(c=>formRank(c.form_level)===form);if(!formClasses.length)continue;const candidates=teacherCandidates(form);let chosen=candidates.find(id=>!used.includes(id))||candidates[d%candidates.length];if(!chosen)continue;used.push(chosen);const t=state.teachers.find(x=>String(x.id)===String(chosen));remedialSchedule.push({day:d,form_name:form===2?'FORM TWO':'FORM FOUR',teacher_id:chosen,teacher_name:t?.full_name||'Mwalimu aliyepatikana'});}}
-   }
-   const settings={days_per_week:dayCount,periods_per_day:periodCount,start_time:$('dayStartTime').value,period_duration:Number($('periodDuration').value)||40,draft_status:'pending',approval_status:'pending',draft_label:draftLabel,draft_sequence:draftSequence,...(isPandeSchool?{pande_remedial_schedule:remedialSchedule,pande_activities:[{day:1,name:'CLUBS',start:'15:00',end:'17:00'},{day:2,name:'ENVIRONMENT CLEANLINESS',start:'15:00',end:'17:00'},{day:3,name:'DEBATE',start:'15:00',end:'16:00'},{day:4,name:'SPORT AND GAMES',start:'15:00',end:'17:00'},{day:4,name:'SELF RELIANCE',start:'15:00',end:'17:00'}]}:{})};
-   state.currentPandeSettings=isPandeSchool?settings:{};
-   if(isPandeSchool)renderTimetable();
+   const settings={days_per_week:dayCount,periods_per_day:periodCount,start_time:$('dayStartTime').value,period_duration:Number($('periodDuration').value)||40,breaks:currentBreakSettings(),draft_status:'pending',approval_status:'pending',draft_label:draftLabel,draft_sequence:draftSequence};
    const {data:savedDraft,error:saveTimetableError}=await db.from('school_timetables').insert({school_id:schoolId(),academic_year:academicYear,settings,entries:state.timetable,created_by:state.user?.id||null}).select('*').single();
    if(saveTimetableError)throw new Error('Rasimu imetengenezwa lakini haijahifadhiwa: '+saveTimetableError.message);
    state.drafts.unshift(savedDraft);state.currentDraftId=savedDraft.id;state.draftSequence=Math.max(state.draftSequence,draftSequence);renderDraftReview();
@@ -634,56 +986,35 @@ function buildPeriodTimes(count){
  const start=$('dayStartTime')?.value||'08:00';
  const duration=Math.max(20,Number($('periodDuration')?.value)||40);
  const [h,m]=start.split(':').map(Number);let cursor=h*60+m;const result=[];
- const activeSchool=String(state.schools.find(x=>x.id===schoolId())?.school_name||'');
- const isPande=/pande/i.test(activeSchool);
- const breaks=isPande?[{start:10*60+40,end:11*60+10,label:'MAPUMZIKO',range:'10:40 – 11:10'}]:[{start:10*60+40,end:11*60,label:'SHORT BREAK',range:'10:40 – 11:00'},
-               {start:12*60+40,end:13*60+20,label:'LUNCH BREAK',range:'12:40 – 13:20'}];
+ const breaks=schoolBreaks().sort((a,b)=>a.start-b.start);
  for(let p=1;p<=count;p++){
   let moved=true;
-  while(moved){moved=false;for(const b of breaks){if(cursor>=b.start&&cursor<b.end){cursor=b.end;moved=true;break;}if(cursor<b.start&&cursor+duration>b.start){cursor=b.end;moved=true;break;}}}
+  while(moved){moved=false;for(const b of breaks){if(b.end<=b.start)continue;if(cursor>=b.start&&cursor<b.end){cursor=b.end;moved=true;break;}if(cursor<b.start&&cursor+duration>b.start){cursor=b.end;moved=true;break;}}}
   const begin=cursor,end=cursor+duration;result.push({begin,end});cursor=end;
  }
- const fmt=n=>`${String(Math.floor(n/60)%24).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`;
- return result.map(x=>`${fmt(x.begin)} – ${fmt(x.end)}`);
+ return result.map(x=>`${fmtMinutes(x.begin)} – ${fmtMinutes(x.end)}`);
 }
 function periodTimeRange(period){return buildPeriodTimes(Math.max(period,Number($('periodsPerDay')?.value)||9))[period-1];}
 function breakHeader(label,range){return `<th class="break-cell">${label}<br><span class="small">${range}</span></th>`;}
 
-function pandeSupplementaryHtml(settings={},teacherId=null,teacherName=''){
- const activities=[
-  {day:1,name:'CLUBS',start:'15:00',end:'17:00'},
-  {day:2,name:'ENVIRONMENT CLEANLINESS',start:'15:00',end:'17:00'},
-  {day:3,name:'DEBATE',start:'15:00',end:'16:00'},
-  {day:4,name:'SPORT AND GAMES',start:'15:00',end:'17:00'},
-  {day:4,name:'SELF RELIANCE',start:'15:00',end:'17:00'}
- ];
- const names=['Jumatatu','Jumanne','Jumatano','Alhamisi','Ijumaa'];
- const remedials=Array.isArray(settings.pande_remedial_schedule)?settings.pande_remedial_schedule:[];
- let activityRows=activities.map(a=>`<tr><td>${names[a.day]}</td><td>${a.name}</td><td>${a.start} – ${a.end}</td></tr>`).join('');
- let remedialRows=remedials.filter(r=>!teacherId||String(r.teacher_id)===String(teacherId)).map(r=>`<tr><td>${names[Number(r.day)]||''}</td><td>${esc(r.form_name||'')}</td><td>14:30 – 17:00</td><td>${esc(r.teacher_name||'Mwalimu msimamizi')}</td></tr>`).join('');
- if(teacherId&&!remedialRows)remedialRows='<tr><td colspan="4">Hujapangiwa kusimamia remedial katika ratiba hii.</td></tr>';
- return `<section class="print-sheet"><h3 style="text-align:center">SHUGHULI ZA ZIADA ZA SHULE – PANDE SECONDARY SCHOOL</h3><div class="table-wrap"><table><thead><tr><th>Siku</th><th>Shughuli</th><th>Muda</th></tr></thead><tbody>${activityRows}</tbody></table></div><h3 style="text-align:center">REMEDIAL – FORM TWO NA FORM FOUR</h3><p class="small">Kila siku ya masomo, Jumatatu hadi Ijumaa, 14:30–17:00.</p><div class="table-wrap"><table><thead><tr><th>Siku</th><th>Kidato</th><th>Muda</th><th>Mwalimu msimamizi</th></tr></thead><tbody>${remedialRows||'<tr><td colspan="4">Tengeneza ZERO DRAFT ili mfumo uchague walimu wasimamizi.</td></tr>'}</tbody></table></div></section>`;
-}
 function timetableTable(type,target,dayCount,periodCount){
  const filtered=state.timetable.filter(r=>type==='class'?r.class_id===target:r.teacher_id===target);
  const cls=state.classes.find(c=>c.id===target);
  const targetName=type==='class'?(cls?classLabel(cls):'Darasa'):(state.teachers.find(t=>t.id===target)?.full_name||'Mwalimu');
  const primary=$('schoolType').value==='Primary School';const shortBreakLabel=primary?'MAPUMZIKO MAFUPI':'SHORT BREAK';const lunchBreakLabel=primary?'MAPUMZIKO YA CHAKULA':'LUNCH BREAK';
- let out=`<section class="print-sheet"><h2>${esc(state.schools.find(x=>x.id===schoolId())?.school_name||'TANZANIA SCHOOL TIMETABLE SYSTEM')}</h2><p class="print-subtitle">MWAKA WA MASOMO: ${esc($('academicYear').value||'')}</p><p class="print-subtitle">RATIBA YA ${type==='class'?'DARASA':'MWALIMU'}: ${esc(targetName)}</p><div class="table-wrap"><table><thead><tr><th>Siku / Kipindi</th>`;
- for(let p=1;p<=periodCount;p++){const range=periodTimeRange(p);const label=$('schoolType').value==='Secondary School'?'Period':'Kipindi';out+=`<th>${label} ${p}<br><span class="small">${range}</span></th>`;if(p===4)out+=breakHeader(/pande/i.test(String(state.schools.find(x=>x.id===schoolId())?.school_name||''))?'MAPUMZIKO':shortBreakLabel,/pande/i.test(String(state.schools.find(x=>x.id===schoolId())?.school_name||''))?'10:40 – 11:10':'10:40 – 11:00');if(p===6&&!/pande/i.test(String(state.schools.find(x=>x.id===schoolId())?.school_name||'')))out+=breakHeader(lunchBreakLabel,'12:40 – 13:20');}
+ let out=`<section class="print-sheet"><h2>${esc(state.schools.find(x=>x.id===schoolId())?.school_name||'SECONDARY SCHOOL TIMETABLE')}</h2><p class="print-subtitle">MWAKA WA MASOMO: ${esc($('academicYear').value||'')}</p><p class="print-subtitle">RATIBA YA ${type==='class'?'DARASA':'MWALIMU'}: ${esc(targetName)}</p><div class="table-wrap"><table><thead><tr><th>Siku / Kipindi</th>`;
+ const breaks=breakPositions(periodCount);for(let p=1;p<=periodCount;p++){const range=periodTimeRange(p);const label=$('schoolType').value==='Secondary School'?'Period':'Kipindi';out+=`<th>${label} ${p}<br><span class="small">${range}</span></th>`;for(const b of breaks.filter(x=>x.after===p))out+=breakHeader(b.key==='short'?shortBreakLabel:lunchBreakLabel,b.range);}
  out+='</tr></thead><tbody>';
  for(let d=0;d<dayCount;d++){out+=`<tr><th>${days[d]}</th>`;
   for(let p=1;p<=periodCount;p++){const r=filtered.find(x=>x.day===d&&x.period===p);let cell=type==='class'?'SELF STUDIES':'—';
    if(r){const rowClass=state.classes.find(c=>c.id===r.class_id);const shown=displaySubjectName(r.subject_name,'',rowClass?.form_level);cell=type==='class'?`${esc(shown)}<br><span class="small">${esc(r.teacher_name)}</span>`:`${esc(r.class_name)}<br><span class="small">${esc(shown)}</span>`;}
-   out+=`<td>${cell}</td>`;if(p===4)out+=`<td class="break-cell"><strong>${/pande/i.test(String(state.schools.find(x=>x.id===schoolId())?.school_name||''))?'MAPUMZIKO':shortBreakLabel}</strong><br>${/pande/i.test(String(state.schools.find(x=>x.id===schoolId())?.school_name||''))?'10:40 – 11:10':'10:40 – 11:00'}</td>`;if(p===6&&!/pande/i.test(String(state.schools.find(x=>x.id===schoolId())?.school_name||'')))out+=`<td class="break-cell"><strong>${lunchBreakLabel}</strong><br>12:40 – 13:20</td>`;
+   out+=`<td>${cell}</td>`;for(const b of breaks.filter(x=>x.after===p))out+=`<td class="break-cell"><strong>${b.key==='short'?shortBreakLabel:lunchBreakLabel}</strong><br>${b.range}</td>`;
   }out+='</tr>';
  }
- const base=out+'</tbody></table></div></section>';
- const isPande=/pande/i.test(String(state.schools.find(x=>x.id===schoolId())?.school_name||''));
- return base+(isPande?pandeSupplementaryHtml(state.currentPandeSettings||{},type==='teacher'?target:null):'');
+ return out+'</tbody></table></div></section>';
 }
 function schoolOverviewTable(dayCount,periodCount){
- const schoolName=state.schools.find(x=>x.id===schoolId())?.school_name||'TANZANIA SCHOOL TIMETABLE SYSTEM';
+ const schoolName=state.schools.find(x=>x.id===schoolId())?.school_name||'SECONDARY SCHOOL TIMETABLE';
  const primary=$('schoolType').value==='Primary School';
  const shortBreakLabel=primary?'MAPUMZIKO MAFUPI':'SHORT BREAK';
  const lunchBreakLabel=primary?'MAPUMZIKO YA CHAKULA':'LUNCH BREAK';
@@ -695,7 +1026,7 @@ function schoolOverviewTable(dayCount,periodCount){
   return an-bn || String(a.stream||'').localeCompare(String(b.stream||''),undefined,{numeric:true,sensitivity:'base'});
  });
  let out=`<section class="print-sheet school-overview"><h2>${esc(schoolName)}</h2><p class="print-subtitle">MWAKA WA MASOMO: ${esc($('academicYear').value||'')}</p><p class="print-subtitle">RATIBA YA JUMLA YA SHULE NZIMA – MADARASA YAMEPANGWA KWA MPANGILIO WA KIDATO</p><div class="table-wrap"><table><thead><tr><th>SIKU / DARASA</th>`;
- for(let p=1;p<=periodCount;p++){out+=`<th>Kipindi ${p}<br><span class="small">${periodTimeRange(p)}</span></th>`;if(p===4)out+=breakHeader(/pande/i.test(String(state.schools.find(x=>x.id===schoolId())?.school_name||''))?'MAPUMZIKO':shortBreakLabel,/pande/i.test(String(state.schools.find(x=>x.id===schoolId())?.school_name||''))?'10:40 – 11:10':'10:40 – 11:00');if(p===6&&!/pande/i.test(String(state.schools.find(x=>x.id===schoolId())?.school_name||'')))out+=breakHeader(lunchBreakLabel,'12:40 – 13:20');}
+ const breaks=breakPositions(periodCount);for(let p=1;p<=periodCount;p++){out+=`<th>Kipindi ${p}<br><span class="small">${periodTimeRange(p)}</span></th>`;for(const b of breaks.filter(x=>x.after===p))out+=breakHeader(b.key==='short'?shortBreakLabel:lunchBreakLabel,b.range);}
  out+='</tr></thead><tbody>';
  for(let d=0;d<dayCount;d++){
   for(const cls of orderedClasses){
@@ -705,15 +1036,12 @@ function schoolOverviewTable(dayCount,periodCount){
     const lesson=state.timetable.find(r=>r.day===d&&r.period===p&&String(r.class_id)===String(cls.id));
     const cell=lesson?`${esc(displaySubjectName(lesson.subject_name,'',cls.form_level))}<br><span class="small">${esc(lesson.teacher_name)}</span>`:'<strong>SELF STUDIES</strong>'; 
     out+=`<td>${cell}</td>`;
-    if(p===4)out+=`<td class="break-cell"><strong>${/pande/i.test(String(schoolName))?'MAPUMZIKO':shortBreakLabel}</strong><br>${/pande/i.test(String(schoolName))?'10:40 – 11:10':'10:40 – 11:00'}</td>`;
-    if(p===6&&!/pande/i.test(String(schoolName)))out+=`<td class="break-cell"><strong>${lunchBreakLabel}</strong><br>12:40 – 13:20</td>`;
+    for(const b of breaks.filter(x=>x.after===p))out+=`<td class="break-cell"><strong>${b.key==='short'?shortBreakLabel:lunchBreakLabel}</strong><br>${b.range}</td>`;
    }
    out+='</tr>';
   }
  }
- const base=out+'</tbody></table></div><p class="small">Kila darasa/mkondo una row yake: Form One kwanza hadi vipindi vyake vya mwisho, kisha Form Two na madarasa mengine kwa mpangilio. Masomo na walimu wa madarasa tofauti hayawekwi pamoja kwenye kisanduku kimoja.</p></section>';
- const isPande=/pande/i.test(String(state.schools.find(x=>x.id===schoolId())?.school_name||''));
- return base+(isPande?pandeSupplementaryHtml(state.currentPandeSettings||{}):'');
+ return out+'</tbody></table></div><p class="small">Kila darasa/mkondo una row yake: Form One kwanza hadi vipindi vyake vya mwisho, kisha Form Two na madarasa mengine kwa mpangilio. Masomo na walimu wa madarasa tofauti hayawekwi pamoja kwenye kisanduku kimoja.</p></section>';
 }
 function renderTimetable(){
  const type=$('viewType').value,target=$('viewTarget').value;
@@ -774,32 +1102,39 @@ function renderDraftReview(){
  if(!state.drafts.length){host.innerHTML='<p class="small">Bado hakuna rasimu iliyotengenezwa.</p>';return;}
  const ordered=[...state.drafts].sort((a,b)=>(Number(a.settings?.draft_sequence)||0)-(Number(b.settings?.draft_sequence)||0));
  host.innerHTML=ordered.map(d=>{
-  const approved=d.settings?.approval_status==='approved',rejected=d.settings?.approval_status==='rejected',locked=!!state.approvedDraftId&&!approved&&!rejected;
-  const status=approved?'FINAL TIMETABLE – APPROVED':rejected?'NOT CORRECT':locked?'LOCKED':'PENDING REVIEW';
+  const approved=['ready_for_payment','approved'].includes(d.settings?.approval_status),published=d.settings?.approval_status==='approved'&&d.settings?.published===true,rejected=d.settings?.approval_status==='rejected',locked=!!state.approvedDraftId&&!approved&&!rejected;
+  const status=published?'AFTER PAID – DISTRIBUTED TO TEACHERS':approved?'ADMIN CORRECT – VIEW OPEN / WAITING FOR PAYMENT':rejected?'NOT CORRECT':locked?'LOCKED':'DRAFT – WAITING FOR REVIEW';
   return `<div class="draft-card ${approved?'approved':''}" style="border:1px solid #cbd5e1;border-radius:8px;padding:12px;margin:8px 0">
    <strong>${esc(draftTitle(d))}</strong> <span class="small">• ${esc(status)}</span>
    <div class="small">Academic Year: ${esc(d.academic_year||'')} • Periods: ${(d.entries||[]).length}</div>
    <div class="draft-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-    <button type="button" class="green" data-draft-correct="${esc(d.id)}" ${approved||locked?'disabled':''}>CORRECT</button>
+    <button type="button" class="green" data-draft-correct="${esc(d.id)}" ${approved||locked?'disabled':''}>ADMIN CORRECT</button>
     <button type="button" class="danger" data-draft-reject="${esc(d.id)}" ${approved||rejected||locked?'disabled':''}>NOT CORRECT</button>
-    <button type="button" class="secondary" data-draft-view="${esc(d.id)}">VIEW DRAFT</button>
+    <button type="button" class="secondary" data-draft-view="${esc(d.id)}">VIEW</button>
    </div></div>`;
  }).join('');
 }
 async function viewDraftById(id){
  const d=state.drafts.find(x=>String(x.id)===String(id));if(!d)return;
  state.currentDraftId=d.id;state.timetable=Array.isArray(d.entries)?d.entries:[];
- const cfg=d.settings||{};state.currentPandeSettings=cfg;$('daysPerWeek').value=String(cfg.days_per_week||5);$('periodsPerDay').value=String(cfg.periods_per_day||9);$('dayStartTime').value=cfg.start_time||'08:00';$('periodDuration').value=String(cfg.period_duration||40);$('academicYear').value=d.academic_year||$('academicYear').value;
+ const cfg=d.settings||{};$('daysPerWeek').value=String(cfg.days_per_week||5);$('periodsPerDay').value=String(cfg.periods_per_day||9);$('dayStartTime').value=cfg.start_time||'08:00';$('periodDuration').value=String(cfg.period_duration||40);$('academicYear').value=d.academic_year||$('academicYear').value;if(cfg.breaks){$('shortBreakStart').value=cfg.breaks.short_break_start||DEFAULT_BREAK_SETTINGS.short_break_start;$('shortBreakEnd').value=cfg.breaks.short_break_end||DEFAULT_BREAK_SETTINGS.short_break_end;$('lunchBreakStart').value=cfg.breaks.lunch_break_start||DEFAULT_BREAK_SETTINGS.lunch_break_start;$('lunchBreakEnd').value=cfg.breaks.lunch_break_end||DEFAULT_BREAK_SETTINGS.lunch_break_end;}
  $('viewType').value='school';updateViewTargets();renderTimetable();renderDraftReview();
 }
 async function approveDraft(id){
  if(state.approvedDraftId)throw new Error('Ratiba ya mwisho tayari imeidhinishwa.');
  const d=state.drafts.find(x=>String(x.id)===String(id));if(!d)throw new Error('Rasimu haijapatikana.');
- const settings={...(d.settings||{}),draft_status:'approved',approval_status:'approved',approved_at:new Date().toISOString(),approved_by:state.user?.id||null};
- const {error}=await db.from('school_timetables').update({settings}).eq('id',d.id).eq('school_id',schoolId());if(error)throw new Error('Imeshindikana kuidhinisha ratiba: '+error.message);
+ const settings={...(d.settings||{}),draft_status:'ready_for_payment',approval_status:'ready_for_payment',approved_at:new Date().toISOString(),approved_by:state.user?.id||null,published:false};
+ // Save the approved timetable without requiring a returned row; RLS may hide
+ // UPDATE RETURNING rows even when the update request itself succeeds.
+ const {error}=await db.from('school_timetables').update({settings}).eq('id',d.id).eq('school_id',schoolId());
+ if(error)throw new Error('Ratiba haijatumwa kwa walimu. Supabase imerudisha: '+error.message);
+ // Do not require UPDATE ... RETURNING / .single(): PostgREST may return
+ // zero visible rows when RLS SELECT policies differ, even when the update
+ // request itself succeeds. The approved status is reflected locally and
+ // teacher accounts read it through their own school-scoped SELECT policy.
  d.settings=settings;state.approvedDraftId=d.id;state.currentDraftId=d.id;
  for(const other of state.drafts.filter(x=>String(x.id)!==String(d.id)&&!['rejected'].includes(x.settings?.approval_status))){const otherSettings={...(other.settings||{}),draft_status:'locked',approval_status:'locked'};const result=await db.from('school_timetables').update({settings:otherSettings}).eq('id',other.id).eq('school_id',schoolId());if(!result.error)other.settings=otherSettings;}
- await viewDraftById(d.id);renderDraftReview();message('generateMsg',`${draftTitle(d)} imeidhinishwa kuwa FINAL TIMETABLE. Sasa itaonekana kwenye akaunti za walimu.`);
+ await viewDraftById(d.id);renderDraftReview();message('generateMsg',`ADMIN CORRECT COMPLETE: ${draftTitle(d)} imechaguliwa kuwa ratiba ya mwisho. Walimu wa shule husika sasa wanaweza kuiona kwa VIEW. DOWNLOAD na PRINT vitafunguliwa baada ya malipo ya TSh 20,000/= kuthibitishwa kwa AFTER PAID.`, 'ok');
 }
 async function rejectDraft(id){
  if(state.approvedDraftId)throw new Error('Ratiba ya mwisho tayari imeidhinishwa.');
@@ -809,7 +1144,17 @@ async function rejectDraft(id){
 }
 $('draftReviewList').addEventListener('click',async e=>{
  const correct=e.target.closest('[data-draft-correct]'),reject=e.target.closest('[data-draft-reject]'),view=e.target.closest('[data-draft-view]');
- try{if(correct){if(!confirm('Approve this draft as the FINAL TIMETABLE and publish it to all teacher accounts?'))return;await approveDraft(correct.dataset.draftCorrect);}else if(reject)await rejectDraft(reject.dataset.draftReject);else if(view)await viewDraftById(view.dataset.draftView);}catch(err){message('generateMsg',err.message||'Draft action failed.','err');}
+ try{if(correct){if(!confirm('Chagua rasimu hii kuwa FINAL TIMETABLE kwa ADMIN CORRECT? Baada ya hapo walimu wataweza VIEW; DOWNLOAD na PRINT vitahitaji malipo.'))return;await approveDraft(correct.dataset.draftCorrect);}else if(reject)await rejectDraft(reject.dataset.draftReject);else if(view)await viewDraftById(view.dataset.draftView);}catch(err){message('generateMsg',err.message||'Draft action failed.','err');}
+});
+$('saveTimetableSettings').addEventListener('click',async()=>{
+ clearMessage('timetableSettingsMsg');try{requireSchool();const b=currentBreakSettings();
+  const ranges=[['Mapumziko mafupi',b.short_break_start,b.short_break_end],['Mapumziko ya chakula',b.lunch_break_start,b.lunch_break_end]];
+  for(const [label,a,z] of ranges)if(!a||!z||minutesOf(z)<=minutesOf(a))throw new Error(`${label}: muda wa kumaliza lazima uwe baada ya muda wa kuanza.`);
+  if(minutesOf(b.lunch_break_start)<minutesOf(b.short_break_end))throw new Error('Mapumziko ya chakula hayawezi kuanza kabla mapumziko mafupi hayajaisha.');
+  const {error}=await db.from('schools').update({timetable_settings:b}).eq('id',schoolId());if(error)throw new Error('Imeshindikana kuhifadhi muda wa shule. Hakikisha umeweka SQL ya timetable_settings: '+error.message);
+  const row=state.schools.find(x=>String(x.id)===String(schoolId()));if(row)row.timetable_settings=b;
+  message('timetableSettingsMsg','Muda wa vipindi na mapumziko umehifadhiwa kwa shule hii pekee.');
+ }catch(e){message('timetableSettingsMsg',e.message,'err');}
 });
 $('generateBtn').addEventListener('click',async()=>{clearMessage('generateMsg');try{
  if(state.approvedDraftId)throw new Error('Ratiba ya mwisho tayari imeidhinishwa.');
