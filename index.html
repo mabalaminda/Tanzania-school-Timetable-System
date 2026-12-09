@@ -413,14 +413,21 @@ async function openSchoolFile(id){
   const marker=/const SCHOOL_FILE_ID = (?:null|"[^"]*");/;
   if(!marker.test(source))throw new Error('SCHOOL_FILE_ID haijapatikana kwenye dashboard kuu.');
   const schoolHtml=source.replace(marker,`const SCHOOL_FILE_ID = ${JSON.stringify(String(id))};`);
-  // Navigate the popup to a real HTML Blob URL instead of writing into the
-  // about:blank document. Some mobile browsers leave document.write() tabs blank.
-  const schoolBlob = new Blob([schoolHtml], {type:'text/html;charset=utf-8'});
-  const schoolBlobUrl = URL.createObjectURL(schoolBlob);
-  newTab.location.replace(schoolBlobUrl);
-  // Keep the Blob URL alive while the school dashboard is open.
-  // Persist a copy to Storage, but do not block dashboard display if Storage
-  // upload permissions are not configured yet.
+  // Render the complete school dashboard directly into the popup that was
+  // opened synchronously by the user's click. This avoids mobile Chrome/WebView
+  // failures when navigating a second tab to a Blob URL (which often remains blank).
+  try{
+   newTab.document.open();
+   newTab.document.write(schoolHtml);
+   newTab.document.close();
+  }catch(renderError){
+   // Fallback for browsers that reject document.write on the opened tab.
+   const schoolBlob=new Blob([schoolHtml],{type:'text/html;charset=utf-8'});
+   const schoolBlobUrl=URL.createObjectURL(schoolBlob);
+   newTab.location.href=schoolBlobUrl;
+  }
+  // Save a persistent copy in Storage in the background; this must not delay
+  // or prevent the already-open school dashboard from rendering.
   uploadSchoolHtmlFile(id).catch(err=>console.warn('School HTML Storage save:',err));
   message('schoolFileMsg',`Dashboard ya ${school.school_name} imefunguliwa.`);
  }catch(err){
