@@ -390,29 +390,41 @@ function renderSchoolFolders(){
  host.innerHTML=state.schools.map(s=>{const active=String(s.id)===String(schoolId());const fileStatus=s.html_file_path?'HTML file imehifadhiwa kwenye Storage':'HTML file itatengenezwa unapobonyeza FUNGUA';return `<div class="school-folder ${active?'active':''}"><div class="folder-head"><span style="font-size:22px">📁</span><span>${esc(s.school_name)}</span></div><div class="file-name">📄 ${esc(schoolFileName(s.school_name))}</div><div class="small">${esc(s.school_type||'')} • ${esc(s.region||'')}</div><div class="small">${fileStatus}</div><button type="button" class="green" data-open-school-file="${esc(s.id)}">FUNGUA FAILI LA SHULE</button></div>`;}).join('');
 }
 async function openSchoolFile(id){
- const school=state.schools.find(x=>String(x.id)===String(id));if(!school)return;
- // Open synchronously from the folder click to avoid popup blocking.
+ const school=state.schools.find(x=>String(x.id)===String(id));if(!school)throw new Error('Shule haijapatikana kwenye orodha.');
  const newTab=window.open('about:blank','_blank');
+ if(!newTab)throw new Error('Chrome imezuia tab mpya. Ruhusu pop-ups kwa tovuti hii.');
+ const showTab=(title,detail)=>{
+  try{
+   newTab.document.open();
+   newTab.document.write('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+String(title).replace(/[<>&"]/g,'')+'</title><style>body{font-family:Arial,sans-serif;background:#f3f6fa;color:#172033;padding:32px;line-height:1.5}main{max-width:720px;margin:7vh auto;background:white;padding:28px;border-radius:14px;box-shadow:0 8px 28px #0001}h2{margin-top:0}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#fff1f0;padding:14px;border-radius:8px;color:#8b1e1e}</style></head><body><main><h2>'+String(title).replace(/[<>&"]/g,'')+'</h2><div>'+String(detail).replace(/[<>&"]/g,'')+'</div></main></body></html>');
+   newTab.document.close();
+  }catch(e){}
+ };
+ showTab('Inafungua dashboard ya shule...', 'Tafadhali subiri. Tunathibitisha password na kuandaa dashboard ya '+school.school_name+'.');
  try{
-  if(!newTab)throw new Error('Kivinjari kimezuia dirisha jipya. Ruhusu pop-ups kwa tovuti hii kisha ujaribu tena.');
   const filePassword=await askSchoolFilePassword(school.school_name);
   if(filePassword===null){newTab.close();return;}
+  showTab('Inathibitisha password...', 'Tafadhali subiri.');
   const gate=await db.rpc('verify_school_file_password',{p_school_id:id,p_password:filePassword.trim()});
-  if(gate.error)throw new Error('Imeshindikana kuthibitisha password ya shule: '+gate.error.message);
-  if(gate.data!==true)throw new Error('Password si sahihi. Weka password ya shule uliyopewa na Admin.');
-  // Save the school-specific HTML file in Storage for persistence.
-  await uploadSchoolHtmlFile(id);
-  // Render a local text/html Blob instead of navigating to a Storage object
-  // that some browsers may display as source/plain text.
+  if(gate.error)throw new Error('Hitilafu ya Supabase RPC: '+gate.error.message);
+  if(gate.data!==true)throw new Error('Password si sahihi. Hakiki password ya shule.');
+  showTab('Inaandaa dashboard...', 'Password imekubaliwa. Dashboard inatengenezwa.');
   const source='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
   const marker=/const SCHOOL_FILE_ID = (?:null|"[^"]*");/;
-  if(!marker.test(source))throw new Error('Dashboard template haijapatikana ndani ya faili kuu.');
+  if(!marker.test(source))throw new Error('SCHOOL_FILE_ID haijapatikana kwenye dashboard kuu.');
   const schoolHtml=source.replace(marker,`const SCHOOL_FILE_ID = ${JSON.stringify(String(id))};`);
-  const blobUrl=URL.createObjectURL(new Blob([schoolHtml],{type:'text/html;charset=utf-8'}));
-  newTab.location.replace(blobUrl);
-  setTimeout(()=>URL.revokeObjectURL(blobUrl),120000);
-  message('schoolFileMsg',`Password imekubaliwa. Dashboard ya ${school.school_name} inafunguka. Ingia kwa akaunti ya Admin ili kuona na kusimamia taarifa za shule hii.`);
- }catch(err){if(newTab&&!newTab.closed)newTab.close();throw err;}
+  // Render the complete dashboard document in the already-open tab.
+  newTab.document.open();
+  newTab.document.write(schoolHtml);
+  newTab.document.close();
+  // Persist a copy to Storage, but do not block dashboard display if Storage
+  // upload permissions are not configured yet.
+  uploadSchoolHtmlFile(id).catch(err=>console.warn('School HTML Storage save:',err));
+  message('schoolFileMsg',`Dashboard ya ${school.school_name} imefunguliwa.`);
+ }catch(err){
+  showTab('Dashboard haikuweza kufunguka', err.message||'Hitilafu isiyojulikana.');
+  message('schoolFileMsg',err.message||'Imeshindikana kufungua dashboard.','err');
+ }
 }
 
 async function loadSchoolData(){
