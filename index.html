@@ -289,7 +289,7 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
 (() => {
 'use strict';
 // Fixed school ID is inserted into each generated school-specific HTML file.
-const SCHOOL_FILE_ID = null;
+const SCHOOL_FILE_ID = new URLSearchParams(window.location.search).get("school") || null;
 const SUPABASE_URL = 'https://slyidqcwuhrxbmdnfaqy.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_Xz-B3XLqMZrLxdVtI3vytw_ZpEAlD_6';
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -391,162 +391,27 @@ function renderSchoolFolders(){
 }
 async function openSchoolFile(id){
  const school=state.schools.find(x=>String(x.id)===String(id));if(!school)throw new Error('Shule haijapatikana kwenye orodha.');
- const newTab=window.open('about:blank','_blank');
+ // Open a real page on the same GitHub Pages origin. This avoids rendering
+ // the entire application inside about:blank, which can leave only the footer
+ // visible on some Chrome/mobile browsers.
+ const newTab=window.open(window.location.href,'_blank');
  if(!newTab)throw new Error('Chrome imezuia tab mpya. Ruhusu pop-ups kwa tovuti hii.');
- const showTab=(title,detail)=>{
-  try{
-   newTab.document.open();
-   newTab.document.write('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+String(title).replace(/[<>&"]/g,'')+'</title><style>body{font-family:Arial,sans-serif;background:#f3f6fa;color:#172033;padding:32px;line-height:1.5}main{max-width:720px;margin:7vh auto;background:white;padding:28px;border-radius:14px;box-shadow:0 8px 28px #0001}h2{margin-top:0}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#fff1f0;padding:14px;border-radius:8px;color:#8b1e1e}</style></head><body><main><h2>'+String(title).replace(/[<>&"]/g,'')+'</h2><div>'+String(detail).replace(/[<>&"]/g,'')+'</div></main></body></html>');
-   newTab.document.close();
-  }catch(e){}
- };
- showTab('Inafungua dashboard ya shule...', 'Tafadhali subiri. Tunathibitisha password na kuandaa dashboard ya '+school.school_name+'.');
  try{
   const filePassword=await askSchoolFilePassword(school.school_name);
   if(filePassword===null){newTab.close();return;}
-  showTab('Inathibitisha password...', 'Tafadhali subiri.');
   const gate=await db.rpc('verify_school_file_password',{p_school_id:id,p_password:filePassword.trim()});
   if(gate.error)throw new Error('Hitilafu ya Supabase RPC: '+gate.error.message);
   if(gate.data!==true)throw new Error('Password si sahihi. Hakiki password ya shule.');
-  showTab('Inaandaa dashboard...', 'Password imekubaliwa. Dashboard inatengenezwa.');
-  const source='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
-  const marker=/const SCHOOL_FILE_ID = (?:null|"[^"]*");/;
-  if(!marker.test(source))throw new Error('SCHOOL_FILE_ID haijapatikana kwenye dashboard kuu.');
-  const schoolHtml=source.replace(marker,`const SCHOOL_FILE_ID = ${JSON.stringify(String(id))};`);
-  // Render the complete school dashboard directly into the popup that was
-  // opened synchronously by the user's click. This avoids mobile Chrome/WebView
-  // failures when navigating a second tab to a Blob URL (which often remains blank).
-  try{
-   newTab.document.open();
-   newTab.document.write(schoolHtml);
-   newTab.document.close();
-  }catch(renderError){
-   // Fallback for browsers that reject document.write on the opened tab.
-   const schoolBlob=new Blob([schoolHtml],{type:'text/html;charset=utf-8'});
-   const schoolBlobUrl=URL.createObjectURL(schoolBlob);
-   newTab.location.href=schoolBlobUrl;
-  }
-  // Save a persistent copy in Storage in the background; this must not delay
-  // or prevent the already-open school dashboard from rendering.
-  uploadSchoolHtmlFile(id).catch(err=>console.warn('School HTML Storage save:',err));
-  message('schoolFileMsg',`Dashboard ya ${school.school_name} imefunguliwa.`);
+  const target=new URL(window.location.href);
+  target.searchParams.set('school',String(id));
+  target.hash='';
+  newTab.location.href=target.toString();
+  message('schoolFileMsg',`Dashboard ya ${school.school_name} inafunguliwa.`);
  }catch(err){
-  if(newTab && !newTab.closed) showTab('Dashboard haikuweza kufunguka', err.message||'Hitilafu isiyojulikana.');
+  try{newTab.document.open();newTab.document.write('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hitilafu</title><style>body{font-family:Arial,sans-serif;padding:28px;background:#f3f6fa}main{max-width:650px;margin:7vh auto;background:white;padding:24px;border-radius:12px;color:#8b1e1e}</style></head><body><main><h2>Dashboard haikuweza kufunguka</h2><p>'+String(err.message||'Hitilafu isiyojulikana.').replace(/[<>&"]/g,'')+'</p></main></body></html>');newTab.document.close();}catch(_){}
   message('schoolFileMsg',err.message||'Imeshindikana kufungua dashboard.','err');
  }
 }
-
-async function loadSchoolData(){
- const sid=schoolId();
- state.teachers=[];state.teacherAccounts=[];state.subjects=[];state.classes=[];state.requirements=[];state.assignments=[];state.drafts=[];state.currentDraftId=null;state.approvedDraftId=null;state.draftSequence=0;
- if(!sid){renderAll();return;}
- const activeSchool=state.schools.find(x=>String(x.id)===String(sid));
- if(activeSchool?.school_type)$('schoolType').value=activeSchool.school_type;
- loadBreakSettingsForSchool(activeSchool);
- const requests=[
-  db.from('school_teachers').select('*').eq('school_id',sid).order('full_name'),
-  db.from('subjects').select('*').eq('school_id',sid).order('subject_name'),
-  db.from('school_classes').select('*').eq('school_id',sid).order('form_level'),
-  db.from('class_subject_requirements').select('*, school_classes(form_level,stream), subjects(subject_name)').eq('school_id',sid),
-  // Scope assignments to the selected school's registered teachers. We then
-  // cross-check subject and class IDs below to prevent cross-school mixing.
-  db.from('teacher_subject_assignments').select('*').eq('school_id',sid),
-  db.from('teacher_accounts').select('id,teacher_id,email,is_active,school_id').eq('school_id',sid),
-  db.from('school_timetables').select('*').eq('school_id',sid).order('created_at',{ascending:false}).limit(50)
- ];
- const results=await Promise.all(requests);
- for(const r of results)if(r.error)throw r.error;
- [state.teachers,state.subjects,state.classes,state.requirements,state.assignments,state.teacherAccounts,state.drafts]=results.map(r=>r.data||[]);
- const selectedSchoolName=String(state.schools.find(x=>String(x.id)===String(sid))?.school_name||'').toLowerCase();
- const kisongoFormsOnly=value=>{
-  const raw=String(value||'').trim().toUpperCase();
-  const v=raw.replace(/[^A-Z0-9]/g,'');
-  return ['I','1','FORMI','FORM1','FORMONE','KIDATOI','II','2','FORMII','FORM2','FORMTWO','KIDATOII','III','3','FORMIII','FORM3','FORMTHREE','KIDATOIII'].includes(v);
- };
- if(selectedSchoolName.includes('kisongo'))state.classes=state.classes.filter(c=>kisongoFormsOnly(c.form_level));
- state.requirements=state.requirements.filter(r=>{
-  const c=state.classes.find(x=>x.id===r.class_id);
-  return !!c;
- });
- // Match assignments against the selected school's teacher, subject and class IDs.
- // This prevents assignments belonging to other registered schools from appearing here.
- const teacherIds=new Set(state.teachers.map(x=>String(x.id)));
- const subjectIds=new Set(state.subjects.map(x=>String(x.id)));
- const classIds=new Set(state.classes.map(x=>String(x.id)));
- state.assignments=state.assignments
-  .filter(a=>teacherIds.has(String(a.teacher_id))&&subjectIds.has(String(a.subject_id))&&classIds.has(String(a.class_id)))
-  .map(a=>({
-   ...a,
-   school_teachers:state.teachers.find(t=>String(t.id)===String(a.teacher_id))||null,
-   subjects:state.subjects.find(s=>String(s.id)===String(a.subject_id))||null,
-   school_classes:state.classes.find(c=>String(c.id)===String(a.class_id))||null
-  }));
- state.approvedDraftId=state.drafts.find(d=>['ready_for_payment','approved'].includes(d.settings?.approval_status))?.id||null;
- state.draftSequence=state.drafts.reduce((m,d)=>Math.max(m,Number(d.settings?.draft_sequence)||0),0);
- renderAll();renderDraftReview();
-}
-function classLabel(c){return `${c.form_level} ${c.stream||''}`.trim();}
-function renderAll(){
- $('teacherCount').textContent=state.teachers.length;$('subjectCount').textContent=state.subjects.length;$('classCount').textContent=state.classes.length;
- $('teachersTable').innerHTML=state.teachers.map(t=>`<tr><td>${esc(t.full_name)}</td><td>${esc(t.staff_id)}</td><td>${esc(t.email)}</td><td><button type="button" class="secondary" data-edit-teacher="${esc(t.id)}">Edit</button> <button type="button" class="danger" data-delete-teacher="${esc(t.id)}">Delete</button></td></tr>`).join('');
- options($('accountTeacher'),state.teachers,t=>t.full_name,'-- Chagua mwalimu --');
- $('teacherAccountsTable').innerHTML=state.teacherAccounts.map(a=>{const t=state.teachers.find(x=>x.id===a.teacher_id);return `<tr><td>${esc(t?.full_name||'Mwalimu')}</td><td>${esc(a.email)}</td><td>${a.is_active?'Akaunti ipo / Active':'Imesimamishwa'}</td></tr>`;}).join('');
- $('subjectsTable').innerHTML=state.subjects.map(s=>`<tr><td>${esc(displaySubjectName(s.subject_name))}</td><td>${esc(s.education_level)}</td><td><button type="button" class="secondary" data-edit-subject="${esc(s.id)}">Edit</button> <button type="button" class="danger" data-delete-subject="${esc(s.id)}">Delete</button></td></tr>`).join('');
- $('classesTable').innerHTML=state.classes.map(c=>`<tr><td>${esc(c.education_level)}</td><td>${esc(c.form_level)}</td><td>${esc(c.stream)}</td><td><button type="button" class="secondary" data-edit-class="${esc(c.id)}">View / Edit</button> <button type="button" class="danger" data-delete-class="${esc(c.id)}">Delete</button></td></tr>`).join('');
- options($('reqClass'),state.classes,classLabel);options($('assignClass'),state.classes,classLabel);
- options($('reqSubject'),state.subjects,s=>`${displaySubjectName(s.subject_name)} (${s.education_level})`);
- options($('assignSubject'),state.subjects,s=>`${displaySubjectName(s.subject_name)} (${s.education_level})`);
- options($('assignTeacher'),state.teachers,t=>t.full_name);
- $('requirementsTable').innerHTML=state.requirements.map(r=>`<tr><td>${esc(r.school_classes?.form_level||'')} ${esc(r.school_classes?.stream||'')}</td><td>${esc(displaySubjectName(r.subjects?.subject_name||'', '', r.school_classes?.form_level))}</td><td>${esc(r.weekly_periods)}</td><td><button type="button" class="secondary" data-edit-requirement="${esc(r.id)}">View / Edit</button> <button type="button" class="danger" data-delete-requirement="${esc(r.id)}">Delete</button></td></tr>`).join('');
- $('assignmentsTable').innerHTML=state.assignments.map(a=>`<tr><td>${esc(a.school_teachers?.full_name||'')}</td><td>${esc(displaySubjectName(a.subjects?.subject_name||'', '', a.school_classes?.form_level))}</td><td>${esc(a.school_classes?.form_level||'')} ${esc(a.school_classes?.stream||'')}</td><td>${esc(a.weekly_periods)}</td><td><button type="button" class="secondary" data-edit-assignment="${esc(a.id)}">View / Edit</button> <button type="button" class="danger" data-delete-assignment="${esc(a.id)}">Delete</button></td></tr>`).join('');
- updateViewTargets();
-}
-function updateViewTargets(){
- const type=$('viewType').value;
- $('viewTarget').disabled=type==='school';
- if(type==='school')options($('viewTarget'),[],x=>'', 'Ratiba ya shule nzima');
- else if(type==='class')options($('viewTarget'),state.classes,classLabel);
- else options($('viewTarget'),state.teachers,t=>t.full_name);
- updatePrintTargets();
-}
-function updatePrintTargets(){
- const type=$('printScope').value;
- $('printTarget').disabled=type==='school';
- if(type==='class')options($('printTarget'),state.classes,classLabel,'-- Chagua darasa/mkondo --');
- else if(type==='teacher')options($('printTarget'),state.teachers,t=>t.full_name,'-- Chagua mwalimu --');
- else options($('printTarget'),[],x=>'', 'Ratiba zote za shule');
-}
-async function refresh(){await loadSchools();if(schoolId())await loadSchoolData();else renderAll();}
-async function save(table,payload,msgId,successText){
- const query=editingTeacherId&&table==='school_teachers'?db.from(table).update(payload).eq('id',editingTeacherId):db.from(table).insert(payload);const {error}=await query;if(error)throw error;
- message(msgId,successText);await loadSchoolData();
-}
-
-function askSchoolFilePassword(schoolName){
- return new Promise(resolve=>{
-  let overlay=document.getElementById('schoolFilePasswordGate');
-  if(!overlay){
-   overlay=document.createElement('div');
-   overlay.id='schoolFilePasswordGate';
-   overlay.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(10,20,35,.82);display:flex;align-items:center;justify-content:center;padding:18px;';
-   overlay.innerHTML='<div style="background:#fff;color:#172033;width:min(100%,420px);padding:24px;border-radius:14px;box-shadow:0 12px 40px #0005"><h2 style="margin:0 0 10px">PASSWORD YA SHULE</h2><p id="schoolFilePasswordPrompt" style="margin:0 0 14px"></p><label for="schoolFilePasswordInput" style="display:block;margin-bottom:6px;font-weight:700">Nenosiri la shule</label><input id="schoolFilePasswordInput" type="password" autocomplete="current-password" style="box-sizing:border-box;width:100%;padding:12px;border:1px solid #9aa6b2;border-radius:8px;font-size:16px"><p style="font-size:13px;color:#526071">Andika jina kamili la shule kwa herufi ndogo.</p><div style="display:flex;gap:10px;justify-content:flex-end"><button type="button" id="schoolFilePasswordCancel" style="background:#64748b">Ghairi</button><button type="button" id="schoolFilePasswordSubmit">Fungua Shule</button></div><p id="schoolFilePasswordError" style="color:#b91c1c;margin:10px 0 0"></p></div>';
-   document.body.appendChild(overlay);
-  }
-  overlay.style.display='flex';
-  overlay.querySelector('#schoolFilePasswordPrompt').textContent='Ingiza nenosiri la '+schoolName+'.';
-  const input=overlay.querySelector('#schoolFilePasswordInput');
-  const submit=overlay.querySelector('#schoolFilePasswordSubmit');
-  const cancel=overlay.querySelector('#schoolFilePasswordCancel');
-  const error=overlay.querySelector('#schoolFilePasswordError');
-  input.value='';error.textContent='';
-  const cleanup=()=>{submit.onclick=null;cancel.onclick=null;input.onkeydown=null;overlay.style.display='none';};
-  submit.onclick=()=>{const value=input.value.trim();if(!value){error.textContent='Tafadhali andika nenosiri.';return;}cleanup();resolve(value);};
-  cancel.onclick=()=>{cleanup();resolve(null);};
-  input.onkeydown=e=>{if(e.key==='Enter')submit.click();};
-  setTimeout(()=>input.focus(),100);
- });
-}
-
 async function enterAfterLogin(user){
  state.user=user;
  const {data:teacherAccount,error:teacherError}=await db.from('teacher_accounts').select('*').eq('user_id',user.id).eq('is_active',true).maybeSingle();
@@ -572,7 +437,9 @@ async function enterAfterLogin(user){
   throw new Error('Akaunti hii haijatambuliwa kama Admin au Mwalimu aliyewezeshwa. Wasiliana na Admin wa shule.');
  }
  state.role='admin';$('teacherPortal').classList.add('hidden');$('app').classList.remove('hidden');
- await refresh();await loadPaymentRequests();applySchoolLanguage();
+ // Load the registered schools directly. The previous refresh() call was undefined,
+ // so execution stopped here before the school dashboard could finish opening.
+ await loadSchools();await loadPaymentRequests();applySchoolLanguage();
  if(SCHOOL_FILE_ID){
   const school=state.schools.find(x=>String(x.id)===String(SCHOOL_FILE_ID));
   if(!school){await db.auth.signOut();throw new Error('Faili hili limefungwa kwa shule ambayo haipatikani.');}
