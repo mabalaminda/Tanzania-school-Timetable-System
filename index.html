@@ -129,7 +129,7 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
   </section>
    <section class="panel no-print" id="schoolFoldersPanel">
     <h2>MAJALADA YA SHULE – SCHOOL HTML FILES</h2>
-    <p class="small">Kila shule ina jalada na faili lake la HTML. Fungua faili kwa nenosiri la jina la shule kwa herufi ndogo. Ukifungua, sehemu zilizopo za mfumo zitasimamia shule hiyo pekee.</p>
+    <p class="small">Kila shule ina jalada na faili lake la HTML. Bofya FUNGUA SHULE, weka password ya shule, kisha dashboard ya shule husika itafunguka (si code ya HTML). Ukifungua, sehemu zilizopo za mfumo zitasimamia shule hiyo pekee.</p>
     <button id="refreshSchoolFoldersBtn" type="button" class="secondary">REFRESH SCHOOL FILES</button>
     <div id="schoolFolders" class="school-folders"><p class="small">Bonyeza REFRESH SCHOOL FILES kupakia mafaili ya shule.</p></div>
     <div id="schoolFileMsg" class="message"></div>
@@ -391,28 +391,30 @@ function renderSchoolFolders(){
 }
 async function openSchoolFile(id){
  const school=state.schools.find(x=>String(x.id)===String(id));if(!school)return;
- // Open the tab immediately so mobile/desktop browsers do not block it later.
+ // Create the tab directly from the click to avoid popup blockers.
  const newTab=window.open('about:blank','_blank');
  try{
   const filePassword=await askSchoolFilePassword(school.school_name);
   if(filePassword===null){if(newTab)newTab.close();return;}
   const gate=await db.rpc('verify_school_file_password',{p_school_id:id,p_password:filePassword.trim()});
   if(gate.error)throw new Error('Imeshindikana kuthibitisha password ya shule: '+gate.error.message);
-  if(gate.data!==true)throw new Error('Password si sahihi. Tumia jina kamili la shule kwa herufi ndogo.');
+  if(gate.data!==true)throw new Error('Password si sahihi. Weka password ya shule uliyopewa na Admin.');
+  // Generate a school-specific dashboard with its fixed SCHOOL_FILE_ID.
   const path=await uploadSchoolHtmlFile(id);
   const {data,error}=await db.storage.from('school-html-files').createSignedUrl(path,600,{download:false});
-  if(error||!data?.signedUrl)throw new Error('Imeshindikana kupata faili la shule: '+(error?.message||'Signed URL haikupatikana.'));
-  // Fetch the stored HTML and re-serve it as text/html. This avoids a Storage
-  // object MIME/content-disposition setting causing the browser to show source code.
-  const response=await fetch(data.signedUrl);
-  if(!response.ok)throw new Error('Imeshindikana kupakua faili la shule. HTTP '+response.status);
+  if(error||!data?.signedUrl)throw new Error('Imeshindikana kupata dashboard ya shule: '+(error?.message||'Signed URL haikupatikana.'));
+  const response=await fetch(data.signedUrl,{cache:'no-store'});
+  if(!response.ok)throw new Error('Imeshindikana kufungua dashboard ya shule. HTTP '+response.status);
   const htmlText=await response.text();
-  if(!/<!doctype html|<html[\s>]/i.test(htmlText))throw new Error('Faili lililohifadhiwa si HTML kamili. Tengeneza upya faili la shule kutoka dashboard kuu.');
-  const htmlBlob=new Blob([htmlText],{type:'text/html;charset=utf-8'});
-  const htmlUrl=URL.createObjectURL(htmlBlob);
-  if(newTab)newTab.location.href=htmlUrl;else window.location.href=htmlUrl;
-  message('schoolFileMsg',`Password imekubaliwa. Dashboard ya ${schoolFileName(school.school_name)} imefunguliwa. Ingia kwa akaunti ya Admin kuona na kusimamia Walimu, Masomo, Madarasa, Vipindi kwa Wiki, Teacher Assignments na Generate Timetable.`);
- }catch(err){if(newTab)newTab.close();throw err;}
+  if(!/<!doctype html|<html[\s>]/i.test(htmlText))throw new Error('Faili lililohifadhiwa si dashboard kamili ya HTML. Bonyeza REFRESH SCHOOL FILES kisha ujaribu tena.');
+  if(!newTab)throw new Error('Kivinjari kimezuia dirisha jipya. Ruhusu pop-ups kwa tovuti hii kisha ujaribu tena.');
+  // Write the HTML document into the new tab so the browser renders the dashboard,
+  // rather than navigating to a Storage object that may be served as plain text.
+  newTab.document.open('text/html','replace');
+  newTab.document.write(htmlText);
+  newTab.document.close();
+  message('schoolFileMsg',`Password imekubaliwa. Dashboard ya ${school.school_name} imefunguliwa. Baada ya Admin kuingia, taarifa za shule hii pekee zitaonekana: Teachers, Classes, Subjects, Periods per Week, Teacher Assignment na Generate Timetable.`);
+ }catch(err){if(newTab&&!newTab.closed)newTab.close();throw err;}
 }
 
 async function loadSchoolData(){
