@@ -391,24 +391,19 @@ function renderSchoolFolders(){
 }
 async function openSchoolFile(id){
  const school=state.schools.find(x=>String(x.id)===String(id));if(!school)throw new Error('Shule haijapatikana kwenye orodha.');
- // Open a real page on the same GitHub Pages origin. This avoids rendering
- // the entire application inside about:blank, which can leave only the footer
- // visible on some Chrome/mobile browsers.
- const newTab=window.open(window.location.href,'_blank');
- if(!newTab)throw new Error('Chrome imezuia tab mpya. Ruhusu pop-ups kwa tovuti hii.');
  try{
   const filePassword=await askSchoolFilePassword(school.school_name);
-  if(filePassword===null){newTab.close();return;}
+  if(filePassword===null)return;
   const gate=await db.rpc('verify_school_file_password',{p_school_id:id,p_password:filePassword.trim()});
   if(gate.error)throw new Error('Hitilafu ya Supabase RPC: '+gate.error.message);
   if(gate.data!==true)throw new Error('Password si sahihi. Hakiki password ya shule.');
   const target=new URL(window.location.href);
   target.searchParams.set('school',String(id));
   target.hash='';
-  newTab.location.href=target.toString();
   message('schoolFileMsg',`Dashboard ya ${school.school_name} inafunguliwa.`);
+  // Navigate this same authenticated tab so the existing Supabase session is retained.
+  window.location.assign(target.toString());
  }catch(err){
-  try{newTab.document.open();newTab.document.write('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hitilafu</title><style>body{font-family:Arial,sans-serif;padding:28px;background:#f3f6fa}main{max-width:650px;margin:7vh auto;background:white;padding:24px;border-radius:12px;color:#8b1e1e}</style></head><body><main><h2>Dashboard haikuweza kufunguka</h2><p>'+String(err.message||'Hitilafu isiyojulikana.').replace(/[<>&"]/g,'')+'</p></main></body></html>');newTab.document.close();}catch(_){}
   message('schoolFileMsg',err.message||'Imeshindikana kufungua dashboard.','err');
  }
 }
