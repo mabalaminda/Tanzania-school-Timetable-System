@@ -413,16 +413,18 @@ async function openSchoolFile(id){
   const marker=/const SCHOOL_FILE_ID = (?:null|"[^"]*");/;
   if(!marker.test(source))throw new Error('SCHOOL_FILE_ID haijapatikana kwenye dashboard kuu.');
   const schoolHtml=source.replace(marker,`const SCHOOL_FILE_ID = ${JSON.stringify(String(id))};`);
-  // Render the complete dashboard document in the already-open tab.
-  newTab.document.open();
-  newTab.document.write(schoolHtml);
-  newTab.document.close();
+  // Navigate the popup to a real HTML Blob URL instead of writing into the
+  // about:blank document. Some mobile browsers leave document.write() tabs blank.
+  const schoolBlob = new Blob([schoolHtml], {type:'text/html;charset=utf-8'});
+  const schoolBlobUrl = URL.createObjectURL(schoolBlob);
+  newTab.location.replace(schoolBlobUrl);
+  // Keep the Blob URL alive while the school dashboard is open.
   // Persist a copy to Storage, but do not block dashboard display if Storage
   // upload permissions are not configured yet.
   uploadSchoolHtmlFile(id).catch(err=>console.warn('School HTML Storage save:',err));
   message('schoolFileMsg',`Dashboard ya ${school.school_name} imefunguliwa.`);
  }catch(err){
-  showTab('Dashboard haikuweza kufunguka', err.message||'Hitilafu isiyojulikana.');
+  if(newTab && !newTab.closed) showTab('Dashboard haikuweza kufunguka', err.message||'Hitilafu isiyojulikana.');
   message('schoolFileMsg',err.message||'Imeshindikana kufungua dashboard.','err');
  }
 }
