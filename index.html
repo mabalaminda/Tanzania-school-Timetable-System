@@ -321,7 +321,7 @@ function schoolBreaks(){const b=currentBreakSettings();return [{key:'short',star
 function breakPositions(periodCount){const times=buildPeriodTimes(periodCount);return schoolBreaks().map(b=>{let after=0;times.forEach((range,i)=>{const m=range.match(/(\d{2}):(\d{2})\s*[–-]\s*(\d{2}):(\d{2})/);if(m&&Number(m[3])*60+Number(m[4])<=b.start)after=i+1;});return {...b,after,range:`${fmtMinutes(b.start)} – ${fmtMinutes(b.end)}`};}).filter(b=>b.after>0&&b.after<periodCount).sort((a,b)=>a.after-b.after);}
 function loadBreakSettingsForSchool(school){const b={...DEFAULT_BREAK_SETTINGS,...(school?.timetable_settings||{})};$('shortBreakStart').value=b.short_break_start;$('shortBreakEnd').value=b.short_break_end;$('lunchBreakStart').value=b.lunch_break_start;$('lunchBreakEnd').value=b.lunch_break_end;}
 function schoolFileName(name){const slug=String(name||'school').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'');return `${slug||'school'}.html`;}
-async function uploadSchoolHtmlFile(id){
+async async function uploadSchoolHtmlFile(id){
  const school=state.schools.find(x=>String(x.id)===String(id));if(!school)throw new Error('Shule haijapatikana kwa kutengeneza faili.');
  const source='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
  const marker=/const SCHOOL_FILE_ID = (?:null|\"[^\"]*\");/;
@@ -383,20 +383,27 @@ function renderSchoolFolders(){
 }
 async function openSchoolFile(id){
  const school=state.schools.find(x=>String(x.id)===String(id));if(!school)return;
- // Ask for the school's own password immediately when its folder is clicked.
- const filePassword=await askSchoolFilePassword(school.school_name);
- if(filePassword===null)return;
- const gate=await db.rpc('verify_school_file_password',{p_school_id:id,p_password:filePassword.trim()});
- if(gate.error)throw new Error('Imeshindikana kuthibitisha password ya shule: '+gate.error.message);
- if(gate.data!==true)throw new Error('Password si sahihi. Tumia jina kamili la shule kwa herufi ndogo.');
- // Open a blank tab synchronously to avoid popup blockers while the file is prepared.
+ // Open the tab immediately so mobile/desktop browsers do not block it later.
  const newTab=window.open('about:blank','_blank');
  try{
+  const filePassword=await askSchoolFilePassword(school.school_name);
+  if(filePassword===null){if(newTab)newTab.close();return;}
+  const gate=await db.rpc('verify_school_file_password',{p_school_id:id,p_password:filePassword.trim()});
+  if(gate.error)throw new Error('Imeshindikana kuthibitisha password ya shule: '+gate.error.message);
+  if(gate.data!==true)throw new Error('Password si sahihi. Tumia jina kamili la shule kwa herufi ndogo.');
   const path=await uploadSchoolHtmlFile(id);
   const {data,error}=await db.storage.from('school-html-files').createSignedUrl(path,600,{download:false});
-  if(error||!data?.signedUrl)throw new Error('Imeshindikana kufungua HTML file. Hakikisha Storage bucket na policies zimewekwa: '+(error?.message||'Signed URL haikupatikana.'));
-  if(newTab)newTab.location.href=data.signedUrl;else window.location.href=data.signedUrl;
-  message('schoolFileMsg',`Password imekubaliwa. Faili ${schoolFileName(school.school_name)} limefunguliwa kwenye kichupo kipya. Ingia kwa akaunti ya Admin kuona ratiba ya shule hii.`);
+  if(error||!data?.signedUrl)throw new Error('Imeshindikana kupata faili la shule: '+(error?.message||'Signed URL haikupatikana.'));
+  // Fetch the stored HTML and re-serve it as text/html. This avoids a Storage
+  // object MIME/content-disposition setting causing the browser to show source code.
+  const response=await fetch(data.signedUrl);
+  if(!response.ok)throw new Error('Imeshindikana kupakua faili la shule. HTTP '+response.status);
+  const htmlText=await response.text();
+  if(!/<!doctype html|<html[\s>]/i.test(htmlText))throw new Error('Faili lililohifadhiwa si HTML kamili. Tengeneza upya faili la shule kutoka dashboard kuu.');
+  const htmlBlob=new Blob([htmlText],{type:'text/html;charset=utf-8'});
+  const htmlUrl=URL.createObjectURL(htmlBlob);
+  if(newTab)newTab.location.href=htmlUrl;else window.location.href=htmlUrl;
+  message('schoolFileMsg',`Password imekubaliwa. Dashboard ya ${schoolFileName(school.school_name)} imefunguliwa. Ingia kwa akaunti ya Admin kuona na kusimamia Walimu, Masomo, Madarasa, Vipindi kwa Wiki, Teacher Assignments na Generate Timetable.`);
  }catch(err){if(newTab)newTab.close();throw err;}
 }
 
