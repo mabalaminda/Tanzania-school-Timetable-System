@@ -42,6 +42,9 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
 }
 .draft-actions button:disabled{opacity:.45;cursor:not-allowed}.school-overview td strong{font-size:11px;letter-spacing:.2px}.print-sheet td{vertical-align:middle}
 .school-folders{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:12px;margin-top:14px}.school-folder{border:1px solid var(--line);border-radius:11px;background:#f8fafc;padding:14px}.school-folder .folder-head{display:flex;align-items:center;gap:9px;font-weight:700;color:var(--navy)}.school-folder .file-name{font-family:monospace;font-size:12px;background:#fff;border:1px solid var(--line);padding:8px;border-radius:6px;margin-top:10px;overflow-wrap:anywhere}.school-folder button{width:100%;margin-top:9px}.school-folder.active{border:2px solid var(--green);background:#f0fbf4}.file-workspace-banner{background:#edf7ff;border:1px solid #b9d8f2;border-radius:9px;padding:11px;margin:10px 0;font-weight:700;color:#12345a}
+
+.github-editor{border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:14px;background:#f8fafc}.github-editor-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.github-editor input,.github-editor textarea{width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--line);border-radius:7px;background:white;color:#172033}.github-editor textarea{min-height:210px;font-family:ui-monospace,monospace;font-size:12px;resize:vertical}.github-editor .wide{grid-column:1/-1}.github-editor .actions{display:flex;gap:8px;flex-wrap:wrap}.github-editor .actions button{flex:1;min-width:145px}@media(max-width:650px){.github-editor-grid{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body>
@@ -133,6 +136,19 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
     <button id="refreshSchoolFoldersBtn" type="button" class="secondary">REFRESH SCHOOL FILES</button>
     <div id="schoolFolders" class="school-folders"><p class="small">Bonyeza REFRESH SCHOOL FILES kupakia mafaili ya shule.</p></div>
     <div id="schoolFileMsg" class="message"></div>
+    <section id="githubEditor" class="github-editor hidden" aria-label="GitHub file editor">
+     <h3>ADD FILE / ADD CODE + COMMIT TO GITHUB</h3>
+     <p class="small">Mabadiliko yataenda kwenye repository ya shule. Hakiki shule na njia ya faili kabla ya commit.</p>
+     <div class="github-editor-grid">
+      <div class="wide"><label>Shule</label><input id="ghSchoolName" readonly></div>
+      <div class="wide"><label>Njia ya faili ndani ya repository</label><input id="ghFilePath" placeholder="schools/pande-secondary/index.html"></div>
+      <div class="wide"><label>Chagua faili (HTML, CSS, JS, JSON, TXT, MD)</label><input id="ghFilePicker" type="file" accept=".html,.htm,.css,.js,.json,.txt,.md"></div>
+      <div class="wide"><label>Au bandika / andika code hapa</label><textarea id="ghFileContent" spellcheck="false" placeholder="Bandika code hapa..."></textarea></div>
+      <div class="wide"><label>Commit message</label><input id="ghCommitMessage" maxlength="120" value="Update school files"></div>
+      <div class="wide actions"><button id="ghCommitBtn" type="button" class="green">COMMIT CHANGES</button><button id="ghCancelBtn" type="button" class="secondary">FUNGUA / FUNGA</button></div>
+     </div>
+     <div id="ghEditorMsg" class="message"></div>
+    </section>
    </section>
 
   <nav class="tabs no-print">
@@ -387,7 +403,7 @@ async function loadSchools(){
 function renderSchoolFolders(){
  const host=$('schoolFolders');if(!host)return;
  if(!state.schools.length){host.innerHTML='<p class="small">Hakuna shule iliyosajiliwa bado.</p>';return;}
- host.innerHTML=state.schools.map(s=>{const active=String(s.id)===String(schoolId());const fileStatus=s.html_file_path?'HTML file imehifadhiwa kwenye Storage':'HTML file itatengenezwa unapobonyeza FUNGUA';return `<div class="school-folder ${active?'active':''}"><div class="folder-head"><span style="font-size:22px">📁</span><span>${esc(s.school_name)}</span></div><div class="file-name">📄 ${esc(schoolFileName(s.school_name))}</div><div class="small">${esc(s.school_type||'')} • ${esc(s.region||'')}</div><div class="small">${fileStatus}</div><button type="button" class="green" data-open-school-file="${esc(s.id)}">FUNGUA FAILI LA SHULE</button></div>`;}).join('');
+ host.innerHTML=state.schools.map(s=>{const active=String(s.id)===String(schoolId());const fileStatus=s.html_file_path?'HTML file imehifadhiwa kwenye Storage':'HTML file itatengenezwa unapobonyeza FUNGUA';return `<div class="school-folder ${active?'active':''}"><div class="folder-head"><span style="font-size:22px">📁</span><span>${esc(s.school_name)}</span></div><div class="file-name">📄 ${esc(schoolFileName(s.school_name))}</div><div class="small">${esc(s.school_type||'')} • ${esc(s.region||'')}</div><div class="small">${fileStatus}</div><button type="button" class="green" data-open-school-file="${esc(s.id)}">FUNGUA FAILI LA SHULE</button><div class="actions" style="display:flex;gap:7px"><button type="button" class="secondary" data-github-editor="${esc(s.id)}" data-editor-mode="file">ADD FILE</button><button type="button" class="secondary" data-github-editor="${esc(s.id)}" data-editor-mode="code">ADD CODE</button></div></div>`;}).join('');
 }
 // Ask for the school-specific password before opening its isolated dashboard.
 function askSchoolFilePassword(schoolName){
@@ -753,6 +769,53 @@ $('schoolsTable').addEventListener('click',async e=>{
  const school=state.schools.find(x=>String(x.id)===String(edit.dataset.editSchool));if(!school)return;
  populateSchoolEditForm(school);$('schoolName').focus();
 });
+
+// GitHub editor: all commits are performed by a protected Supabase Edge Function.
+let githubEditorSchoolId=null;
+function githubSlug(name){return String(name||'school').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'school';}
+function openGithubEditor(id,mode){
+ const school=state.schools.find(x=>String(x.id)===String(id));if(!school)throw new Error('Shule haijapatikana.');
+ githubEditorSchoolId=String(id);
+ $('ghSchoolName').value=school.school_name;
+ const slug=githubSlug(school.school_name);
+ $('ghFilePath').value=`schools/${slug}/index.html`;
+ $('ghFileContent').value='';$('ghFilePicker').value='';$('ghCommitMessage').value=`Update ${school.school_name} files`;
+ $('ghEditorMsg').textContent='';$('ghEditorMsg').className='message';
+ $('githubEditor').classList.remove('hidden');
+ $('githubEditor').scrollIntoView({behavior:'smooth',block:'center'});
+ if(mode==='file')$('ghFilePicker').click();else $('ghFileContent').focus();
+}
+$('schoolFolders').addEventListener('click',e=>{
+ const b=e.target.closest('[data-github-editor]');if(!b)return;
+ try{openGithubEditor(b.dataset.githubEditor,b.dataset.editorMode||'code');}catch(err){message('schoolFileMsg',err.message||'Imeshindikana kufungua editor.','err');}
+});
+$('ghFilePicker').addEventListener('change',async()=>{
+ const f=$('ghFilePicker').files?.[0];if(!f)return;
+ const ext=(f.name.split('.').pop()||'').toLowerCase();
+ if(!['html','htm','css','js','json','txt','md'].includes(ext)){message('ghEditorMsg','Aina hii ya faili hairuhusiwi.','err');$('ghFilePicker').value='';return;}
+ if(f.size>500000){message('ghEditorMsg','Faili limezidi 500 KB. Punguza ukubwa wake.','err');$('ghFilePicker').value='';return;}
+ try{$('ghFileContent').value=await f.text();const base=f.name.replace(/[^a-zA-Z0-9._-]/g,'_');const slug=githubSlug(state.schools.find(x=>String(x.id)===githubEditorSchoolId)?.school_name);$('ghFilePath').value=`schools/${slug}/${base}`;message('ghEditorMsg',`Faili ${f.name} limesomwa. Kagua kisha commit.`);}catch(err){message('ghEditorMsg','Imeshindikana kusoma faili: '+err.message,'err');}
+});
+$('ghCancelBtn').addEventListener('click',()=>{$('githubEditor').classList.add('hidden');githubEditorSchoolId=null;});
+$('ghCommitBtn').addEventListener('click',async()=>{
+ const btn=$('ghCommitBtn');
+ try{
+  if(!githubEditorSchoolId)throw new Error('Chagua shule kwanza.');
+  const path=$('ghFilePath').value.trim();const content=$('ghFileContent').value;const commitMessage=$('ghCommitMessage').value.trim();
+  if(!path||!content.trim()||!commitMessage)throw new Error('Jaza njia ya faili, code na commit message.');
+  if(content.length>500000)throw new Error('Maudhui yamezidi 500 KB.');
+  const school=state.schools.find(x=>String(x.id)===githubEditorSchoolId);const prefix=`schools/${githubSlug(school?.school_name)}/`;
+  if(!path.startsWith(prefix)||path.includes('..')||path.startsWith('/')||!/[.]([a-z0-9]+)$/i.test(path))throw new Error('Njia ya faili lazima iwe ndani ya folda ya shule iliyochaguliwa: '+prefix);
+  btn.disabled=true;btn.textContent='INATUMA...';
+  message('ghEditorMsg','Inathibitisha ruhusa za Admin na kutuma commit GitHub...');
+  const {data,error}=await db.functions.invoke('github-commit-school-file',{body:{school_id:githubEditorSchoolId,school_slug:githubSlug(school?.school_name),path,content,commit_message:commitMessage}});
+  if(error)throw new Error(error.message||'Supabase Edge Function imeshindwa.');
+  if(!data?.success)throw new Error(data?.error||'GitHub haikuthibitisha commit.');
+  message('ghEditorMsg',`COMMIT IMEFANIKIWA. Commit: ${data.commit_sha||'imehifadhiwa'}. GitHub Pages itaanza kusasisha tovuti. ${data.commit_url||''}`);
+ }catch(err){console.error('GITHUB COMMIT ERROR',err);message('ghEditorMsg',err.message||'Commit imeshindikana.','err');}
+ finally{btn.disabled=false;btn.textContent='COMMIT CHANGES';}
+});
+
 $('schoolFolders').addEventListener('click',async e=>{const b=e.target.closest('[data-open-school-file]');if(!b)return;b.disabled=true;try{await openSchoolFile(b.dataset.openSchoolFile);}catch(err){message('schoolFileMsg',err.message||'Imeshindikana kufungua faili la shule.','err');}finally{b.disabled=false;}});
 $('refreshSchoolFoldersBtn').addEventListener('click',async()=>{
  const btn=$('refreshSchoolFoldersBtn');
@@ -1099,109 +1162,4 @@ function printTimetable(){
  if(!state.timetable.length){message('printMsg','Tengeneza ratiba kwanza kwenye kichupo cha Generate Timetable.','err');return;}
  const scope=$('printScope').value,target=$('printTarget').value,dc=Number($('daysPerWeek').value),pc=Number($('periodsPerDay').value);
  let html='';
- if(scope==='school'){if(!state.classes.length){message('printMsg','Hakuna madarasa yaliyosajiliwa kwenye shule hii.','err');return;}html=schoolOverviewTable(dc,pc);}
- else{if(!target){message('printMsg',scope==='class'?'Chagua darasa/mkondo wa kuprint.':'Chagua mwalimu wa kuprint.','err');return;}html=timetableTable(scope,target,dc,pc);}
- $('printOutput').innerHTML=html;clearMessage('printMsg');window.print();
-}
-function getSelectedTimetableHtml(){
- if(!state.timetable.length)throw new Error('Tengeneza ratiba kwanza kwenye kichupo cha Generate Timetable.');
- const scope=$('printScope').value,target=$('printTarget').value,dc=Number($('daysPerWeek').value),pc=Number($('periodsPerDay').value);
- if(scope==='school'){if(!state.classes.length)throw new Error('Hakuna madarasa yaliyosajiliwa kwenye shule hii.');return schoolOverviewTable(dc,pc);}
- if(!target)throw new Error(scope==='class'?'Chagua darasa/mkondo wa kupakua.':'Chagua mwalimu wa kupakua.');
- return timetableTable(scope,target,dc,pc);
-}
-function downloadTimetable(){
- try{
-  const content=getSelectedTimetableHtml();
-  const schoolName=state.schools.find(x=>x.id===schoolId())?.school_name||'Ratiba';
-  const scope=$('printScope').value;
-  const target=scope==='class'?(state.classes.find(x=>x.id===$('printTarget').value)?classLabel(state.classes.find(x=>x.id===$('printTarget').value)):'Darasa'):(scope==='teacher'?(state.teachers.find(x=>x.id===$('printTarget').value)?.full_name||'Mwalimu'):'Shule-zima');
-  const safeName=(schoolName+'_'+target+'_Ratiba_'+($('academicYear').value||'')).replace(/[^a-z0-9_-]+/gi,'_');
-  const css=[...document.querySelectorAll('style')].map(x=>x.innerHTML).join('\n');
-  const file='<!DOCTYPE html><html lang="sw"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(schoolName)+' - Ratiba</title><style>'+css+' body{padding:18px;background:#fff} .print-sheet{display:block!important;page-break-after:always}</style></head><body>'+content+'</body></html>';
-  const blob=new Blob([file],{type:'text/html;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=safeName+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);clearMessage('printMsg');message('printMsg','Ratiba imepakuliwa. Unaweza kuifungua kwenye simu/kompyuta au kuichapisha.','ok');
- }catch(e){message('printMsg',e.message,'err');}
-}
-function draftTitle(d){return d.settings?.draft_label||'DRAFT';}
-function renderDraftReview(){
- const host=$('draftReviewList');if(!host)return;
- if(!state.drafts.length){host.innerHTML='<p class="small">Bado hakuna rasimu iliyotengenezwa.</p>';return;}
- const ordered=[...state.drafts].sort((a,b)=>(Number(a.settings?.draft_sequence)||0)-(Number(b.settings?.draft_sequence)||0));
- host.innerHTML=ordered.map(d=>{
-  const approved=['ready_for_payment','approved'].includes(d.settings?.approval_status),published=d.settings?.approval_status==='approved'&&d.settings?.published===true,rejected=d.settings?.approval_status==='rejected',locked=!!state.approvedDraftId&&!approved&&!rejected;
-  const status=published?'AFTER PAID – DISTRIBUTED TO TEACHERS':approved?'ADMIN CORRECT – VIEW OPEN / WAITING FOR PAYMENT':rejected?'NOT CORRECT':locked?'LOCKED':'DRAFT – WAITING FOR REVIEW';
-  return `<div class="draft-card ${approved?'approved':''}" style="border:1px solid #cbd5e1;border-radius:8px;padding:12px;margin:8px 0">
-   <strong>${esc(draftTitle(d))}</strong> <span class="small">• ${esc(status)}</span>
-   <div class="small">Academic Year: ${esc(d.academic_year||'')} • Periods: ${(d.entries||[]).length}</div>
-   <div class="draft-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-    <button type="button" class="green" data-draft-correct="${esc(d.id)}" ${approved||locked?'disabled':''}>ADMIN CORRECT</button>
-    <button type="button" class="danger" data-draft-reject="${esc(d.id)}" ${approved||rejected||locked?'disabled':''}>NOT CORRECT</button>
-    <button type="button" class="secondary" data-draft-view="${esc(d.id)}">VIEW</button>
-   </div></div>`;
- }).join('');
-}
-async function viewDraftById(id){
- const d=state.drafts.find(x=>String(x.id)===String(id));if(!d)return;
- state.currentDraftId=d.id;state.timetable=Array.isArray(d.entries)?d.entries:[];
- const cfg=d.settings||{};$('daysPerWeek').value=String(cfg.days_per_week||5);$('periodsPerDay').value=String(cfg.periods_per_day||9);$('dayStartTime').value=cfg.start_time||'08:00';$('periodDuration').value=String(cfg.period_duration||40);$('academicYear').value=d.academic_year||$('academicYear').value;if(cfg.breaks){$('shortBreakStart').value=cfg.breaks.short_break_start||DEFAULT_BREAK_SETTINGS.short_break_start;$('shortBreakEnd').value=cfg.breaks.short_break_end||DEFAULT_BREAK_SETTINGS.short_break_end;$('lunchBreakStart').value=cfg.breaks.lunch_break_start||DEFAULT_BREAK_SETTINGS.lunch_break_start;$('lunchBreakEnd').value=cfg.breaks.lunch_break_end||DEFAULT_BREAK_SETTINGS.lunch_break_end;}
- $('viewType').value='school';updateViewTargets();renderTimetable();renderDraftReview();
-}
-async function approveDraft(id){
- if(state.approvedDraftId)throw new Error('Ratiba ya mwisho tayari imeidhinishwa.');
- const d=state.drafts.find(x=>String(x.id)===String(id));if(!d)throw new Error('Rasimu haijapatikana.');
- const settings={...(d.settings||{}),draft_status:'ready_for_payment',approval_status:'ready_for_payment',approved_at:new Date().toISOString(),approved_by:state.user?.id||null,published:false};
- // Save the approved timetable without requiring a returned row; RLS may hide
- // UPDATE RETURNING rows even when the update request itself succeeds.
- const {error}=await db.from('school_timetables').update({settings}).eq('id',d.id).eq('school_id',schoolId());
- if(error)throw new Error('Ratiba haijatumwa kwa walimu. Supabase imerudisha: '+error.message);
- // Do not require UPDATE ... RETURNING / .single(): PostgREST may return
- // zero visible rows when RLS SELECT policies differ, even when the update
- // request itself succeeds. The approved status is reflected locally and
- // teacher accounts read it through their own school-scoped SELECT policy.
- d.settings=settings;state.approvedDraftId=d.id;state.currentDraftId=d.id;
- for(const other of state.drafts.filter(x=>String(x.id)!==String(d.id)&&!['rejected'].includes(x.settings?.approval_status))){const otherSettings={...(other.settings||{}),draft_status:'locked',approval_status:'locked'};const result=await db.from('school_timetables').update({settings:otherSettings}).eq('id',other.id).eq('school_id',schoolId());if(!result.error)other.settings=otherSettings;}
- await viewDraftById(d.id);renderDraftReview();message('generateMsg',`ADMIN CORRECT COMPLETE: ${draftTitle(d)} imechaguliwa kuwa ratiba ya mwisho. Walimu wa shule husika sasa wanaweza kuiona kwa VIEW. DOWNLOAD na PRINT vitafunguliwa baada ya malipo ya TSh 20,000/= kuthibitishwa kwa AFTER PAID.`, 'ok');
-}
-async function rejectDraft(id){
- if(state.approvedDraftId)throw new Error('Ratiba ya mwisho tayari imeidhinishwa.');
- const d=state.drafts.find(x=>String(x.id)===String(id));if(!d)throw new Error('Rasimu haijapatikana.');
- const settings={...(d.settings||{}),draft_status:'rejected',approval_status:'rejected'};const {error}=await db.from('school_timetables').update({settings}).eq('id',d.id).eq('school_id',schoolId());if(error)throw new Error('Imeshindikana kuhifadhi NOT CORRECT: '+error.message);
- d.settings=settings;renderDraftReview();const seq=state.draftSequence+1,label=seq===1?'FIRST DRAFT':seq===2?'SECOND DRAFT':`DRAFT ${seq}`;await generate(label,seq);
-}
-$('draftReviewList').addEventListener('click',async e=>{
- const correct=e.target.closest('[data-draft-correct]'),reject=e.target.closest('[data-draft-reject]'),view=e.target.closest('[data-draft-view]');
- try{if(correct){if(!confirm('Chagua rasimu hii kuwa FINAL TIMETABLE kwa ADMIN CORRECT? Baada ya hapo walimu wataweza VIEW; DOWNLOAD na PRINT vitahitaji malipo.'))return;await approveDraft(correct.dataset.draftCorrect);}else if(reject)await rejectDraft(reject.dataset.draftReject);else if(view)await viewDraftById(view.dataset.draftView);}catch(err){message('generateMsg',err.message||'Draft action failed.','err');}
-});
-$('saveTimetableSettings').addEventListener('click',async()=>{
- clearMessage('timetableSettingsMsg');try{requireSchool();const b=currentBreakSettings();
-  const ranges=[['Mapumziko mafupi',b.short_break_start,b.short_break_end],['Mapumziko ya chakula',b.lunch_break_start,b.lunch_break_end]];
-  for(const [label,a,z] of ranges)if(!a||!z||minutesOf(z)<=minutesOf(a))throw new Error(`${label}: muda wa kumaliza lazima uwe baada ya muda wa kuanza.`);
-  if(minutesOf(b.lunch_break_start)<minutesOf(b.short_break_end))throw new Error('Mapumziko ya chakula hayawezi kuanza kabla mapumziko mafupi hayajaisha.');
-  const {error}=await db.from('schools').update({timetable_settings:b}).eq('id',schoolId());if(error)throw new Error('Imeshindikana kuhifadhi muda wa shule. Hakikisha umeweka SQL ya timetable_settings: '+error.message);
-  const row=state.schools.find(x=>String(x.id)===String(schoolId()));if(row)row.timetable_settings=b;
-  message('timetableSettingsMsg','Muda wa vipindi na mapumziko umehifadhiwa kwa shule hii pekee.');
- }catch(e){message('timetableSettingsMsg',e.message,'err');}
-});
-$('generateBtn').addEventListener('click',async()=>{clearMessage('generateMsg');try{
- if(state.approvedDraftId)throw new Error('Ratiba ya mwisho tayari imeidhinishwa.');
- if(state.drafts.some(d=>d.settings?.approval_status==='pending'))throw new Error('ZERO DRAFT tayari ipo. Tumia NOT CORRECT au GENERATE NEXT DRAFT kuendelea.');
- state.draftSequence=0;await generate('ZERO DRAFT',0);
- }catch(e){message('generateMsg',e.message,'err');}});
-$('generateNextBtn').addEventListener('click',async()=>{clearMessage('generateMsg');try{
- if(state.approvedDraftId)throw new Error('Final Timetable tayari imeidhinishwa; rasimu nyingine zimefungwa.');
- const seq=state.draftSequence+1,label=seq===1?'FIRST DRAFT':seq===2?'SECOND DRAFT':`DRAFT ${seq}`;await generate(label,seq);
- }catch(e){message('generateMsg',e.message,'err');}});
-$('viewType').addEventListener('change',()=>{updateViewTargets();$('timetableOutput').innerHTML='<p class="small">Chagua darasa au mwalimu kisha bonyeza VIEW TIMETABLE.</p>';});
-$('viewTarget').addEventListener('change',()=>{clearMessage('viewMsg');});
-$('viewDownloadBtn').addEventListener('click',downloadViewTimetable);
-$('viewPrintBtn').addEventListener('click',printViewTimetable);
-$('viewTimetableBtn').addEventListener('click',()=>{clearMessage('viewMsg');if(!state.timetable.length){message('viewMsg','Tengeneza ratiba kwanza kwa kubonyeza GENERATE THE TIME TABLE.','err');return;}if($('viewType').value!=='school'&&!$('viewTarget').value){message('viewMsg','Chagua darasa/mkondo au mwalimu wa kuangalia.','err');return;}renderTimetable();message('viewMsg','Hii ni PREVIEW ya ratiba. Iangalie vizuri kabla ya kwenda kwenye PRINT TIMETABLE.','ok');});
-$('printScope').addEventListener('change',updatePrintTargets);
- $('printBtn').addEventListener('click',printTimetable);
- $('downloadTimetableBtn').addEventListener('click',downloadTimetable);
- updatePrintTargets();
-(async()=>{const {data}=await db.auth.getSession();if(data.session){try{await enterAfterLogin(data.session.user);}catch(e){$('loginBox').classList.remove('hidden');message('loginMsg',e.message||'Imeshindikana kufungua akaunti.','err');}}})();
-})();
-</script>
-</body>
-</html>
+ if(scope==='school'){if(!state.classes.length){message('printMsg','Hakuna madarasa yaliyosajiliwa kwenye shule hii.','err');ret
