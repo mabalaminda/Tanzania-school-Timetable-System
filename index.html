@@ -15,7 +15,7 @@ main{max-width:1150px;margin:20px auto;padding:0 13px}
 h2{font-size:19px;margin:0 0 14px;color:var(--navy)}h3{font-size:16px;margin:0 0 12px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
 label{display:block;font-size:13px;font-weight:bold;margin:9px 0 5px}
-input,select{width:100%;padding:11px;border:1px solid #94a3b8;border-radius:7px;background:#fff;color:#182230;font-size:15px;opacity:1;-webkit-text-fill-color:#182230}select option{background:#fff;color:#182230}select:disabled{opacity:1!important;color:#182230!important;-webkit-text-fill-color:#182230!important;background:#f8fafc!important;border-color:#94a3b8!important;cursor:not-allowed}#schoolSelect{min-height:48px;font-weight:700;color:#111827!important;-webkit-text-fill-color:#111827!important;background:#fff!important}#schoolSelect option{font-weight:600;color:#111827;background:#fff}
+input,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:7px;background:white;font-size:15px}
 button{border:0;border-radius:7px;background:var(--blue);color:white;padding:11px 15px;font-weight:bold;cursor:pointer;margin:8px 5px 0 0}
 button.secondary{background:#526579}button.danger{background:var(--red)}button.green{background:var(--green)}
 button:disabled{opacity:.55;cursor:not-allowed}
@@ -41,7 +41,7 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
  #printOutput table{font-size:10px;table-layout:fixed;width:100%}#printOutput th,#printOutput td{padding:6px;text-align:center;vertical-align:middle}
 }
 .draft-actions button:disabled{opacity:.45;cursor:not-allowed}.school-overview td strong{font-size:11px;letter-spacing:.2px}.print-sheet td{vertical-align:middle}
-.school-folders{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:12px;margin-top:14px}.school-folder{border:1px solid var(--line);border-radius:11px;background:#f8fafc;padding:14px}.school-folder .folder-head{display:flex;align-items:center;gap:9px;font-weight:800;color:#12345a;opacity:1}.school-folder .folder-head span{color:#12345a;opacity:1}.school-folder .small{color:#334155;opacity:1}.school-folder .file-name{font-family:monospace;font-size:12px;background:#fff;border:1px solid var(--line);padding:8px;border-radius:6px;margin-top:10px;overflow-wrap:anywhere}.school-folder button{width:100%;margin-top:9px}.school-folder.active{border:2px solid var(--green);background:#f0fbf4}.file-workspace-banner{background:#edf7ff;border:1px solid #b9d8f2;border-radius:9px;padding:11px;margin:10px 0;font-weight:700;color:#12345a}
+.school-folders{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:12px;margin-top:14px}.school-folder{border:1px solid var(--line);border-radius:11px;background:#f8fafc;padding:14px}.school-folder .folder-head{display:flex;align-items:center;gap:9px;font-weight:700;color:var(--navy)}.school-folder .file-name{font-family:monospace;font-size:12px;background:#fff;border:1px solid var(--line);padding:8px;border-radius:6px;margin-top:10px;overflow-wrap:anywhere}.school-folder button{width:100%;margin-top:9px}.school-folder.active{border:2px solid var(--green);background:#f0fbf4}.file-workspace-banner{background:#edf7ff;border:1px solid #b9d8f2;border-radius:9px;padding:11px;margin:10px 0;font-weight:700;color:#12345a}
 </style>
 </head>
 <body>
@@ -362,7 +362,6 @@ function requireSchool(){if(!schoolId())throw new Error('Tafadhali sajili au cha
 function options(el,items,labelFn,placeholder='-- Chagua --'){el.innerHTML=`<option value="">${placeholder}</option>`+items.map(x=>`<option value="${esc(x.id)}">${esc(labelFn(x))}</option>`).join('');}
 async function run(action){try{return await action();}catch(e){console.error(e);throw e;}}
 async function loadSchools(){
- $('schoolSelect').disabled=false;
  const previousSchoolId=$('schoolSelect').value;
  const folderHost=$('schoolFolders');
  if(folderHost)folderHost.innerHTML='<p class="small">Inapakia mafaili ya shule...</p>';
@@ -379,7 +378,7 @@ async function loadSchools(){
  state.schools=data||[];
  $('schoolSelect').innerHTML=state.schools.length
   ? '<option value="">-- Chagua shule --</option>'+state.schools.map(s=>`<option value="${s.id}">${esc(s.school_name)}</option>`).join('')
-  : '<option value="">-- Hakuna shule iliyosajiliwa bado / No schools found --</option>';
+  : '<option value="">-- Hakuna shule iliyosajiliwa bado --</option>';
  if(previousSchoolId&&state.schools.some(s=>String(s.id)===String(previousSchoolId)))$('schoolSelect').value=previousSchoolId;
  $('schoolsTable').innerHTML=state.schools.map(s=>`<tr><td>${esc(s.school_name)}</td><td>${esc(s.school_type)}</td><td>${esc(s.region)}</td><td><button type="button" class="secondary" data-edit-school="${esc(s.id)}">EDIT</button> ${SCHOOL_FILE_ID?'':`<button type="button" class="danger" data-delete-school="${esc(s.id)}">FUTA SHULE</button>`}</td></tr>`).join('');
  renderSchoolFolders();
@@ -408,12 +407,11 @@ async function openSchoolFile(id){
   // Open the selected school's dashboard in-place. Do not reload a local HTML
   // file with a query string: some mobile browsers keep showing the loading page.
   SCHOOL_FILE_ID=String(id);
-  await loadSchools();
   $('schoolFoldersPanel').classList.add('hidden');
   $('paymentAdminPanel').classList.add('hidden');
   $('adminSecurityPanel').classList.add('hidden');
   $('schoolSelect').value=String(id);
-  $('schoolSelect').disabled=false;
+  $('schoolSelect').disabled=true;
   message('schoolFileMsg',`Dashboard ya ${school.school_name} inafunguliwa...`);
   await loadSchoolData();
   const schoolTab=document.querySelector('.tabs button[data-tab="schools"]');
@@ -461,7 +459,7 @@ async function enterAfterLogin(user){
   $('schoolFoldersPanel').classList.add('hidden');$('paymentAdminPanel').classList.add('hidden');$('adminSecurityPanel').classList.add('hidden');
   // The school-file password was verified before the signed HTML file was opened.
   // Keep this school-specific dashboard locked to its own school after Admin login.
-  $('schoolSelect').value=String(SCHOOL_FILE_ID);await loadSchoolData();$('schoolSelect').disabled=false;
+  $('schoolSelect').value=String(SCHOOL_FILE_ID);await loadSchoolData();$('schoolSelect').disabled=true;
   const schoolTab=document.querySelector('.tabs button[data-tab="schools"]');if(schoolTab)schoolTab.click();
   populateSchoolEditForm(school);
  }
