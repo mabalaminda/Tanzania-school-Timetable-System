@@ -389,6 +389,13 @@ function renderSchoolFolders(){
  if(!state.schools.length){host.innerHTML='<p class="small">Hakuna shule iliyosajiliwa bado.</p>';return;}
  host.innerHTML=state.schools.map(s=>{const active=String(s.id)===String(schoolId());const fileStatus=s.html_file_path?'HTML file imehifadhiwa kwenye Storage':'HTML file itatengenezwa unapobonyeza FUNGUA';return `<div class="school-folder ${active?'active':''}"><div class="folder-head"><span style="font-size:22px">📁</span><span>${esc(s.school_name)}</span></div><div class="file-name">📄 ${esc(schoolFileName(s.school_name))}</div><div class="small">${esc(s.school_type||'')} • ${esc(s.region||'')}</div><div class="small">${fileStatus}</div><button type="button" class="green" data-open-school-file="${esc(s.id)}">FUNGUA FAILI LA SHULE</button></div>`;}).join('');
 }
+// Ask for the school-specific password before opening its isolated dashboard.
+function askSchoolFilePassword(schoolName){
+ const value=window.prompt(`Ingiza neno la siri la shule ya ${schoolName}:`);
+ if(value===null)return Promise.resolve(null);
+ if(!String(value).trim()){window.alert('Tafadhali ingiza neno la siri la shule.');return Promise.resolve(null);}
+ return Promise.resolve(String(value).trim());
+}
 async function openSchoolFile(id){
  const school=state.schools.find(x=>String(x.id)===String(id));if(!school)throw new Error('Shule haijapatikana kwenye orodha.');
  try{
@@ -404,7 +411,9 @@ async function openSchoolFile(id){
   // Navigate this same authenticated tab so the existing Supabase session is retained.
   window.location.assign(target.toString());
  }catch(err){
+  console.error('OPEN SCHOOL DASHBOARD ERROR:',err);
   message('schoolFileMsg',err.message||'Imeshindikana kufungua dashboard.','err');
+  window.alert(err.message||'Imeshindikana kufungua dashboard ya shule.');
  }
 }
 async function enterAfterLogin(user){
