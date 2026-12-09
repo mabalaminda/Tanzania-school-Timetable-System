@@ -56,7 +56,15 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
   <label>Email</label><input id="loginEmail" type="email" autocomplete="username">
   <label>Password</label><input id="loginPassword" type="password" autocomplete="current-password">
   <button id="loginBtn">Ingia</button>
+  <button id="forgotPasswordBtn" type="button" class="secondary">Reset Password / Umesahau Password?</button>
   <div id="loginMsg" class="message"></div>
+  <section id="passwordRecoveryPanel" class="hidden" style="border-top:1px solid var(--line);margin-top:14px;padding-top:12px">
+   <h3>Weka Password Mpya</h3>
+   <label>Password mpya</label><input id="recoveryNewPassword" type="password" autocomplete="new-password">
+   <label>Rudia password mpya</label><input id="recoveryConfirmPassword" type="password" autocomplete="new-password">
+   <button id="saveRecoveryPasswordBtn" type="button">Hifadhi Password Mpya</button>
+   <div id="recoveryMsg" class="message"></div>
+  </section>
  </section>
 
 
@@ -321,7 +329,7 @@ function schoolBreaks(){const b=currentBreakSettings();return [{key:'short',star
 function breakPositions(periodCount){const times=buildPeriodTimes(periodCount);return schoolBreaks().map(b=>{let after=0;times.forEach((range,i)=>{const m=range.match(/(\d{2}):(\d{2})\s*[–-]\s*(\d{2}):(\d{2})/);if(m&&Number(m[3])*60+Number(m[4])<=b.start)after=i+1;});return {...b,after,range:`${fmtMinutes(b.start)} – ${fmtMinutes(b.end)}`};}).filter(b=>b.after>0&&b.after<periodCount).sort((a,b)=>a.after-b.after);}
 function loadBreakSettingsForSchool(school){const b={...DEFAULT_BREAK_SETTINGS,...(school?.timetable_settings||{})};$('shortBreakStart').value=b.short_break_start;$('shortBreakEnd').value=b.short_break_end;$('lunchBreakStart').value=b.lunch_break_start;$('lunchBreakEnd').value=b.lunch_break_end;}
 function schoolFileName(name){const slug=String(name||'school').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'');return `${slug||'school'}.html`;}
-async async function uploadSchoolHtmlFile(id){
+async function uploadSchoolHtmlFile(id){
  const school=state.schools.find(x=>String(x.id)===String(id));if(!school)throw new Error('Shule haijapatikana kwa kutengeneza faili.');
  const source='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
  const marker=/const SCHOOL_FILE_ID = (?:null|\"[^\"]*\");/;
@@ -651,6 +659,43 @@ $('loginBtn').addEventListener('click',async()=>{
   await enterAfterLogin(data.user);
  }catch(e){message('loginMsg',e.message||'Imeshindikana kuingia. Hakikisha taarifa za akaunti ni sahihi.','err');}
  finally{$('loginBtn').disabled=false;}
+});
+$('forgotPasswordBtn').addEventListener('click',async()=>{
+ clearMessage('loginMsg');
+ const email=$('loginEmail').value.trim();
+ if(!email){message('loginMsg','Andika email ya akaunti yako kwanza, kisha bonyeza Reset Password.','err');$('loginEmail').focus();return;}
+ const btn=$('forgotPasswordBtn');btn.disabled=true;
+ try{
+  const redirectTo=window.location.origin+window.location.pathname;
+  const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo});
+  if(error)throw error;
+  message('loginMsg','Kiungo cha kuweka password mpya kimetumwa kwenye email yako. Fungua email hiyo na ufuate kiungo. Angalia pia Spam/Junk.','ok');
+ }catch(e){message('loginMsg','Imeshindikana kutuma kiungo cha reset password: '+(e.message||'Jaribu tena.'),'err');}
+ finally{btn.disabled=false;}
+});
+$('saveRecoveryPasswordBtn').addEventListener('click',async()=>{
+ clearMessage('recoveryMsg');
+ const password=$('recoveryNewPassword').value,confirmPassword=$('recoveryConfirmPassword').value;
+ try{
+  if(!password||!confirmPassword)throw new Error('Jaza sehemu zote mbili.');
+  if(password.length<8)throw new Error('Password iwe na angalau herufi 8.');
+  if(password!==confirmPassword)throw new Error('Password ulizoweka hazifanani.');
+  const btn=$('saveRecoveryPasswordBtn');btn.disabled=true;
+  const {error}=await db.auth.updateUser({password});
+  if(error)throw error;
+  message('recoveryMsg','Password imebadilishwa kikamilifu. Sasa unaweza kuingia kwa password mpya.','ok');
+  $('recoveryNewPassword').value='';$('recoveryConfirmPassword').value='';
+  setTimeout(async()=>{await db.auth.signOut();$('passwordRecoveryPanel').classList.add('hidden');$('loginBox').classList.remove('hidden');},1200);
+  btn.disabled=false;
+ }catch(e){message('recoveryMsg',e.message||'Imeshindikana kubadilisha password.','err');$('saveRecoveryPasswordBtn').disabled=false;}
+});
+db.auth.onAuthStateChange((event)=>{
+ if(event==='PASSWORD_RECOVERY'){
+  $('loginBox').classList.remove('hidden');
+  $('passwordRecoveryPanel').classList.remove('hidden');
+  $('loginMsg').className='message';
+  $('recoveryNewPassword').focus();
+ }
 });
 $('logoutBtn').addEventListener('click',async()=>{await db.auth.signOut();location.reload();});
 $('syncAdminPasswordBtn').addEventListener('click',async()=>{
