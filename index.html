@@ -670,6 +670,80 @@ $('schoolsTable').addEventListener('click',async(e)=>{
  finally{btn.disabled=false;}
 });
 
+
+// Core school-scoped data loader and form helpers. Every query is restricted
+// to the currently selected school so records cannot leak between schools.
+function formRank(value){
+ const v=String(value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+ return ({FORMI:1,FORM1:1,FORMII:2,FORM2:2,FORMIII:3,FORM3:3,FORMIV:4,FORM4:4,FORMV:5,FORM5:5,FORMVI:6,FORM6:6})[v]||0;
+}
+function classLabel(c){return `${c.education_level||''} • ${c.form_level||''} ${c.stream||''}`.trim();}
+async function save(table,payload,msgId,successText,editId=null){
+ requireSchool();
+ const query=editId
+  ? db.from(table).update(payload).eq('id',editId).eq('school_id',schoolId())
+  : db.from(table).insert(payload);
+ const {error}=await query;
+ if(error)throw error;
+ message(msgId,successText,'ok');
+ await loadSchoolData();
+}
+function updateViewTargets(){
+ const type=$('viewType').value,sel=$('viewTarget');
+ if(type==='class')options(sel,state.classes,classLabel,'-- Select Class / Stream --');
+ else if(type==='teacher')options(sel,state.teachers,x=>x.full_name||x.email||'Teacher','-- Select Teacher --');
+ else sel.innerHTML='<option value="">Whole School</option>';
+}
+function updatePrintTargets(){
+ const type=$('printScope').value,sel=$('printTarget');
+ if(type==='class')options(sel,state.classes,classLabel,'-- Select Class / Stream --');
+ else if(type==='teacher')options(sel,state.teachers,x=>x.full_name||x.email||'Teacher','-- Select Teacher --');
+ else sel.innerHTML='<option value="">Whole School</option>';
+}
+async function loadSchoolData(){
+ const sid=schoolId();
+ if(!sid){
+  state.teachers=[];state.teacherAccounts=[];state.subjects=[];state.classes=[];
+  state.requirements=[];state.assignments=[];state.timetable=[];state.drafts=[];
+  ['teachersTable','teacherAccountsTable','subjectsTable','classesTable','requirementsTable','assignmentsTable'].forEach(id=>{if($(id))$(id).innerHTML='';});
+  $('teacherCount').textContent='0';$('subjectCount').textContent='0';$('classCount').textContent='0';
+  updateViewTargets();updatePrintTargets();renderDraftReview();
+  return;
+ }
+ const sidText=String(sid);
+ const tables=['school_teachers','teacher_accounts','subjects','school_classes','class_subject_requirements','teacher_subject_assignments','school_timetables'];
+ const results=await Promise.all(tables.map(table=>db.from(table).select('*').eq('school_id',sidText)));
+ const failed=results.find(r=>r.error);
+ if(failed)throw new Error('Imeshindikana kupakia taarifa za shule: '+failed.error.message);
+ const [teachers,accounts,subjects,classes,requirements,assignments,timetables]=results.map(r=>r.data||[]);
+ state.teachers=teachers;state.teacherAccounts=accounts;state.subjects=subjects;state.classes=classes;
+ state.requirements=requirements;state.assignments=assignments;
+ state.drafts=timetables;
+ const latest=timetables.find(x=>['ready_for_payment','approved'].includes(String(x.settings?.approval_status||'').toLowerCase()) && (String(x.settings?.approval_status||'').toLowerCase()==='ready_for_payment'||x.settings?.published===true));
+ state.approvedDraftId=latest?.id||null;
+ state.currentDraftId=timetables[0]?.id||null;
+ state.draftSequence=Math.max(0,...timetables.map(x=>Number(x.settings?.draft_sequence)||0));
+ if(latest){state.timetable=Array.isArray(latest.entries)?latest.entries:[];}
+ else {state.timetable=Array.isArray(timetables[0]?.entries)?timetables[0].entries:[];}
+ $('teachersTable').innerHTML=teachers.map(t=>`<tr><td>${esc(t.full_name)}</td><td>${esc(t.staff_id||'')}</td><td>${esc(t.email||'')}</td><td><button type="button" class="secondary" data-edit-teacher="${esc(t.id)}">EDIT</button> <button type="button" class="danger" data-delete-teacher="${esc(t.id)}">DELETE</button></td></tr>`).join('')||'<tr><td colspan="4">No teachers registered.</td></tr>';
+ $('teacherAccountsTable').innerHTML=accounts.map(a=>{const t=teachers.find(x=>String(x.id)===String(a.teacher_id));return `<tr><td>${esc(t?.full_name||'Teacher')}</td><td>${esc(t?.email||a.email||'')}</td><td>${a.is_active?'ACTIVE':'INACTIVE'}</td></tr>`;}).join('')||'<tr><td colspan="3">No teacher accounts.</td></tr>';
+ $('subjectsTable').innerHTML=subjects.map(x=>`<tr><td>${esc(displaySubjectName(x.subject_name))}</td><td>${esc(x.education_level||'')}</td><td><button type="button" class="secondary" data-edit-subject="${esc(x.id)}">EDIT</button> <button type="button" class="danger" data-delete-subject="${esc(x.id)}">DELETE</button></td></tr>`).join('')||'<tr><td colspan="3">No subjects registered.</td></tr>';
+ $('classesTable').innerHTML=classes.map(x=>`<tr><td>${esc(x.education_level||'')}</td><td>${esc(x.form_level||'')}</td><td>${esc(x.stream||'')}</td><td><button type="button" class="secondary" data-edit-class="${esc(x.id)}">EDIT</button> <button type="button" class="danger" data-delete-class="${esc(x.id)}">DELETE</button></td></tr>`).join('')||'<tr><td colspan="4">No classes registered.</td></tr>';
+ const clsName=id=>{const c=classes.find(x=>String(x.id)===String(id));return c?classLabel(c):'';};
+ const subName=id=>subjects.find(x=>String(x.id)===String(id))?.subject_name||'';
+ $('requirementsTable').innerHTML=requirements.map(x=>`<tr><td>${esc(clsName(x.class_id))}</td><td>${esc(displaySubjectName(subName(x.subject_id)))}</td><td>${esc(x.weekly_periods)}</td><td><button type="button" class="secondary" data-edit-requirement="${esc(x.id)}">EDIT</button> <button type="button" class="danger" data-delete-requirement="${esc(x.id)}">DELETE</button></td></tr>`).join('')||'<tr><td colspan="4">No requirements.</td></tr>';
+ $('assignmentsTable').innerHTML=assignments.map(x=>{const t=teachers.find(y=>String(y.id)===String(x.teacher_id));return `<tr><td>${esc(t?.full_name||'')}</td><td>${esc(displaySubjectName(subName(x.subject_id)))}</td><td>${esc(clsName(x.class_id))}</td><td>${esc(x.weekly_periods)}</td><td><button type="button" class="secondary" data-edit-assignment="${esc(x.id)}">EDIT</button> <button type="button" class="danger" data-delete-assignment="${esc(x.id)}">DELETE</button></td></tr>`;}).join('')||'<tr><td colspan="5">No assignments.</td></tr>';
+ options($('accountTeacher'),teachers,x=>`${x.full_name} (${x.email||''})`,'-- Select Teacher --');
+ options($('assignTeacher'),teachers,x=>x.full_name||x.email,'-- Select Teacher --');
+ options($('assignSubject'),subjects,x=>displaySubjectName(x.subject_name),'-- Select Subject --');
+ options($('assignClass'),classes,classLabel,'-- Select Class / Stream --');
+ options($('reqClass'),classes,classLabel,'-- Select Class / Stream --');
+ options($('reqSubject'),subjects,x=>displaySubjectName(x.subject_name),'-- Select Subject --');
+ $('teacherCount').textContent=teachers.length;$('subjectCount').textContent=subjects.length;$('classCount').textContent=classes.length;
+ const school=state.schools.find(x=>String(x.id)===sidText);if(school)loadBreakSettingsForSchool(school);
+ updateViewTargets();updatePrintTargets();renderDraftReview();
+}
+
 function resetSchoolForm(){editingSchoolId=null;['schoolName','schoolReg','schoolPhone','schoolEmail','schoolRegion','schoolDistrict','schoolAddress','schoolLogo','schoolAccessPassword'].forEach(id=>$(id).value='');$('schoolType').value='Secondary School';$('saveSchool').textContent='Hifadhi Shule';$('cancelSchoolEdit').style.display='none';}
 $('cancelSchoolEdit').addEventListener('click',resetSchoolForm);
 function populateSchoolEditForm(school){
@@ -721,7 +795,7 @@ $('saveTeacher').addEventListener('click',async()=>{
   if(!phone)throw new Error('Teacher phone number is required.');
   if(!/^\+?[0-9][0-9\s-]{7,14}$/.test(phone))throw new Error('Enter a valid phone number.');
   if(!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error('A valid teacher email is required.');
- await save('school_teachers',{school_id:schoolId(),full_name:name,staff_id:$('teacherStaff').value.trim()||null,gender:$('teacherGender').value||null,phone,email,qualification:$('teacherQualification').value.trim()||null,employment_status:'Active'},'teacherMsg',editingTeacherId?'Teacher details updated successfully.':'Teacher saved successfully.');
+ await save('school_teachers',{school_id:schoolId(),full_name:name,staff_id:$('teacherStaff').value.trim()||null,gender:$('teacherGender').value||null,phone,email,qualification:$('teacherQualification').value.trim()||null,employment_status:'Active'},'teacherMsg',editingTeacherId?'Teacher details updated successfully.':'Teacher saved successfully.',editingTeacherId);
  resetTeacherForm();
  }catch(e){message('teacherMsg',e.message,'err');}
 });
