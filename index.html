@@ -257,13 +257,13 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
     <button id="saveTimetableSettings" type="button" class="secondary">HIFADHI MUDA WA SHULE HII</button><div id="timetableSettingsMsg" class="message"></div>
     <p class="small">Muda huu utahifadhiwa kwa shule iliyofunguliwa pekee. Masomo na ratiba za shule nyingine hazitabadilika.</p>
    <div class="grid no-print">
-    <button id="generateBtn" class="green" type="button">ZERO DRAFT</button>
-    <button id="generateNextBtn" class="secondary" type="button">GENERATE NEXT DRAFT</button>
+    <button id="generateBtn" class="green" type="button">ZERO DRAFT 1</button>
+    <button id="generateNextBtn" class="secondary" type="button">NEXT GENERATE TIMETABLE</button>
    </div>
    <div id="generateMsg" class="message"></div>
    <div class="panel no-print" style="margin-top:14px">
     <h3>DRAFT REVIEW – CORRECT / NOT CORRECT</h3>
-    <p class="small">ZERO DRAFT na rasimu zinazofuata zinaonekana hapa. Bonyeza CORRECT kuidhinisha ratiba ya mwisho, au NOT CORRECT ili kutengeneza rasimu nyingine. Walimu wataona ratiba baada ya CORRECT pekee.</p>
+    <p class="small">ZERO DRAFT 1, 2 na 3 pamoja na ratiba zinazofuata zinaonekana hapa. Mfumo unaruhusu ratiba tano tu kwa siku. Bonyeza CORRECT kuidhinisha ratiba ya mwisho, au NOT CORRECT ili kutengeneza rasimu nyingine. Walimu wataona ratiba baada ya CORRECT pekee.</p>
     <div id="draftReviewList"><p class="small">Bado hakuna rasimu iliyotengenezwa.</p></div>
    </div>
       <div><label>Select Class, Stream or Teacher</label><select id="printTarget"></select></div>
@@ -518,13 +518,15 @@ async function loadTeacherPortal(account){
  $('teacherWelcome').textContent=`Karibu ${teacher?.full_name||account.email}.`;
  $('teacherSchoolYear').textContent=school?.school_name||'';
  if(!approved){$('teacherPublishedBanner').classList.remove('show');$('teacherScheduleControls').classList.add('hidden');$('teacherScheduleActions').classList.add('hidden');$('teacherPaymentPanel').classList.add('hidden');teacherPortalContext={school,teacher,entries:[],timetable:null};$('teacherScheduleOutput').innerHTML='<p class="small">Ratiba bado haijaidhinishwa na Admin. Itafunguliwa kwa VIEW baada ya ADMIN CORRECT.</p>';message('teacherScheduleMessage','RATIBA BADO IPO KWENYE DRAFT. SUBIRI ADMIN AIBONYEZE ADMIN CORRECT.','err');return;}
- teacherPortalContext={school,teacher,timetable:approved,entries:Array.isArray(approved.entries)?approved.entries:[]};$('teacherScheduleControls').classList.remove('hidden');$('teacherScheduleActions').classList.remove('hidden');
+ teacherPortalContext={school,teacher,timetable:approved,entries:Array.isArray(approved.entries)?approved.entries:[]};
  const isPaid=String(approved.settings?.approval_status||'').toLowerCase()==='approved' && approved.settings?.published===true;
+ $('teacherScheduleControls').classList.toggle('hidden',!isPaid);$('teacherScheduleActions').classList.toggle('hidden',!isPaid);
  $('teacherPaymentPanel').classList.toggle('hidden',isPaid);
  const publishedYear=approved.academic_year||2027;
  $('teacherSchoolYear').textContent=`${school?.school_name||''} • ACADEMIC YEAR: ${publishedYear}`;
- $('teacherPublishedBanner').innerHTML=isPaid?`NOW TIME TABLE FOR ${esc(publishedYear)} CREATED AND PUBLISHED<div class="published-sub">PAYMENT APPROVED • FINAL TIMETABLE DISTRIBUTED</div>`:`FINAL TIMETABLE READY FOR VIEW<div class="published-sub">ADMIN CORRECT COMPLETED • DOWNLOAD & PRINT REQUIRE PAYMENT</div>`;
+ $('teacherPublishedBanner').innerHTML=isPaid?`NOW TIME TABLE FOR ${esc(publishedYear)} CREATED AND PUBLISHED<div class="published-sub">PAYMENT APPROVED • FINAL TIMETABLE DISTRIBUTED</div>`:`PAYMENT REQUIRED<div class="published-sub">ADMIN CORRECT COMPLETED • WAITING FOR SCHOOL PAYMENT</div>`;
  $('teacherPublishedBanner').classList.add('show');
+ if(!isPaid){$('teacherScheduleOutput').innerHTML='<p class="small" style="padding:16px;border:1px dashed #94a3b8;border-radius:10px">After your school payment the school timetable will be here and you will download, view and print. Good luck in your job.</p>';message('teacherScheduleMessage','Ratiba itaonekana baada ya shule kukamilisha malipo na Admin kuthibitisha AFTER PAID.','err');return;}
  teacherPortalOptions();renderTeacherSelectedTimetable();
 }
 $('teacherTimetableType').addEventListener('change',()=>{teacherPortalOptions();if($('teacherTimetableType').value==='school')renderTeacherSelectedTimetable();else $('teacherScheduleOutput').innerHTML='<p class="small">Chagua darasa/mkondo kisha bonyeza VIEW.</p>';});
@@ -953,7 +955,14 @@ document.querySelectorAll('.tabs button').forEach(btn=>btn.addEventListener('cli
  btn.classList.add('active');$('tab-'+btn.dataset.tab).classList.add('active');
 }));
 $('viewType').addEventListener('change',updateViewTargets);
+async function enforceDailyGenerationLimit(){
+ const now=new Date(),start=new Date(now.getFullYear(),now.getMonth(),now.getDate()).toISOString();
+ const {count,error}=await db.from('school_timetables').select('id',{count:'exact',head:true}).eq('school_id',schoolId()).gte('created_at',start);
+ if(error)throw new Error('Imeshindikana kuhakiki kikomo cha ratiba za leo: '+error.message);
+ if(Number(count||0)>=5)throw new Error('For today you have reached at the maximum. Please try after 24 hours.');
+}
 async function generate(draftLabel='ZERO DRAFT',draftSequence=0){
+ await enforceDailyGenerationLimit();
  const dayCount=Number($('daysPerWeek').value),periodCount=Number($('periodsPerDay').value);
  const academicYear=Number($('academicYear').value);
  if(!Number.isInteger(academicYear)||academicYear<2020||academicYear>2100)throw new Error('Weka mwaka sahihi wa masomo, mfano 2026.');
@@ -1222,13 +1231,13 @@ async function approveDraft(id){
  // teacher accounts read it through their own school-scoped SELECT policy.
  d.settings=settings;state.approvedDraftId=d.id;state.currentDraftId=d.id;
  for(const other of state.drafts.filter(x=>String(x.id)!==String(d.id)&&!['rejected'].includes(x.settings?.approval_status))){const otherSettings={...(other.settings||{}),draft_status:'locked',approval_status:'locked'};const result=await db.from('school_timetables').update({settings:otherSettings}).eq('id',other.id).eq('school_id',schoolId());if(!result.error)other.settings=otherSettings;}
- await viewDraftById(d.id);renderDraftReview();message('generateMsg',`ADMIN CORRECT COMPLETE: ${draftTitle(d)} imechaguliwa kuwa ratiba ya mwisho. Walimu wa shule husika sasa wanaweza kuiona kwa VIEW. DOWNLOAD na PRINT vitafunguliwa baada ya malipo ya TSh 20,000/= kuthibitishwa kwa AFTER PAID.`, 'ok');
+ await viewDraftById(d.id);renderDraftReview();message('generateMsg',`ADMIN CORRECT COMPLETE: ${draftTitle(d)} imechaguliwa kuwa ratiba ya mwisho. Ratiba imeidhinishwa lakini bado imefungwa kwa walimu mpaka malipo ya TSh 20,000/= yathibitishwe. VIEW, DOWNLOAD na PRINT vitafunguliwa baada ya malipo ya TSh 20,000/= kuthibitishwa kwa AFTER PAID.`, 'ok');
 }
 async function rejectDraft(id){
  if(state.approvedDraftId)throw new Error('Ratiba ya mwisho tayari imeidhinishwa.');
  const d=state.drafts.find(x=>String(x.id)===String(id));if(!d)throw new Error('Rasimu haijapatikana.');
  const settings={...(d.settings||{}),draft_status:'rejected',approval_status:'rejected'};const {error}=await db.from('school_timetables').update({settings}).eq('id',d.id).eq('school_id',schoolId());if(error)throw new Error('Imeshindikana kuhifadhi NOT CORRECT: '+error.message);
- d.settings=settings;renderDraftReview();const seq=state.draftSequence+1,label=seq===1?'FIRST DRAFT':seq===2?'SECOND DRAFT':`DRAFT ${seq}`;await generate(label,seq);
+ d.settings=settings;renderDraftReview();const seq=state.draftSequence+1,label=seq<=2?`ZERO DRAFT ${seq+1}`:`NEXT GENERATE TIMETABLE ${seq+1}`;await generate(label,seq);
 }
 $('draftReviewList').addEventListener('click',async e=>{
  const correct=e.target.closest('[data-draft-correct]'),reject=e.target.closest('[data-draft-reject]'),view=e.target.closest('[data-draft-view]');
@@ -1247,11 +1256,11 @@ $('saveTimetableSettings').addEventListener('click',async()=>{
 $('generateBtn').addEventListener('click',async()=>{clearMessage('generateMsg');try{
  if(state.approvedDraftId)throw new Error('Ratiba ya mwisho tayari imeidhinishwa.');
  if(state.drafts.some(d=>d.settings?.approval_status==='pending'))throw new Error('ZERO DRAFT tayari ipo. Tumia NOT CORRECT au GENERATE NEXT DRAFT kuendelea.');
- state.draftSequence=0;await generate('ZERO DRAFT',0);
+ state.draftSequence=0;await generate('ZERO DRAFT 1',0);
  }catch(e){message('generateMsg',e.message,'err');}});
 $('generateNextBtn').addEventListener('click',async()=>{clearMessage('generateMsg');try{
  if(state.approvedDraftId)throw new Error('Final Timetable tayari imeidhinishwa; rasimu nyingine zimefungwa.');
- const seq=state.draftSequence+1,label=seq===1?'FIRST DRAFT':seq===2?'SECOND DRAFT':`DRAFT ${seq}`;await generate(label,seq);
+ const seq=state.draftSequence+1,label=seq<=2?`ZERO DRAFT ${seq+1}`:`NEXT GENERATE TIMETABLE ${seq+1}`;await generate(label,seq);
  }catch(e){message('generateMsg',e.message,'err');}});
 $('viewType').addEventListener('change',()=>{updateViewTargets();$('timetableOutput').innerHTML='<p class="small">Chagua darasa au mwalimu kisha bonyeza VIEW TIMETABLE.</p>';});
 $('viewTarget').addEventListener('change',()=>{clearMessage('viewMsg');});
