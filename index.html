@@ -114,6 +114,24 @@ window.addEventListener('unhandledrejection', function(event){
  </section>
 
  <section id="app" class="hidden">
+  <section class="panel no-print" id="paymentAdminPanel">
+   <h2>UTHIBITISHAJI WA MALIPO YA RATIBA</h2>
+   <div style="border:2px solid #16834a;background:#f0fbf4;border-radius:9px;padding:12px;margin:10px 0">
+    <strong>ADMIN ONLY — AFTER PAID</strong>
+    <p class="small">HIKI NDICHO KIPENGELE CHA KWANZA KWENYE ADMIN DASHBOARD. Baada ya kuhakiki muamala, bonyeza AFTER PAID kwenye ombi la shule husika pekee.</p>
+   </div>
+   <p class="small">Admin anaweza kuingiza muamala kwa niaba ya shule. Mfumo hujaribu automatic verification; ikiwa haipatikani, Admin anaweza kuhakiki muamala na kubonyeza AFTER PAID.</p>
+   <div class="grid">
+    <div><label for="adminPaymentSchool">School</label><select id="adminPaymentSchool"><option value="">-- Select school --</option></select></div>
+    <div><label for="adminPaymentReference">Transaction ID</label><input id="adminPaymentReference" placeholder="Enter transaction ID"></div>
+    <div><label for="adminPaymentAmount">Amount Paid (TSh)</label><input id="adminPaymentAmount" type="number" min="5000" max="50000" step="1" placeholder="Enter amount paid"></div>
+   </div>
+   <button id="adminSubmitPayment" class="green" type="button">CONFIRM YOUR PAYMENT</button>
+   <button id="refreshPaymentsBtn" class="secondary" type="button">REFRESH PAYMENT REQUESTS</button>
+   <div class="table-wrap"><table><thead><tr><th>Shule</th><th>Transaction ID</th><th>Kiasi (TSh)</th><th>Tarehe</th><th>Hali</th><th>Kitendo</th></tr></thead><tbody id="paymentRequestsTable"></tbody></table></div>
+   <div id="paymentAdminMsg" class="message"></div>
+  </section>
+
   <section class="panel no-print" id="adminSecurityPanel">
    <h2>ADMIN DASHBOARD – ACCOUNT &amp; SECURITY</h2>
    <p class="small">Admin accounts: mosikarange@gmail.com and mabalaminda97@gmail.com. Both accounts use one shared password and open the same Admin dashboard.</p>
@@ -133,23 +151,6 @@ window.addEventListener('unhandledrejection', function(event){
    <div class="stat">Masomo<strong id="subjectCount">0</strong></div>
    <div class="stat">Madarasa<strong id="classCount">0</strong></div>
   </div>
-  <section class="panel no-print" id="paymentAdminPanel">
-   <h2>UTHIBITISHAJI WA MALIPO YA RATIBA</h2>
-   <div style="border:2px solid #16834a;background:#f0fbf4;border-radius:9px;padding:12px;margin:10px 0">
-    <strong>ADMIN ONLY — AFTER PAID</strong>
-    <p class="small">Kitufe cha AFTER PAID kinapatikana hapa kwenye Admin Dashboard, kwenye safu ya Kitendo ya ombi la shule husika. Baada ya kuhakiki muamala, bonyeza AFTER PAID.</p>
-   </div>
-   <p class="small">Admin anaweza kuingiza muamala kwa niaba ya shule. Mfumo hujaribu automatic verification; ikiwa haipatikani, Admin anaweza kuhakiki muamala na kubonyeza AFTER PAID.</p>
-   <div class="grid">
-    <div><label for="adminPaymentSchool">School</label><select id="adminPaymentSchool"><option value="">-- Select school --</option></select></div>
-    <div><label for="adminPaymentReference">Transaction ID</label><input id="adminPaymentReference" placeholder="Enter transaction ID"></div>
-    <div><label for="adminPaymentAmount">Amount Paid (TSh)</label><input id="adminPaymentAmount" type="number" min="5000" max="50000" step="1" placeholder="Enter amount paid"></div>
-   </div>
-   <button id="adminSubmitPayment" class="green" type="button">CONFIRM YOUR PAYMENT</button>
-   <button id="refreshPaymentsBtn" class="secondary" type="button">REFRESH PAYMENT REQUESTS</button>
-   <div class="table-wrap"><table><thead><tr><th>Shule</th><th>Transaction ID</th><th>Kiasi (TSh)</th><th>Tarehe</th><th>Hali</th><th>Kitendo</th></tr></thead><tbody id="paymentRequestsTable"></tbody></table></div>
-   <div id="paymentAdminMsg" class="message"></div>
-  </section>
   <section class="panel">
    <h2>Usimamizi wa Shule</h2>
    <p class="small">Chagua shule unayotaka kusimamia. Walimu, masomo, madarasa, assignments na ratiba huhifadhiwa kwa shule husika pekee.</p>
@@ -266,7 +267,7 @@ window.addEventListener('unhandledrejection', function(event){
   </section>
 
   <section id="tab-generate" class="tab-panel">
-   <h2>Generate The Time Table</h2><p class="small">Mfumo hutengeneza ratiba ya shule nzima kwa assignments zote kwa pamoja. Baada ya hapo unaweza kuona ratiba ya kila darasa/mkondo au mwalimu. Ratiba itabaki kwa Admin kama rasimu mpaka Admin abonyeze CORRECT. Baada ya hapo itaonekana kwenye akaunti za walimu.</p>
+   <h2>Generate The Time Table</h2><p class="small">Mfumo hutengeneza ratiba ya shule nzima kwa assignments zote kwa pamoja. Baada ya hapo unaweza kuona ratiba ya kila darasa/mkondo au mwalimu. Ratiba itabaki kwa Admin kama rasimu. Admin akibonyeza CORRECT, Mtaaluma wa shule husika naye abonyeze CORRECT. Baada ya hapo ratiba itasubiri malipo kuthibitishwa kwa AFTER PAID kabla ya kufunguliwa kwa walimu.</p>
    <div class="grid">
     <div><label>Siku za masomo kwa wiki</label><select id="daysPerWeek"><option value="5">5 (Jumatatu–Ijumaa)</option><option value="6">6 (Jumatatu–Jumamosi)</option></select></div>
     <div><label>Vipindi kwa siku</label><input id="periodsPerDay" type="number" min="1" max="12" value="9"></div>
@@ -344,7 +345,7 @@ let editingSubjectId=null;
 let editingClassId=null;
 let editingRequirementId=null;
 let editingAssignmentId=null;
-const enMap={'Usimamizi wa Shule':'School Management','Chagua shule unayotaka kusimamia. Walimu, masomo, madarasa, assignments na ratiba huhifadhiwa kwa shule husika pekee.':'Select a school to manage. Teachers, subjects, classes, assignments and timetables are stored separately for each school.','Shule inayosimamiwa sasa':'Active School','Shule':'Schools','Walimu':'Teachers','Masomo':'Subjects','Madarasa':'Classes','Vipindi kwa wiki':'Periods per Week','Usajili wa Shule':'School Registration','Jina la shule *':'School Name *','Aina ya shule':'School Type','Namba ya usajili':'Registration Number','Mkoa':'Region','Wilaya':'District','Anuani':'Address','Hifadhi Shule':'Save School','Usajili wa Walimu':'Teacher Registration','Kwanza chagua shule hapo juu. Admin anaweza kufungua akaunti kwa walimu waliosajiliwa.':'Select a school above. Teacher accounts will be linked in a later step.','Majina kamili (angalau mawili) *':'Full Name (at least two names) *','Namba ya utumishi':'Staff Number','Jinsia':'Gender','Chagua':'Select','Me':'Male','Ke':'Female','Namba ya simu *':'Phone Number *','Email *':'Email *','Sifa za elimu':'Academic Qualification','Hifadhi Mwalimu':'Save Teacher','Jina':'Name','Namba':'Number','Usajili wa Masomo':'Subject Registration','Jina la somo *':'Subject Name *','Kiwango *':'Education Level *','Darasa':'Class','Kidato':'Form','Mkondo':'Stream','PRINT TIMETABLE – CHAPISHA RATIBA':'PRINT TIMETABLE','Shule nzima – madarasa na mikondo yote':'Whole School – all classes and streams','Darasa / mkondo mmoja':'One Class / Stream','Mwalimu mmoja':'One Teacher','Chagua darasa / mwalimu':'Select Class / Teacher','Ratiba zote za shule':'All school timetables','Mfumo hutengeneza ratiba ya shule nzima kwa assignments zote kwa pamoja. Baada ya hapo unaweza kuona ratiba ya kila darasa/mkondo au mwalimu. Ratiba itabaki kwa Admin kama rasimu mpaka Admin abonyeze CORRECT. Baada ya hapo itaonekana kwenye akaunti za walimu.':'Generate a timetable from teacher assignments and weekly periods. The generated timetable is not saved to the database.','Siku za masomo kwa wiki':'School Days per Week','Vipindi kwa siku':'Periods per Day','Angalia ratiba kwa':'View Timetable By','Chagua shule':'Select School','Ingia kama Admin':'Admin Login','Tumia email na password ya akaunti ya Admin uliyotengeneza Supabase.':'Use the Admin email and password created in Supabase.','Ingia':'Log In','Toka (Logout)':'Log Out','Shule mbalimbali':'Multiple Schools','Ratiba za shule mbalimbali':'School timetables for multiple schools','Ingia kama Admin':'Admin Login','Tumia email na password ya akaunti ya Admin uliyotengeneza Supabase.':'Use the Admin email and password registered in Supabase.','Ingia':'Log In','Toka (Logout)':'Log Out','Hifadhi Mwalimu':'Save Teacher','Hifadhi Shule':'Save School','Hifadhi Darasa':'Save Class','Hifadhi Mahitaji':'Save Requirements','Hifadhi Assignment':'Save Assignment','Hifadhi':'Save','Usajili wa Madarasa':'Class Registration','Vipindi vinavyohitajika kwa wiki':'Required Periods per Week','Chagua darasa, somo na idadi ya vipindi vya somo hilo kwa wiki.':'Select a class, subject and the number of weekly periods for that subject.','Chagua darasa / mwalimu':'Select Class / Teacher','Siku / Kipindi':'Day / Period','Kipindi':'Period','Mwalimu':'Teacher','Somo':'Subject','Darasa':'Class','Kidato':'Form','Mkondo':'Stream','Aina ya ratiba ya kuchapisha':'Timetable Print Type','Shule nzima – madarasa na mikondo yote':'Whole School – all classes and streams','Darasa / mkondo mmoja':'One Class / Stream','Mwalimu mmoja':'One Teacher','Tengeneza ratiba':'Generate Timetable','Ratiba imetengenezwa':'Timetable generated','Chagua darasa au mwalimu ili kuona ratiba.':'Select a class or teacher to view the timetable.','Andika mkondo.':'Enter a stream.','Chagua darasa, somo na vipindi sahihi.':'Select a valid class, subject and number of periods.','Jaza taarifa zote za assignment.':'Complete all assignment fields.','Tafadhali sajili au chagua shule kwanza.':'Please register or select a school first.','Shule imehifadhiwa.':'School saved successfully.','Darasa limehifadhiwa.':'Class saved successfully.','Mahitaji ya vipindi yamehifadhiwa.':'Period requirements saved successfully.','Assignment imehifadhiwa.':'Assignment saved successfully.','Walimu':'Teachers','Masomo':'Subjects','Madarasa':'Classes','Shule':'Schools','Chagua shule':'Select School','Chagua':'Select','Jina la shule *':'School Name *','Namba ya usajili':'Registration Number','Mkoa':'Region','Wilaya':'District','Anuani':'Address','Simu':'Phone','URL ya nembo (hiari kwa sasa)':'Logo URL (optional)','Usajili wa Shule':'School Registration','Usimamizi wa Shule':'School Management','Shule inayosimamiwa sasa':'Active School','Kiwango':'Education Level','Jina la somo *':'Subject Name *','Kiwango *':'Education Level *','Usajili wa Masomo':'Subject Registration','Vipindi kwa wiki':'Periods per Week','Angalia ratiba kwa':'View Timetable By','Shule nzima':'Whole School','Ratiba zote za shule':'All School Timetables','PRINT TIMETABLE':'PRINT TIMETABLE','Chagua shule hapo juu.':'Select a school above.','Muda wa kuanza shule':'School day starts at','Muda wa kipindi (dakika)':'Period duration (minutes)','Hifadhi Darasa':'Save Class','Usajili wa Madarasa':'Class Registration','Hifadhi Mahitaji':'Save Requirements','Hifadhi Assignment':'Save Assignment'};
+const enMap={'Usimamizi wa Shule':'School Management','Chagua shule unayotaka kusimamia. Walimu, masomo, madarasa, assignments na ratiba huhifadhiwa kwa shule husika pekee.':'Select a school to manage. Teachers, subjects, classes, assignments and timetables are stored separately for each school.','Shule inayosimamiwa sasa':'Active School','Shule':'Schools','Walimu':'Teachers','Masomo':'Subjects','Madarasa':'Classes','Vipindi kwa wiki':'Periods per Week','Usajili wa Shule':'School Registration','Jina la shule *':'School Name *','Aina ya shule':'School Type','Namba ya usajili':'Registration Number','Mkoa':'Region','Wilaya':'District','Anuani':'Address','Hifadhi Shule':'Save School','Usajili wa Walimu':'Teacher Registration','Kwanza chagua shule hapo juu. Admin anaweza kufungua akaunti kwa walimu waliosajiliwa.':'Select a school above. Teacher accounts will be linked in a later step.','Majina kamili (angalau mawili) *':'Full Name (at least two names) *','Namba ya utumishi':'Staff Number','Jinsia':'Gender','Chagua':'Select','Me':'Male','Ke':'Female','Namba ya simu *':'Phone Number *','Email *':'Email *','Sifa za elimu':'Academic Qualification','Hifadhi Mwalimu':'Save Teacher','Jina':'Name','Namba':'Number','Usajili wa Masomo':'Subject Registration','Jina la somo *':'Subject Name *','Kiwango *':'Education Level *','Darasa':'Class','Kidato':'Form','Mkondo':'Stream','PRINT TIMETABLE – CHAPISHA RATIBA':'PRINT TIMETABLE','Shule nzima – madarasa na mikondo yote':'Whole School – all classes and streams','Darasa / mkondo mmoja':'One Class / Stream','Mwalimu mmoja':'One Teacher','Chagua darasa / mwalimu':'Select Class / Teacher','Ratiba zote za shule':'All school timetables','Mfumo hutengeneza ratiba ya shule nzima kwa assignments zote kwa pamoja. Baada ya hapo unaweza kuona ratiba ya kila darasa/mkondo au mwalimu. Ratiba itabaki kwa Admin kama rasimu. Admin akibonyeza CORRECT, Mtaaluma wa shule husika naye abonyeze CORRECT. Baada ya hapo ratiba itasubiri malipo kuthibitishwa kwa AFTER PAID kabla ya kufunguliwa kwa walimu.':'Generate a timetable from teacher assignments and weekly periods. The generated timetable is not saved to the database.','Siku za masomo kwa wiki':'School Days per Week','Vipindi kwa siku':'Periods per Day','Angalia ratiba kwa':'View Timetable By','Chagua shule':'Select School','Ingia kama Admin':'Admin Login','Tumia email na password ya akaunti ya Admin uliyotengeneza Supabase.':'Use the Admin email and password created in Supabase.','Ingia':'Log In','Toka (Logout)':'Log Out','Shule mbalimbali':'Multiple Schools','Ratiba za shule mbalimbali':'School timetables for multiple schools','Ingia kama Admin':'Admin Login','Tumia email na password ya akaunti ya Admin uliyotengeneza Supabase.':'Use the Admin email and password registered in Supabase.','Ingia':'Log In','Toka (Logout)':'Log Out','Hifadhi Mwalimu':'Save Teacher','Hifadhi Shule':'Save School','Hifadhi Darasa':'Save Class','Hifadhi Mahitaji':'Save Requirements','Hifadhi Assignment':'Save Assignment','Hifadhi':'Save','Usajili wa Madarasa':'Class Registration','Vipindi vinavyohitajika kwa wiki':'Required Periods per Week','Chagua darasa, somo na idadi ya vipindi vya somo hilo kwa wiki.':'Select a class, subject and the number of weekly periods for that subject.','Chagua darasa / mwalimu':'Select Class / Teacher','Siku / Kipindi':'Day / Period','Kipindi':'Period','Mwalimu':'Teacher','Somo':'Subject','Darasa':'Class','Kidato':'Form','Mkondo':'Stream','Aina ya ratiba ya kuchapisha':'Timetable Print Type','Shule nzima – madarasa na mikondo yote':'Whole School – all classes and streams','Darasa / mkondo mmoja':'One Class / Stream','Mwalimu mmoja':'One Teacher','Tengeneza ratiba':'Generate Timetable','Ratiba imetengenezwa':'Timetable generated','Chagua darasa au mwalimu ili kuona ratiba.':'Select a class or teacher to view the timetable.','Andika mkondo.':'Enter a stream.','Chagua darasa, somo na vipindi sahihi.':'Select a valid class, subject and number of periods.','Jaza taarifa zote za assignment.':'Complete all assignment fields.','Tafadhali sajili au chagua shule kwanza.':'Please register or select a school first.','Shule imehifadhiwa.':'School saved successfully.','Darasa limehifadhiwa.':'Class saved successfully.','Mahitaji ya vipindi yamehifadhiwa.':'Period requirements saved successfully.','Assignment imehifadhiwa.':'Assignment saved successfully.','Walimu':'Teachers','Masomo':'Subjects','Madarasa':'Classes','Shule':'Schools','Chagua shule':'Select School','Chagua':'Select','Jina la shule *':'School Name *','Namba ya usajili':'Registration Number','Mkoa':'Region','Wilaya':'District','Anuani':'Address','Simu':'Phone','URL ya nembo (hiari kwa sasa)':'Logo URL (optional)','Usajili wa Shule':'School Registration','Usimamizi wa Shule':'School Management','Shule inayosimamiwa sasa':'Active School','Kiwango':'Education Level','Jina la somo *':'Subject Name *','Kiwango *':'Education Level *','Usajili wa Masomo':'Subject Registration','Vipindi kwa wiki':'Periods per Week','Angalia ratiba kwa':'View Timetable By','Shule nzima':'Whole School','Ratiba zote za shule':'All School Timetables','PRINT TIMETABLE':'PRINT TIMETABLE','Chagua shule hapo juu.':'Select a school above.','Muda wa kuanza shule':'School day starts at','Muda wa kipindi (dakika)':'Period duration (minutes)','Hifadhi Darasa':'Save Class','Usajili wa Madarasa':'Class Registration','Hifadhi Mahitaji':'Save Requirements','Hifadhi Assignment':'Save Assignment'};
 const originalTextNodes=new WeakMap();
 function applySchoolLanguage(){
  const sec=['Secondary School','Combined School'].includes($('schoolType')?.value);
@@ -530,6 +531,7 @@ function teacherPortalOptions(){
 }
 function renderTeacherSelectedTimetable(){
  const ctx=teacherPortalContext;if(!ctx||!ctx.timetable){message('teacherScheduleMessage','Bado Admin hajaidhinisha ratiba.','err');return;}
+ if(!ctx.isPaid){$('teacherScheduleOutput').innerHTML='<p class="small">Ratiba imeidhinishwa lakini bado imefungwa. VIEW, DOWNLOAD na PRINT vitafunguliwa baada ya Admin kuthibitisha malipo kwa kubonyeza AFTER PAID.</p>';message('teacherScheduleMessage','MALIPO BADO HAYAJATHIBITISHWA. RATIBA HAIWEZI KUONEKANA, KUPAKULIWA AU KUCHAPISHWA.','err');return;} 
  const type=$('teacherTimetableType').value,target=$('teacherTimetableTarget').value;
  let rows=ctx.entries||[];
  if(type==='class')rows=rows.filter(x=>String(x.class_name||'')===target);
@@ -557,7 +559,6 @@ async function loadTeacherPortal(account){
  $('teacherWelcome').textContent=`Karibu ${teacher?.full_name||account.email}.`;
  $('teacherSchoolYear').textContent=school?.school_name||'';
  if(!approved){$('teacherPublishedBanner').classList.remove('show');$('teacherPaymentMarquee').classList.add('hidden');$('teacherScheduleControls').classList.add('hidden');$('teacherScheduleActions').classList.add('hidden');$('teacherPaymentPanel').classList.add('hidden');teacherPortalContext={school,teacher,entries:[],timetable:null};$('teacherScheduleOutput').innerHTML='<p class="small">Ratiba bado haijaidhinishwa na Admin. Itafunguliwa kwa VIEW baada ya ADMIN CORRECT.</p>';message('teacherScheduleMessage','RATIBA BADO IPO KWENYE DRAFT. SUBIRI ADMIN AIBONYEZE ADMIN CORRECT.','err');return;}
- teacherPortalContext={school,teacher,timetable:approved,entries:Array.isArray(approved.entries)?approved.entries:[]};
  // Rebuild period-time labels from the approved timetable's own settings.
  const cfg=approved.settings||{};$('daysPerWeek').value=String(cfg.days_per_week||5);$('periodsPerDay').value=String(cfg.periods_per_day||9);$('dayStartTime').value=cfg.start_time||'08:00';$('periodDuration').value=String(cfg.period_duration||40);
  if(cfg.breaks){$('shortBreakStart').value=cfg.breaks.short_break_start||$('shortBreakStart').value;$('shortBreakEnd').value=cfg.breaks.short_break_end||$('shortBreakEnd').value;$('lunchBreakStart').value=cfg.breaks.lunch_break_start||$('lunchBreakStart').value;$('lunchBreakEnd').value=cfg.breaks.lunch_break_end||$('lunchBreakEnd').value;}
@@ -565,22 +566,25 @@ async function loadTeacherPortal(account){
  const {data:paymentRow,error:paymentCheckError}=await db.from('school_timetable_payments').select('id').eq('school_id',account.school_id).eq('status','approved').maybeSingle();
  if(paymentCheckError)console.warn('Payment status check:',paymentCheckError.message);
  const isPaid=!!paymentRow && timetablePublished;
- // Viewing is allowed after ADMIN CORRECT; download and print require confirmed payment.
+ // All teacher timetable actions remain visible, but all are locked until Admin confirms payment.
+ teacherPortalContext={school,teacher,timetable:approved,entries:isPaid&&Array.isArray(approved.entries)?approved.entries:[],isPaid};
  $('teacherScheduleControls').classList.remove('hidden');$('teacherScheduleActions').classList.remove('hidden');
  $('teacherPaymentPanel').classList.toggle('hidden',isPaid);
- $('teacherViewBtn').disabled=false;$('teacherDownloadBtn').disabled=!isPaid;$('teacherPrintBtn').disabled=!isPaid;
- $('teacherDownloadBtn').title=isPaid?'Download timetable':'Complete payment and wait for Admin confirmation';
- $('teacherPrintBtn').title=isPaid?'Print timetable':'Complete payment and wait for Admin confirmation';
+ $('teacherViewBtn').disabled=!isPaid;$('teacherDownloadBtn').disabled=!isPaid;$('teacherPrintBtn').disabled=!isPaid;
+ const lockTitle=isPaid?'':'Malipo hayajakamilika. Subiri Admin abonyeze AFTER PAID.';
+ $('teacherViewBtn').title=isPaid?'View timetable':lockTitle;
+ $('teacherDownloadBtn').title=isPaid?'Download timetable':lockTitle;
+ $('teacherPrintBtn').title=isPaid?'Print timetable':lockTitle;
  const publishedYear=approved.academic_year||2027;
  $('teacherSchoolYear').textContent=`${school?.school_name||''} • ACADEMIC YEAR: ${publishedYear}`;
- $('teacherPublishedBanner').innerHTML=isPaid?`PAYMENT CONFIRMED<div class="published-sub">TIMETABLE PUBLISHED • DOWNLOAD AND PRINT UNLOCKED</div>`:`TIMETABLE APPROVED – PAYMENT PENDING<div class="published-sub">VIEW IS AVAILABLE • DOWNLOAD AND PRINT ARE LOCKED</div>`;
+ $('teacherPublishedBanner').innerHTML=isPaid?`PAYMENT CONFIRMED<div class="published-sub">TIMETABLE PUBLISHED • VIEW, DOWNLOAD AND PRINT UNLOCKED</div>`:`TIMETABLE APPROVED – PAYMENT PENDING<div class="published-sub">VIEW, DOWNLOAD AND PRINT ARE LOCKED UNTIL ADMIN CONFIRMS PAYMENT</div>`;
  $('teacherPublishedBanner').classList.add('show');
  $('teacherPaymentMarquee').classList.toggle('hidden',isPaid);
- if(!isPaid)message('teacherScheduleMessage','PLEASE COMPLETE PAYMENT TO UNLOCK DOWNLOAD AND PRINT.','err');
- teacherPortalOptions();renderTeacherSelectedTimetable();
+ if(!isPaid){$('teacherScheduleOutput').innerHTML='<p class="small">Ratiba imeidhinishwa lakini imefungwa mpaka malipo yakamilike na Admin abonyeze AFTER PAID.</p>';message('teacherScheduleMessage','PLEASE COMPLETE PAYMENT. VIEW, DOWNLOAD AND PRINT WILL UNLOCK ONLY AFTER ADMIN CONFIRMS PAYMENT.','err');}
+ teacherPortalOptions();if(isPaid)renderTeacherSelectedTimetable();
 }
 $('teacherTimetableType').addEventListener('change',()=>{teacherPortalOptions();if($('teacherTimetableType').value==='school')renderTeacherSelectedTimetable();else $('teacherScheduleOutput').innerHTML='<p class="small">Chagua darasa/mkondo kisha bonyeza VIEW.</p>';});
-$('teacherViewBtn').addEventListener('click',renderTeacherSelectedTimetable);
+$('teacherViewBtn').addEventListener('click',async()=>{if(!(await teacherHasPaidAccess())){showTeacherPaymentPrompt('VIEW');return;}renderTeacherSelectedTimetable();});
 $('teacherPrintBtn').addEventListener('click',async()=>{if(!(await teacherHasPaidAccess())){showTeacherPaymentPrompt('PRINT');return;}window.print();});
 $('teacherDownloadBtn').addEventListener('click',async()=>{
  if(!(await teacherHasPaidAccess())){showTeacherPaymentPrompt('DOWNLOAD');return;}
@@ -604,7 +608,8 @@ async function teacherHasPaidAccess(){
  if(paymentError||publishedError){message('teacherPaymentMsg','Imeshindikana kuhakiki ruhusa ya malipo: '+(paymentError?.message||publishedError?.message),'err');return false;}
  const validTimetable=(published||[]).some(row=>row.settings?.published===true);
  const allowed=!!payment&&validTimetable;
- $('teacherDownloadBtn').disabled=!allowed;$('teacherPrintBtn').disabled=!allowed;
+ $('teacherViewBtn').disabled=!allowed;$('teacherDownloadBtn').disabled=!allowed;$('teacherPrintBtn').disabled=!allowed;
+ if(teacherPortalContext)teacherPortalContext.isPaid=allowed;
  if(!allowed)message('teacherScheduleMessage','PLEASE COMPLETE PAYMENT TO UNLOCK DOWNLOAD AND PRINT.','err');
  return allowed;
 }
@@ -832,7 +837,7 @@ async function loadSchoolData(){
  state.teachers=teachers;state.teacherAccounts=accounts;state.subjects=subjects;state.classes=classes;
  state.requirements=requirements;state.assignments=assignments;
  state.drafts=timetables;
- const latest=timetables.find(x=>['ready_for_payment','approved'].includes(String(x.settings?.approval_status||'').toLowerCase()) && (String(x.settings?.approval_status||'').toLowerCase()==='ready_for_payment'||x.settings?.published===true));
+ const latest=timetables.find(x=>['admin_corrected','ready_for_payment','approved'].includes(String(x.settings?.approval_status||'').toLowerCase()) && (['admin_corrected','ready_for_payment'].includes(String(x.settings?.approval_status||'').toLowerCase())||x.settings?.published===true));
  state.approvedDraftId=latest?.id||null;
  state.currentDraftId=timetables[0]?.id||null;
  state.draftSequence=Math.max(0,...timetables.map(x=>Number(x.settings?.draft_sequence)||0));
@@ -1296,18 +1301,18 @@ function renderDraftReview(){
  if(!state.drafts.length){host.innerHTML='<p class="small">Bado hakuna rasimu iliyotengenezwa.</p>';return;}
  const ordered=[...state.drafts].sort((a,b)=>(Number(a.settings?.draft_sequence)||0)-(Number(b.settings?.draft_sequence)||0));
  host.innerHTML=ordered.map(d=>{
-  const approved=['ready_for_payment','approved'].includes(String(d.settings?.approval_status||'').toLowerCase()),published=String(d.settings?.approval_status||'').toLowerCase()==='approved'&&d.settings?.published===true,rejected=d.settings?.approval_status==='rejected',locked=!!state.approvedDraftId;
-  const status=published?'AFTER PAID – DISTRIBUTED TO TEACHERS':approved?'ADMIN CORRECT – VIEW OPEN / WAITING FOR PAYMENT':rejected?'NOT CORRECT':locked?'LOCKED':'DRAFT – WAITING FOR REVIEW';
+  const approved=['admin_corrected','ready_for_payment','approved'].includes(String(d.settings?.approval_status||'').toLowerCase()),published=String(d.settings?.approval_status||'').toLowerCase()==='approved'&&d.settings?.published===true,rejected=d.settings?.approval_status==='rejected',locked=!!state.approvedDraftId;
+  const status=published?'AFTER PAID – DISTRIBUTED TO TEACHERS':approved?'ADMIN CORRECT – WAITING FOR MTAALUMA CORRECT':rejected?'NOT CORRECT':locked?'LOCKED':'DRAFT – WAITING FOR REVIEW';
   return `<div class="draft-card ${approved?'approved':''}" style="border:1px solid #cbd5e1;border-radius:8px;padding:12px;margin:8px 0">
    <strong>${esc(draftTitle(d))}</strong> <span class="small">• ${esc(status)}</span>
    <div class="small">Academic Year: ${esc(d.academic_year||'')} • Periods: ${(d.entries||[]).length}</div>
-   <div class="draft-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-    <button type="button" class="green" data-draft-correct="${esc(d.id)}" ${approved||locked?'disabled':''}>ADMIN CORRECT</button>
-    <button type="button" class="danger" data-draft-reject="${esc(d.id)}" ${approved||rejected||locked?'disabled':''}>NOT CORRECT</button>
-    <button type="button" class="secondary" data-draft-view="${esc(d.id)}" ${approved||locked?'disabled':''}>VIEW</button>
-   </div></div>`;
+   ${(!approved&&!locked&&!rejected)?`<div class="draft-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+    <button type="button" class="green" data-draft-correct="${esc(d.id)}">ADMIN CORRECT</button>
+    <button type="button" class="danger" data-draft-reject="${esc(d.id)}">NOT CORRECT</button>
+    <button type="button" class="secondary" data-draft-view="${esc(d.id)}">VIEW</button>
+   </div>`:''}</div>`;
  }).join('');
- const anyApproved=state.drafts.some(d=>['ready_for_payment','approved'].includes(String(d.settings?.approval_status||'').toLowerCase()));
+ const anyApproved=state.drafts.some(d=>['admin_corrected','ready_for_payment','approved'].includes(String(d.settings?.approval_status||'').toLowerCase()));
  $('adminPaymentMarquee')?.classList.toggle('hidden',!anyApproved);
 }
 async function viewDraftById(id){
@@ -1319,7 +1324,7 @@ async function viewDraftById(id){
 async function approveDraft(id){
  if(state.approvedDraftId)throw new Error('Ratiba ya mwisho tayari imeidhinishwa.');
  const d=state.drafts.find(x=>String(x.id)===String(id));if(!d)throw new Error('Rasimu haijapatikana.');
- const settings={...(d.settings||{}),draft_status:'ready_for_payment',approval_status:'ready_for_payment',approved_at:new Date().toISOString(),approved_by:state.user?.id||null,published:false};
+ const settings={...(d.settings||{}),draft_status:'admin_corrected',approval_status:'admin_corrected',admin_corrected_at:new Date().toISOString(),admin_corrected_by:state.user?.id||null,published:false};
  // Save the approved timetable without requiring a returned row; RLS may hide
  // UPDATE RETURNING rows even when the update request itself succeeds.
  const {error}=await db.from('school_timetables').update({settings}).eq('id',d.id).eq('school_id',schoolId());
@@ -1330,7 +1335,7 @@ async function approveDraft(id){
  // teacher accounts read it through their own school-scoped SELECT policy.
  d.settings=settings;state.approvedDraftId=d.id;state.currentDraftId=d.id;
  for(const other of state.drafts.filter(x=>String(x.id)!==String(d.id)&&!['rejected'].includes(x.settings?.approval_status))){const otherSettings={...(other.settings||{}),draft_status:'locked',approval_status:'locked'};const result=await db.from('school_timetables').update({settings:otherSettings}).eq('id',other.id).eq('school_id',schoolId());if(!result.error)other.settings=otherSettings;}
- await viewDraftById(d.id);renderDraftReview();message('generateMsg',`ADMIN CORRECT COMPLETE: ${draftTitle(d)} imechaguliwa kuwa ratiba ya mwisho. Ratiba imeidhinishwa lakini bado imefungwa kwa walimu mpaka malipo yathibitishwe. VIEW, DOWNLOAD na PRINT vitafunguliwa baada ya malipo kuthibitishwa kwa AFTER PAID.`, 'ok');
+ await viewDraftById(d.id);renderDraftReview();message('generateMsg',`ADMIN CORRECT COMPLETE: ${draftTitle(d)} imechaguliwa. Vitufe vya rasimu vimefichwa. Sasa MTAALUMA wa shule hii lazima abonyeze CORRECT; ndipo ratiba itasubiri malipo na uthibitisho wa AFTER PAID kabla haijaonekana kwa walimu.`, 'ok');
 }
 async function rejectDraft(id){
  if(state.approvedDraftId)throw new Error('Ratiba ya mwisho tayari imeidhinishwa.');
@@ -1340,7 +1345,7 @@ async function rejectDraft(id){
 }
 $('draftReviewList').addEventListener('click',async e=>{
  const correct=e.target.closest('[data-draft-correct]'),reject=e.target.closest('[data-draft-reject]'),view=e.target.closest('[data-draft-view]');
- try{if(correct){if(!confirm('Chagua rasimu hii kuwa FINAL TIMETABLE kwa ADMIN CORRECT? Baada ya hapo walimu wataweza VIEW; DOWNLOAD na PRINT vitahitaji malipo.'))return;await approveDraft(correct.dataset.draftCorrect);}else if(reject)await rejectDraft(reject.dataset.draftReject);else if(view)await viewDraftById(view.dataset.draftView);}catch(err){message('generateMsg',err.message||'Draft action failed.','err');}
+ try{if(correct){if(!confirm('Chagua ratiba hii kwa ADMIN CORRECT? Baada ya hapo vitufe vya rasimu vitafichwa na MTAALUMA wa shule hii atalazimika kubonyeza CORRECT. Walimu bado hawataiona.'))return;await approveDraft(correct.dataset.draftCorrect);}else if(reject)await rejectDraft(reject.dataset.draftReject);else if(view)await viewDraftById(view.dataset.draftView);}catch(err){message('generateMsg',err.message||'Draft action failed.','err');}
 });
 $('saveTimetableSettings').addEventListener('click',async()=>{
  clearMessage('timetableSettingsMsg');try{requireSchool();const b=currentBreakSettings();
@@ -1354,7 +1359,7 @@ $('saveTimetableSettings').addEventListener('click',async()=>{
 });
 $('generateBtn').addEventListener('click',async()=>{clearMessage('generateMsg');try{
  if(state.approvedDraftId)throw new Error('Ratiba ya mwisho tayari imeidhinishwa.');
- if(state.drafts.some(d=>d.settings?.approval_status==='pending'))throw new Error('ZERO DRAFT tayari ipo. Tumia NOT CORRECT au GENERATE NEXT DRAFT kuendelea.');
+ if(state.drafts.some(d=>['pending','admin_corrected','ready_for_payment','approved'].includes(d.settings?.approval_status)))throw new Error('Rasimu ipo au tayari imechaguliwa na Admin. Subiri Mtaaluma amalize CORRECT kabla ya kuanza ratiba nyingine.');
  state.draftSequence=0;await generate('ZERO DRAFT 1',0);
  }catch(e){message('generateMsg',e.message,'err');}});
 $('generateNextBtn').addEventListener('click',async()=>{clearMessage('generateMsg');try{
