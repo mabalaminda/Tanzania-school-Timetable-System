@@ -539,22 +539,29 @@ async function loadTeacherPortal(account){
  const {data:paymentRow,error:paymentCheckError}=await db.from('school_timetable_payments').select('id').eq('school_id',account.school_id).eq('status','approved').maybeSingle();
  if(paymentCheckError)console.warn('Payment status check:',paymentCheckError.message);
  const isPaid=!!paymentRow && timetablePublished;
- // Viewing is allowed after ADMIN CORRECT; download and print require confirmed payment.
- $('teacherScheduleControls').classList.remove('hidden');$('teacherScheduleActions').classList.remove('hidden');
+ // STRICT PAYMENT GATE: a teacher sees no timetable, controls, or printable content until
+ // Admin confirms payment (or the server-side verifier returns approved) AND the timetable is published.
+ $('teacherScheduleControls').classList.toggle('hidden',!isPaid);
+ $('teacherScheduleActions').classList.toggle('hidden',!isPaid);
  $('teacherPaymentPanel').classList.toggle('hidden',isPaid);
- $('teacherViewBtn').disabled=false;$('teacherDownloadBtn').disabled=!isPaid;$('teacherPrintBtn').disabled=!isPaid;
- $('teacherDownloadBtn').title=isPaid?'Download timetable':'Complete payment and wait for Admin confirmation';
- $('teacherPrintBtn').title=isPaid?'Print timetable':'Complete payment and wait for Admin confirmation';
+ $('teacherViewBtn').disabled=!isPaid;$('teacherDownloadBtn').disabled=!isPaid;$('teacherPrintBtn').disabled=!isPaid;
+ $('teacherDownloadBtn').title=isPaid?'Download timetable':'Ratiba itafunguliwa baada ya Admin kuthibitisha malipo';
+ $('teacherPrintBtn').title=isPaid?'Print timetable':'Ratiba itafunguliwa baada ya Admin kuthibitisha malipo';
  const publishedYear=approved.academic_year||2027;
  $('teacherSchoolYear').textContent=`${school?.school_name||''} • ACADEMIC YEAR: ${publishedYear}`;
- $('teacherPublishedBanner').innerHTML=isPaid?`PAYMENT CONFIRMED<div class="published-sub">TIMETABLE PUBLISHED • DOWNLOAD AND PRINT UNLOCKED</div>`:`TIMETABLE APPROVED – PAYMENT PENDING<div class="published-sub">VIEW IS AVAILABLE • DOWNLOAD AND PRINT ARE LOCKED</div>`;
+ $('teacherPublishedBanner').innerHTML=isPaid?`PAYMENT CONFIRMED<div class="published-sub">TIMETABLE PUBLISHED • VIEW / DOWNLOAD / PRINT UNLOCKED</div>`:`TIMETABLE APPROVED – PAYMENT NOT YET CONFIRMED<div class="published-sub">ALL TEACHER TIMETABLE ACCESS IS LOCKED UNTIL ADMIN CONFIRMS PAYMENT</div>`;
  $('teacherPublishedBanner').classList.add('show');
  $('teacherPaymentMarquee').classList.toggle('hidden',isPaid);
- if(!isPaid)message('teacherScheduleMessage','PLEASE COMPLETE PAYMENT TO UNLOCK DOWNLOAD AND PRINT.','err');
+ if(!isPaid){
+  teacherPortalContext={school,teacher,entries:[],timetable:null};
+  $('teacherScheduleOutput').innerHTML='<p class="small">Ratiba bado imefungwa. Itaonekana hapa tu baada ya Admin kuthibitisha malipo kwa kubonyeza AFTER PAID.</p>';
+  message('teacherScheduleMessage','RATIBA HAIONEKANI KWA WALIMU MPAKA ADMIN ATHIBITISHE MALIPO.','err');
+  return;
+ }
  teacherPortalOptions();renderTeacherSelectedTimetable();
 }
-$('teacherTimetableType').addEventListener('change',()=>{teacherPortalOptions();if($('teacherTimetableType').value==='school')renderTeacherSelectedTimetable();else $('teacherScheduleOutput').innerHTML='<p class="small">Chagua darasa/mkondo kisha bonyeza VIEW.</p>';});
-$('teacherViewBtn').addEventListener('click',renderTeacherSelectedTimetable);
+$('teacherTimetableType').addEventListener('change',async()=>{if(!(await teacherHasPaidAccess())){ $('teacherScheduleOutput').innerHTML='<p class="small">Ratiba imefungwa mpaka Admin athibitishe malipo.</p>';return;}teacherPortalOptions();if($('teacherTimetableType').value==='school')renderTeacherSelectedTimetable();else $('teacherScheduleOutput').innerHTML='<p class="small">Chagua darasa/mkondo kisha bonyeza VIEW.</p>';});
+$('teacherViewBtn').addEventListener('click',async()=>{if(!(await teacherHasPaidAccess())){ $('teacherScheduleOutput').innerHTML='<p class="small">Ratiba imefungwa mpaka Admin athibitishe malipo.</p>';return;}renderTeacherSelectedTimetable();});
 $('teacherPrintBtn').addEventListener('click',async()=>{if(!(await teacherHasPaidAccess())){showTeacherPaymentPrompt('PRINT');return;}window.print();});
 $('teacherDownloadBtn').addEventListener('click',async()=>{
  if(!(await teacherHasPaidAccess())){showTeacherPaymentPrompt('DOWNLOAD');return;}
