@@ -418,8 +418,8 @@ function renderSchoolsTable(){
   const pending=(state.paymentRequests||[]).find(p=>String(p.school_id)===String(s.id)&&p.status==='pending');
   const paid=(state.paymentRequests||[]).some(p=>String(p.school_id)===String(s.id)&&p.status==='approved');
   const paymentAction=pending
-   ? `<button type="button" class="green" data-school-after-paid="${esc(pending.id)}">AFTER PAID</button>`
-   : paid ? '<strong style="color:#16834a">PAID / UNLOCKED</strong>' : '<span class="small">Hakuna ombi la malipo</span>';
+   ? `<button type="button" class="green" data-school-after-paid="${esc(pending.id)}">AFTER PAYMENT – UNLOCK</button>`
+   : paid ? '<strong style="color:#16834a">PAID / UNLOCKED</strong>' : '<button type="button" class="green" disabled title="Thibitisha ombi la malipo kwanza">AFTER PAYMENT</button><div class="small">Subiri ombi la malipo</div>';
   return `<tr><td>${esc(s.school_name)}</td><td>${esc(s.school_type)}</td><td>${esc(s.region)}</td><td>${paymentAction}<br><button type="button" class="secondary" data-edit-school="${esc(s.id)}">EDIT</button> ${SCHOOL_FILE_ID?'':`<button type="button" class="danger" data-delete-school="${esc(s.id)}">FUTA SHULE</button>`}</td></tr>`;
  }).join('');
 }
@@ -629,7 +629,7 @@ $('adminSubmitPayment').addEventListener('click',async()=>{
 });
 async function loadPaymentRequests(){
  const host=$('paymentRequestsTable');if(!host)return;if(SCHOOL_FILE_ID){host.innerHTML='';return;}fillAdminPaymentSchools();const {data,error}=await db.from('school_timetable_payments').select('id,school_id,transaction_reference,amount_tzs,status,created_at,schools(school_name)').order('created_at',{ascending:false});if(error){message('paymentAdminMsg',error.message,'err');return;}
- state.paymentRequests=data||[];host.innerHTML=state.paymentRequests.map(x=>`<tr><td>${esc(x.schools?.school_name||x.school_id)}</td><td>${esc(x.transaction_reference)}</td><td>${esc(Number(x.amount_tzs||0).toLocaleString())}</td><td>${esc(new Date(x.created_at).toLocaleString())}</td><td>${esc(x.status)}</td><td>${x.status==='pending'?`<button class="green" data-approve-payment="${esc(x.id)}">AFTER PAID – UNLOCK</button><button class="danger" data-reject-payment="${esc(x.id)}">REJECT</button>`:x.status==='approved'?'<strong>PAID / UNLOCKED</strong>':'—'}</td></tr>`).join('')||'<tr><td colspan="6">No payment requests. Enter the school and transaction details above, then submit to create a request for verification.</td></tr>';
+ state.paymentRequests=data||[];host.innerHTML=state.paymentRequests.map(x=>`<tr><td>${esc(x.schools?.school_name||x.school_id)}</td><td>${esc(x.transaction_reference)}</td><td>${esc(Number(x.amount_tzs||0).toLocaleString())}</td><td>${esc(new Date(x.created_at).toLocaleString())}</td><td>${esc(x.status)}</td><td>${x.status==='pending'?`<button class="green" data-approve-payment="${esc(x.id)}">AFTER PAYMENT – UNLOCK</button><button class="danger" data-reject-payment="${esc(x.id)}">REJECT</button>`:x.status==='approved'?'<strong>PAID / UNLOCKED</strong>':'—'}</td></tr>`).join('')||'<tr><td colspan="6">No payment requests. Enter the school and transaction details above, then submit to create a request for verification.</td></tr>';
  renderSchoolsTable();
 }
 $('schoolsTable').addEventListener('click',async e=>{
@@ -1289,11 +1289,16 @@ function renderDraftReview(){
    <div class="draft-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
     <button type="button" class="green" data-draft-correct="${esc(d.id)}" ${approved||locked?'disabled':''}>ADMIN CORRECT</button>
     <button type="button" class="danger" data-draft-reject="${esc(d.id)}" ${approved||rejected||locked?'disabled':''}>NOT CORRECT</button>
-    <button type="button" class="secondary" data-draft-view="${esc(d.id)}" ${approved||locked?'disabled':''}>VIEW</button>
+    <button type="button" class="secondary" data-draft-view="${esc(d.id)}">VIEW</button>
+    <button type="button" class="secondary" data-draft-download="${esc(d.id)}">DOWNLOAD</button>
+    <button type="button" class="secondary" data-draft-print="${esc(d.id)}">PRINT</button>
    </div></div>`;
  }).join('');
  const anyApproved=state.drafts.some(d=>['ready_for_payment','approved'].includes(String(d.settings?.approval_status||'').toLowerCase()));
  $('adminPaymentMarquee')?.classList.toggle('hidden',!anyApproved);
+ const finalChosen=!!state.approvedDraftId;
+ if($('generateBtn'))$('generateBtn').disabled=finalChosen;
+ if($('generateNextBtn'))$('generateNextBtn').disabled=finalChosen;
 }
 async function viewDraftById(id){
  const d=state.drafts.find(x=>String(x.id)===String(id));if(!d)return;
@@ -1305,17 +1310,20 @@ async function approveDraft(id){
  if(state.approvedDraftId)throw new Error('Ratiba ya mwisho tayari imeidhinishwa.');
  const d=state.drafts.find(x=>String(x.id)===String(id));if(!d)throw new Error('Rasimu haijapatikana.');
  const settings={...(d.settings||{}),draft_status:'ready_for_payment',approval_status:'ready_for_payment',approved_at:new Date().toISOString(),approved_by:state.user?.id||null,published:false};
- // Save the approved timetable without requiring a returned row; RLS may hide
- // UPDATE RETURNING rows even when the update request itself succeeds.
+ // Remove all unselected timetable drafts for this school. The delete is
+ // explicitly scoped by school_id and by the IDs loaded for this school only.
+ const unselectedIds=state.drafts.filter(x=>String(x.id)!==String(d.id)).map(x=>x.id);
+ if(unselectedIds.length){
+  const {error:deleteError}=await db.from('school_timetables').delete().eq('school_id',schoolId()).in('id',unselectedIds);
+  if(deleteError)throw new Error('CORRECT haijakamilika: mfumo umeshindwa kuondoa rasimu ambazo hazikuchaguliwa. Hakiki DELETE policy ya school_timetables: '+deleteError.message);
+ }
+ // Save the selected timetable as approved but unpublished. Teacher access
+ // remains gated until the Admin confirms payment with AFTER PAYMENT.
  const {error}=await db.from('school_timetables').update({settings}).eq('id',d.id).eq('school_id',schoolId());
- if(error)throw new Error('Ratiba haijatumwa kwa walimu. Supabase imerudisha: '+error.message);
- // Do not require UPDATE ... RETURNING / .single(): PostgREST may return
- // zero visible rows when RLS SELECT policies differ, even when the update
- // request itself succeeds. The approved status is reflected locally and
- // teacher accounts read it through their own school-scoped SELECT policy.
- d.settings=settings;state.approvedDraftId=d.id;state.currentDraftId=d.id;
- for(const other of state.drafts.filter(x=>String(x.id)!==String(d.id)&&!['rejected'].includes(x.settings?.approval_status))){const otherSettings={...(other.settings||{}),draft_status:'locked',approval_status:'locked'};const result=await db.from('school_timetables').update({settings:otherSettings}).eq('id',other.id).eq('school_id',schoolId());if(!result.error)other.settings=otherSettings;}
- await viewDraftById(d.id);renderDraftReview();message('generateMsg',`ADMIN CORRECT COMPLETE: ${draftTitle(d)} imechaguliwa kuwa ratiba ya mwisho. Ratiba imeidhinishwa lakini bado imefungwa kwa walimu mpaka malipo yathibitishwe. VIEW, DOWNLOAD na PRINT vitafunguliwa baada ya malipo kuthibitishwa kwa AFTER PAID.`, 'ok');
+ if(error)throw new Error('Rasimu zisizochaguliwa zimeondolewa, lakini ratiba iliyochaguliwa haikuweza kuidhinishwa: '+error.message);
+ d.settings=settings;state.drafts=[d];state.approvedDraftId=d.id;state.currentDraftId=d.id;
+ await viewDraftById(d.id);renderDraftReview();
+ message('generateMsg',`ADMIN CORRECT COMPLETE: ${draftTitle(d)} ndiyo ratiba pekee iliyobaki kwa shule hii. Rasimu nyingine zote zimeondolewa. Walimu watafunguliwa ratiba baada ya Admin kuthibitisha malipo kwa AFTER PAYMENT.`, 'ok');
 }
 async function rejectDraft(id){
  if(state.approvedDraftId)throw new Error('Ratiba ya mwisho tayari imeidhinishwa.');
@@ -1324,8 +1332,14 @@ async function rejectDraft(id){
  d.settings=settings;renderDraftReview();const seq=state.draftSequence+1,label=seq<=2?`ZERO DRAFT ${seq+1}`:`NEXT GENERATE TIMETABLE ${seq+1}`;await generate(label,seq);
 }
 $('draftReviewList').addEventListener('click',async e=>{
- const correct=e.target.closest('[data-draft-correct]'),reject=e.target.closest('[data-draft-reject]'),view=e.target.closest('[data-draft-view]');
- try{if(correct){if(!confirm('Chagua rasimu hii kuwa FINAL TIMETABLE kwa ADMIN CORRECT? Baada ya hapo walimu wataweza VIEW; DOWNLOAD na PRINT vitahitaji malipo.'))return;await approveDraft(correct.dataset.draftCorrect);}else if(reject)await rejectDraft(reject.dataset.draftReject);else if(view)await viewDraftById(view.dataset.draftView);}catch(err){message('generateMsg',err.message||'Draft action failed.','err');}
+ const correct=e.target.closest('[data-draft-correct]'),reject=e.target.closest('[data-draft-reject]'),view=e.target.closest('[data-draft-view]'),download=e.target.closest('[data-draft-download]'),print=e.target.closest('[data-draft-print]');
+ try{
+  if(correct){if(!confirm('Chagua rasimu hii kuwa FINAL TIMETABLE? Rasimu nyingine zote za shule hii zitaondolewa. Walimu watafunguliwa baada ya Admin kuthibitisha malipo.'))return;await approveDraft(correct.dataset.draftCorrect);}
+  else if(reject)await rejectDraft(reject.dataset.draftReject);
+  else if(view)await viewDraftById(view.dataset.draftView);
+  else if(download){await viewDraftById(download.dataset.draftDownload);downloadViewTimetable();}
+  else if(print){await viewDraftById(print.dataset.draftPrint);printViewTimetable();}
+ }catch(err){message('generateMsg',err.message||'Draft action failed.','err');}
 });
 $('saveTimetableSettings').addEventListener('click',async()=>{
  clearMessage('timetableSettingsMsg');try{requireSchool();const b=currentBreakSettings();
