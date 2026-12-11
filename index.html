@@ -322,7 +322,7 @@ const SUPABASE_URL = 'https://slyidqcwuhrxbmdnfaqy.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_Xz-B3XLqMZrLxdVtI3vytw_ZpEAlD_6';
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = id => document.getElementById(id);
-const state = {user:null, role:null, teacherAccount:null, schools:[], teachers:[], teacherAccounts:[], subjects:[], classes:[], requirements:[], assignments:[], timetable:[], drafts:[], currentDraftId:null, approvedDraftId:null, draftSequence:0};
+const state = {user:null, role:null, teacherAccount:null, schools:[], teachers:[], teacherAccounts:[], subjects:[], classes:[], requirements:[], assignments:[], timetable:[], drafts:[], currentDraftId:null, approvedDraftId:null, draftSequence:0,paymentRequests:[]};
 let editingSchoolId=null;
 let editingTeacherId=null;
 let editingSubjectId=null;
@@ -535,15 +535,22 @@ async function loadTeacherPortal(account){
  // Rebuild period-time labels from the approved timetable's own settings.
  const cfg=approved.settings||{};$('daysPerWeek').value=String(cfg.days_per_week||5);$('periodsPerDay').value=String(cfg.periods_per_day||9);$('dayStartTime').value=cfg.start_time||'08:00';$('periodDuration').value=String(cfg.period_duration||40);
  if(cfg.breaks){$('shortBreakStart').value=cfg.breaks.short_break_start||$('shortBreakStart').value;$('shortBreakEnd').value=cfg.breaks.short_break_end||$('shortBreakEnd').value;$('lunchBreakStart').value=cfg.breaks.lunch_break_start||$('lunchBreakStart').value;$('lunchBreakEnd').value=cfg.breaks.lunch_break_end||$('lunchBreakEnd').value;}
- const isPaid=String(approved.settings?.approval_status||'').toLowerCase()==='approved' && approved.settings?.published===true;
- $('teacherScheduleControls').classList.toggle('hidden',!isPaid);$('teacherScheduleActions').classList.toggle('hidden',!isPaid);
+ const timetablePublished=String(approved.settings?.approval_status||'').toLowerCase()==='approved' && approved.settings?.published===true;
+ const {data:paymentRow,error:paymentCheckError}=await db.from('school_timetable_payments').select('id').eq('school_id',account.school_id).eq('status','approved').maybeSingle();
+ if(paymentCheckError)console.warn('Payment status check:',paymentCheckError.message);
+ const isPaid=!!paymentRow && timetablePublished;
+ // Viewing is allowed after ADMIN CORRECT; download and print require confirmed payment.
+ $('teacherScheduleControls').classList.remove('hidden');$('teacherScheduleActions').classList.remove('hidden');
  $('teacherPaymentPanel').classList.toggle('hidden',isPaid);
+ $('teacherViewBtn').disabled=false;$('teacherDownloadBtn').disabled=!isPaid;$('teacherPrintBtn').disabled=!isPaid;
+ $('teacherDownloadBtn').title=isPaid?'Download timetable':'Complete payment and wait for Admin confirmation';
+ $('teacherPrintBtn').title=isPaid?'Print timetable':'Complete payment and wait for Admin confirmation';
  const publishedYear=approved.academic_year||2027;
  $('teacherSchoolYear').textContent=`${school?.school_name||''} • ACADEMIC YEAR: ${publishedYear}`;
- $('teacherPublishedBanner').innerHTML=isPaid?`THE PAYMENT IS ALREADY MADE<div class="published-sub">TIMETABLE PUBLISHED • VIEW, DOWNLOAD AND PRINT UNLOCKED</div>`:`TIMETABLE APPROVED – PAYMENT VERIFICATION PENDING<div class="published-sub">WAITING FOR PAYMENT CONFIRMATION</div>`;
+ $('teacherPublishedBanner').innerHTML=isPaid?`PAYMENT CONFIRMED<div class="published-sub">TIMETABLE PUBLISHED • DOWNLOAD AND PRINT UNLOCKED</div>`:`TIMETABLE APPROVED – PAYMENT PENDING<div class="published-sub">VIEW IS AVAILABLE • DOWNLOAD AND PRINT ARE LOCKED</div>`;
  $('teacherPublishedBanner').classList.add('show');
  $('teacherPaymentMarquee').classList.toggle('hidden',isPaid);
- if(!isPaid){$('teacherScheduleOutput').innerHTML='<p class="small" style="padding:16px;border:1px dashed #94a3b8;border-radius:10px">After your school payment the timetable will be ready here for you to view, download and print. Good luck in your job. God bless you and your family.</p>';message('teacherScheduleMessage','Ratiba itaonekana baada ya shule kukamilisha malipo na Admin kuthibitisha AFTER PAID.','err');return;}
+ if(!isPaid)message('teacherScheduleMessage','PLEASE COMPLETE PAYMENT TO UNLOCK DOWNLOAD AND PRINT.','err');
  teacherPortalOptions();renderTeacherSelectedTimetable();
 }
 $('teacherTimetableType').addEventListener('change',()=>{teacherPortalOptions();if($('teacherTimetableType').value==='school')renderTeacherSelectedTimetable();else $('teacherScheduleOutput').innerHTML='<p class="small">Chagua darasa/mkondo kisha bonyeza VIEW.</p>';});
@@ -562,9 +569,18 @@ function showTeacherPaymentPrompt(action){
  panel.scrollIntoView({behavior:'smooth',block:'center'});
 }
 async function teacherHasPaidAccess(){
- const {data,error}=await db.from('school_timetable_payments').select('status').eq('school_id',state.teacherAccount.school_id).eq('status','approved').maybeSingle();
- if(error){message('teacherPaymentMsg','Imeshindikana kuhakiki ruhusa ya malipo: '+error.message,'err');return false;}
- return !!data;
+ if(!state.teacherAccount?.school_id)return false;
+ const sid=state.teacherAccount.school_id;
+ const [{data:payment,error:paymentError},{data:published,error:publishedError}]=await Promise.all([
+  db.from('school_timetable_payments').select('id').eq('school_id',sid).eq('status','approved').maybeSingle(),
+  db.from('school_timetables').select('id,settings').eq('school_id',sid).in('settings->>approval_status',['approved']).limit(20)
+ ]);
+ if(paymentError||publishedError){message('teacherPaymentMsg','Imeshindikana kuhakiki ruhusa ya malipo: '+(paymentError?.message||publishedError?.message),'err');return false;}
+ const validTimetable=(published||[]).some(row=>row.settings?.published===true);
+ const allowed=!!payment&&validTimetable;
+ $('teacherDownloadBtn').disabled=!allowed;$('teacherPrintBtn').disabled=!allowed;
+ if(!allowed)message('teacherScheduleMessage','PLEASE COMPLETE PAYMENT TO UNLOCK DOWNLOAD AND PRINT.','err');
+ return allowed;
 }
 async function refreshTeacherPaymentStatus(){
  if(!state.teacherAccount)return;const sid=state.teacherAccount.school_id;
@@ -602,7 +618,7 @@ $('adminSubmitPayment').addEventListener('click',async()=>{
 });
 async function loadPaymentRequests(){
  const host=$('paymentRequestsTable');if(!host)return;if(SCHOOL_FILE_ID){host.innerHTML='';return;}fillAdminPaymentSchools();const {data,error}=await db.from('school_timetable_payments').select('id,school_id,transaction_reference,amount_tzs,status,created_at,schools(school_name)').order('created_at',{ascending:false});if(error){message('paymentAdminMsg',error.message,'err');return;}
- host.innerHTML=(data||[]).map(x=>`<tr><td>${esc(x.schools?.school_name||x.school_id)}</td><td>${esc(x.transaction_reference)}</td><td>${esc(Number(x.amount_tzs||0).toLocaleString())}</td><td>${esc(new Date(x.created_at).toLocaleString())}</td><td>${esc(x.status)}</td><td>${x.status==='pending'?`<button class="green" data-approve-payment="${esc(x.id)}">AFTER PAID</button><button class="danger" data-reject-payment="${esc(x.id)}">REJECT</button>`:'—'}</td></tr>`).join('')||'<tr><td colspan="6">No payment requests.</td></tr>';
+ state.paymentRequests=data||[];host.innerHTML=state.paymentRequests.map(x=>`<tr><td>${esc(x.schools?.school_name||x.school_id)}</td><td>${esc(x.transaction_reference)}</td><td>${esc(Number(x.amount_tzs||0).toLocaleString())}</td><td>${esc(new Date(x.created_at).toLocaleString())}</td><td>${esc(x.status)}</td><td>${x.status==='pending'?`<button class="green" data-approve-payment="${esc(x.id)}">AFTER PAID – UNLOCK</button><button class="danger" data-reject-payment="${esc(x.id)}">REJECT</button>`:x.status==='approved'?'<strong>PAID / UNLOCKED</strong>':'—'}</td></tr>`).join('')||'<tr><td colspan="6">No payment requests. Enter the school and transaction details above, then submit to create a request for verification.</td></tr>';
 }
 $('refreshPaymentsBtn').addEventListener('click',loadPaymentRequests);
 $('paymentRequestsTable').addEventListener('click',async e=>{const a=e.target.closest('[data-approve-payment]'),r=e.target.closest('[data-reject-payment]');if(!a&&!r)return;try{if(a){if(!confirm('Umethibitisha muamala huu? Bonyeza OK kusambaza ratiba kwa walimu wa shule husika.'))return;const {data,error}=await db.rpc('admin_confirm_timetable_payment',{p_payment_id:a.dataset.approvePayment});if(error)throw error;message('paymentAdminMsg','AFTER PAID: Malipo yamethibitishwa na ratiba imesambazwa kwa walimu wa shule husika.');}else{const {error}=await db.from('school_timetable_payments').update({status:'rejected',verified_by:state.user.id,verified_at:new Date().toISOString()}).eq('id',r.dataset.rejectPayment).eq('status','pending');if(error)throw error;message('paymentAdminMsg','Malipo yamekataliwa.');}await loadPaymentRequests();}catch(err){message('paymentAdminMsg',err.message,'err');}});
@@ -1239,7 +1255,7 @@ function renderDraftReview(){
  if(!state.drafts.length){host.innerHTML='<p class="small">Bado hakuna rasimu iliyotengenezwa.</p>';return;}
  const ordered=[...state.drafts].sort((a,b)=>(Number(a.settings?.draft_sequence)||0)-(Number(b.settings?.draft_sequence)||0));
  host.innerHTML=ordered.map(d=>{
-  const approved=['ready_for_payment','approved'].includes(d.settings?.approval_status),published=d.settings?.approval_status==='approved'&&d.settings?.published===true,rejected=d.settings?.approval_status==='rejected',locked=!!state.approvedDraftId&&!approved&&!rejected;
+  const approved=['ready_for_payment','approved'].includes(String(d.settings?.approval_status||'').toLowerCase()),published=String(d.settings?.approval_status||'').toLowerCase()==='approved'&&d.settings?.published===true,rejected=d.settings?.approval_status==='rejected',locked=!!state.approvedDraftId;
   const status=published?'AFTER PAID – DISTRIBUTED TO TEACHERS':approved?'ADMIN CORRECT – VIEW OPEN / WAITING FOR PAYMENT':rejected?'NOT CORRECT':locked?'LOCKED':'DRAFT – WAITING FOR REVIEW';
   return `<div class="draft-card ${approved?'approved':''}" style="border:1px solid #cbd5e1;border-radius:8px;padding:12px;margin:8px 0">
    <strong>${esc(draftTitle(d))}</strong> <span class="small">• ${esc(status)}</span>
