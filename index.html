@@ -120,7 +120,7 @@ window.addEventListener('unhandledrejection', function(event){
     <strong>ADMIN ONLY — AFTER PAID</strong>
     <p class="small">HIKI NDICHO KIPENGELE CHA KWANZA KWENYE ADMIN DASHBOARD. Baada ya kuhakiki muamala, bonyeza AFTER PAID kwenye ombi la shule husika pekee.</p>
    </div>
-   <p class="small">Admin anaweza kuingiza muamala kwa niaba ya shule. Mfumo hujaribu automatic verification; ikiwa haipatikani, Admin anaweza kuhakiki muamala na kubonyeza AFTER PAID.</p>
+   <p class="small">Admin anaweza kuthibitisha malipo ya shule moja kwa moja, hata kama yamelipwa CASH IN HAND, kwa kutumia kitufe AFTER PAYMENT kilicho kwenye orodha ya shule.</p>
    <div class="grid">
     <div><label for="adminPaymentSchool">School</label><select id="adminPaymentSchool"><option value="">-- Select school --</option></select></div>
     <div><label for="adminPaymentReference">Transaction ID</label><input id="adminPaymentReference" placeholder="Enter transaction ID"></div>
@@ -431,11 +431,8 @@ async function loadSchools(){
 function renderSchoolsTable(){
  const host=$('schoolsTable');if(!host)return;
  host.innerHTML=state.schools.map(s=>{
-  const pending=(state.paymentRequests||[]).find(p=>String(p.school_id)===String(s.id)&&p.status==='pending');
   const paid=(state.paymentRequests||[]).some(p=>String(p.school_id)===String(s.id)&&p.status==='approved');
-  const paymentAction=pending
-   ? `<button type="button" class="green" data-school-after-paid="${esc(pending.id)}">AFTER PAID</button>`
-   : paid ? '<strong style="color:#16834a">PAID / UNLOCKED</strong>' : '<span class="small">Hakuna ombi la malipo</span>';
+  const paymentAction=`<button type="button" class="green" data-school-after-paid="${esc(s.id)}">AFTER PAYMENT</button>${paid?'<strong style="display:block;color:#16834a;margin-top:5px">PAYMENT CONFIRMED</strong>':'<span class="small" style="display:block;margin-top:5px">WAITING FOR ADMIN CONFIRMATION</span>'}`;
   return `<tr><td>${esc(s.school_name)}</td><td>${esc(s.school_type)}</td><td>${esc(s.region)}</td><td>${paymentAction}<br><button type="button" class="secondary" data-edit-school="${esc(s.id)}">EDIT</button> ${SCHOOL_FILE_ID?'':`<button type="button" class="danger" data-delete-school="${esc(s.id)}">FUTA SHULE</button>`}</td></tr>`;
  }).join('');
 }
@@ -654,16 +651,37 @@ async function loadPaymentRequests(){
 }
 $('schoolsTable').addEventListener('click',async e=>{
  const btn=e.target.closest('[data-school-after-paid]');if(!btn)return;
- if(!confirm('Umethibitisha malipo ya shule hii? Ratiba itafunguliwa kwa walimu wa shule husika pekee.'))return;
- btn.disabled=true;
+ const sid=btn.dataset.schoolAfterPaid;
+ const school=state.schools.find(x=>String(x.id)===String(sid));
+ if(!school)return;
+ if(!confirm(`Umepokea malipo ya ${school.school_name} (ikiwemo CASH IN HAND)? Bonyeza OK kuthibitisha malipo ya shule hii pekee.`))return;
+ const oldLabel=btn.textContent;btn.textContent='PROCESSING...';
  try{
-  const {error}=await db.rpc('admin_confirm_timetable_payment',{p_payment_id:btn.dataset.schoolAfterPaid});
-  if(error)throw error;
-  message('paymentAdminMsg','AFTER PAID: Malipo yamethibitishwa. VIEW, DOWNLOAD na PRINT zimefunguliwa kwa shule husika.','ok');
+  const existing=(state.paymentRequests||[]).find(x=>String(x.school_id)===String(sid));
+  let paymentId=existing?.id||null;
+  if(!paymentId){
+   const cashReference='CASH-IN-HAND-'+String(sid).slice(0,8)+'-'+Date.now();
+   const {data:created,error:createError}=await db.from('school_timetable_payments')
+    .upsert({school_id:sid,transaction_reference:cashReference,amount_tzs:20000,status:'pending',submitted_by:state.user.id,verified_by:null,verified_at:null},{onConflict:'school_id'})
+    .select('id').single();
+   if(createError)throw createError;paymentId=created.id;
+  }else if(existing.status!=='approved'){
+   const {data:updated,error:updateError}=await db.from('school_timetable_payments')
+    .update({transaction_reference:existing.transaction_reference||('CASH-IN-HAND-'+Date.now()),amount_tzs:Number(existing.amount_tzs)||20000,status:'pending',submitted_by:state.user.id,verified_by:null,verified_at:null})
+    .eq('id',paymentId).select('id').single();
+   if(updateError)throw updateError;paymentId=updated.id;
+  }
+  if(existing?.status==='approved'){
+   message('paymentAdminMsg',`${school.school_name}: malipo yalishathibitishwa.`,'ok');
+  }else{
+   const {error:confirmError}=await db.rpc('admin_confirm_timetable_payment',{p_payment_id:paymentId});
+   if(confirmError)throw confirmError;
+   message('paymentAdminMsg',`AFTER PAYMENT: Malipo ya ${school.school_name} yamethibitishwa. Hatua inayofuata itafuata workflow ya Academic; shule nyingine hazijaathiriwa.`,'ok');
+  }
   await loadPaymentRequests();
  }catch(err){
   message('paymentAdminMsg','Imeshindikana kuthibitisha malipo: '+(err.message||err),'err');
-  btn.disabled=false;
+  btn.textContent=oldLabel;
  }
 });
 $('refreshPaymentsBtn').addEventListener('click',loadPaymentRequests);
