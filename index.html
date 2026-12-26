@@ -84,6 +84,7 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
    <select id="markAssignment" style="display:none" aria-hidden="true"></select>
    <div id="marksheetArea" class="table-wrap"></div><div id="marksMsg" class="message">Alama zitajihifadhi moja kwa moja baada ya kuingizwa.</div>
    <div id="reviewMarksArea" class="table-wrap"></div>
+   <div id="teacherPublishedResults" class="panel" style="margin-top:14px"><h3>RESULTS NOTIFICATIONS</h3><div id="teacherResultsNotice" class="message">Published results will appear here after Academic Office approval.</div><div id="teacherPublishedResultsList" class="table-wrap"></div></div>
    <div id="schoolLeaveTeacherSection" class="no-print">
     <hr><h2>LEAVE REQUEST – MAOMBI YA RUHUSA</h2>
     <p class="small">Jaza taarifa zote, weka sahihi, kagua PREVIEW, kisha SUBMIT. Ombi litaenda kwa Mkuu wa Shule iliyounganishwa na akaunti yako.</p>
@@ -265,7 +266,16 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
   </section>
 
   <section id="tab-materials" class="tab-panel"><h2>TEACHING MATERIALS</h2><p class="small">Materials za shule iliyochaguliwa.</p><div id="adminMaterialsList" class="table-wrap"></div></section>
-  <section id="tab-results" class="tab-panel"><h2>EXAMINATION AND RESULTS</h2><p class="small">Kagua mark sheets zilizowasilishwa na walimu.</p><div id="adminResultsList" class="table-wrap"></div></section>
+  <section id="tab-results" class="tab-panel"><h2>EXAMINATION AND RESULTS</h2>
+   <p class="small">LIVE MARKS MONITORING – angalia alama zinavyoingizwa na walimu. Matokeo ya jumla yatachakatwa mfumo unapothibitisha kuwa kila assignment na mwanafunzi ana alama.</p>
+   <div class="panel"><h3>LIVE MARKS MONITORING</h3><div id="liveMarksStatus" class="message">Inapakia taarifa za alama...</div><div id="adminResultsList" class="table-wrap"></div></div>
+   <div class="panel" style="margin-top:14px"><h3>GENERAL RESULTS – MATOKEO YA JUMLA</h3>
+    <div class="grid"><div><label>Examination</label><select id="generalExamSelect"><option value="">-- Select examination --</option></select></div><div><label>Class / Form</label><select id="generalClassSelect"><option value="">All classes</option></select></div></div>
+    <div id="generalResultsProgress" class="message">Chagua mtihani ili kuona maendeleo ya uingizaji wa alama.</div>
+    <div class="grid no-print"><button type="button" id="viewGeneralResultsBtn" class="secondary">VIEW GENERAL RESULTS</button><button type="button" id="downloadGeneralResultsBtn" class="secondary">DOWNLOAD GENERAL RESULTS</button><button type="button" id="generateGeneralResultsBtn" class="green">GENERATE RESULTS</button><button type="button" id="printGeneralResultsBtn" class="secondary">PRINT GENERAL RESULTS</button><button type="button" id="publishGeneralResultsBtn" class="danger">PUBLISH RESULTS</button></div>
+    <div id="generalResultsOutput" class="table-wrap"></div>
+   </div>
+  </section>
   <section id="tab-leave" class="tab-panel"><h2>LEAVE REQUESTS – MAOMBI YA RUHUSA</h2><p class="small">Mkuu wa Shule anaweza kukubali au kukataa maombi ya walimu wa shule iliyochaguliwa.</p><div id="adminLeaveList" class="table-wrap"></div></section>
   <section id="tab-print" class="tab-panel">
    <h2>VIEW, DOWNLOAD & PRINT TIMETABLE</h2>
@@ -295,7 +305,7 @@ const SUPABASE_URL = 'https://slyidqcwuhrxbmdnfaqy.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_Xz-B3XLqMZrLxdVtI3vytw_ZpEAlD_6';
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = id => document.getElementById(id);
-const state = {user:null, role:null, teacherAccount:null, schools:[], teachers:[], teacherAccounts:[], subjects:[], classes:[], requirements:[], assignments:[], timetable:[], drafts:[], currentDraftId:null, approvedDraftId:null, draftSequence:0};
+const state = {user:null, role:null, teacherAccount:null, schools:[], teachers:[], teacherAccounts:[], subjects:[], classes:[], requirements:[], assignments:[], timetable:[], drafts:[], currentDraftId:null, approvedDraftId:null, draftSequence:0, liveChannel:null, generatedGeneralResults:[]};
 let editingTeacherId=null;
 let editingSubjectId=null;
 let editingClassId=null;
@@ -451,6 +461,9 @@ async function enterAfterLogin(user){
  }
  state.role=role;$('teacherPortal').classList.add('hidden');$('app').classList.remove('hidden');
  await refresh();applySchoolLanguage(); if(['academic','headmaster','headteacher','mtaaluma'].includes(role)){ document.querySelectorAll('.tabs button').forEach(b=>{if(!(['print'].includes(b.dataset.tab)))b.classList.add('hidden')}); document.querySelectorAll('.pande-module-card').forEach(b=>{if(!(['materials','results'].includes(b.dataset.tab)||(['headmaster','headteacher'].includes(role)&&b.dataset.tab==='leave')))b.classList.add('hidden')}); document.querySelectorAll('.tab-panel').forEach(p=>{if(!(['tab-materials','tab-results','tab-print'].includes(p.id)||(['headmaster','headteacher'].includes(role)&&p.id==='tab-leave')))p.classList.remove('active')}); document.querySelector('.pande-module-card[data-tab=materials]')?.click(); } await loadAcademicModules();
+ if(state.liveChannel){db.removeChannel(state.liveChannel);state.liveChannel=null;}
+ state.liveChannel=db.channel('live-exam-marks-'+schoolId()).on('postgres_changes',{event:'*',schema:'public',table:'pande_exam_marks',filter:`school_id=eq.${schoolId()}`},()=>{loadAcademicModules().catch(console.error);}).subscribe();
+ if(!window.__examLiveRefresh){window.__examLiveRefresh=true;window.setInterval(()=>{if(state.role&&schoolId())loadAcademicModules().catch(console.error);if(state.teacherAccount)loadTeacherPublishedResults(state.teacherAccount).catch(console.error);},10000);}
 }
 async function loadTeacherPortal(account){
  const [{data:teacher,error:teacherError},{data:school,error:schoolError},{data:timetableRows,error:timetableError}]=await Promise.all([
@@ -503,12 +516,13 @@ async function loadTeacherPortal(account){
 
 const TANZANIA_EXAM_SUBJECTS=['Basic Mathematics','Advanced Mathematics','Mathematics','Physics','Chemistry','Biology','English Language','Kiswahili','Civics','History','Geography','Commerce','Book Keeping','Computer Science','Information and Computer Studies','Agriculture','Nutrition','Food and Nutrition','Textile and Garment Construction','Fine Art','Music','Physical Education','Sports','Bible Knowledge','Islamic Religious Education','Literature in English','Fasihi ya Kiswahili','Historia ya Tanzania na Maadili','Business Studies','Economics','Accountancy','Physics (Advanced)','Chemistry (Advanced)','Biology (Advanced)','Geography (Advanced)','History (Advanced)','Kiswahili (Advanced)','English Language (Advanced)','General Studies','Divinity','Arabic','French','Chinese','Additional Mathematics','Technical Drawing','Engineering Science','Electrical Engineering','Mechanical Engineering','Building Construction','Draughting','Agricultural Science','Computer Studies'];
 async function loadTeacherModules(account){
- const [{data:assignments,error:assignmentError},{data:schoolClasses,error:classError}]=await Promise.all([
+ const [{data:assignments,error:assignmentError},{data:schoolClasses,error:classError},{data:schoolAssignments,error:schoolAssignmentError}]=await Promise.all([
   db.from('teacher_subject_assignments').select('id,subject_id,class_id,subjects(subject_name),school_classes(form_level,stream)').eq('school_id',account.school_id).eq('teacher_id',account.teacher_id),
-  db.from('school_classes').select('id,form_level,stream,education_level').eq('school_id',account.school_id).order('form_level')
+  db.from('school_classes').select('id,form_level,stream,education_level').eq('school_id',account.school_id).order('form_level'),
+  db.from('teacher_subject_assignments').select('id,teacher_id,subject_id,class_id,subjects(subject_name),school_classes(form_level,stream)').eq('school_id',account.school_id)
  ]);
- if(assignmentError)throw assignmentError;if(classError)throw classError;
- window.pandeAssignments=assignments||[];
+ if(assignmentError)throw assignmentError;if(classError)throw classError;if(schoolAssignmentError)throw schoolAssignmentError;
+ window.pandeAssignments=assignments||[];window.pandeSchoolAssignments=schoolAssignments||window.pandeAssignments;
  const formOrder={'Form One':1,'Form Two':2,'Form Three':3,'Form Four':4,'Form Five':5,'Form Six':6};
  const classes=(schoolClasses||[]).filter(c=>c.form_level).sort((a,b)=>(formOrder[a.form_level]||99)-(formOrder[b.form_level]||99)||String(a.stream||'').localeCompare(String(b.stream||'')));
  $('markClass').innerHTML='<option value="">-- Chagua kidato --</option>'+classes.map(c=>`<option value="${esc(c.id)}">${esc(c.form_level)}${c.stream?' - '+esc(c.stream):''}</option>`).join('');
@@ -518,7 +532,7 @@ async function loadTeacherModules(account){
  const yearNow=new Date().getFullYear();
  $('examYear').outerHTML=`<select id="examYear"><option value="">-- Chagua mwaka --</option>${Array.from({length:11},(_,i)=>yearNow-5+i).map(y=>`<option value="${y}" ${y===yearNow?'selected':''}>${y}</option>`).join('')}</select>`;
  $('markClass').onchange=()=>buildMarksheet(account);$('markSubject').onchange=()=>buildMarksheet(account);
- await loadMaterials(account.school_id);await buildMarksheet(account);
+ await loadMaterials(account.school_id);await buildMarksheet(account);await loadTeacherPublishedResults(account);if(!window.__teacherResultsRefresh){window.__teacherResultsRefresh=true;window.setInterval(()=>{if(state.teacherAccount)loadTeacherPublishedResults(state.teacherAccount).catch(console.error);},10000);}
 }
 async function loadMaterials(sid){const {data,error}=await db.from('pande_teaching_materials').select('*').eq('school_id',sid).order('created_at',{ascending:false});if(error)throw error;const html=(data||[]).map(m=>`<tr><td>${esc(m.material_type)}</td><td>${esc(m.title||'')}</td><td>${esc(m.class_name||'')}</td><td>${esc(m.subject_name||'')}</td><td><a href="${esc(m.file_url)}" target="_blank" rel="noopener">Fungua / Download</a></td><td>${esc(m.status||'Submitted')}</td></tr>`).join('');const table=`<table><thead><tr><th>Aina</th><th>Jina</th><th>Darasa</th><th>Somo</th><th>Faili</th><th>Status</th></tr></thead><tbody>${html||'<tr><td colspan="6">Hakuna materials bado.</td></tr>'}</tbody></table>`;$('materialsList').innerHTML=table;if($('adminMaterialsList'))$('adminMaterialsList').innerHTML=table;}
 async function buildMarksheet(account){const classId=$('markClass')?.value,subjectName=$('markSubject')?.value;if(!classId||!subjectName){$('marksheetArea').innerHTML='<p>Chagua kidato na somo ili mfumo ulete orodha ya wanafunzi.</p>';return;}const a=(window.pandeAssignments||[]).find(x=>String(x.class_id)===String(classId)&&String(x.subjects?.subject_name||'').trim().toLowerCase()===subjectName.trim().toLowerCase());if(!a){$('markAssignment').value='';$('marksheetArea').innerHTML='<p class="small">Somo hili halijapangiwa mwalimu huyu katika kidato ulichochagua. Chagua somo alilopangiwa na shule.</p>';return;}$('markAssignment').value=a.id;const {data:students,error}=await db.from('students').select('id,full_name,admission_number').eq('school_id',account.school_id).eq('class_id',a.class_id).order('full_name');if(error){$('marksheetArea').innerHTML='<p class="small">Orodha ya wanafunzi haipatikani. Hakikisha jedwali students lina school_id, class_id, full_name.</p>';return;}window.pandeStudents=students||[];$('marksheetArea').innerHTML=`<table><thead><tr><th>Admission No.</th><th>Jina la Mwanafunzi</th><th>Marks (0-100)</th></tr></thead><tbody>${window.pandeStudents.map(st=>`<tr data-student="${esc(st.id)}"><td>${esc(st.admission_number||'')}</td><td>${esc(st.full_name||'')}</td><td><input type="number" min="0" max="100" class="student-mark" style="width:100px"></td></tr>`).join('')}</tbody></table>`;}
@@ -532,6 +546,7 @@ $('marksheetArea')?.addEventListener('change',async e=>{
   if(!acc||!assignmentId||!classId||!subjectName||!examName||!examYear)throw Error('Chagua aina ya mtihani, mwaka, kidato na somo kwanza.');
   if(markText==='')return;const marks=Number(markText);if(!Number.isFinite(marks)||marks<0||marks>100)throw Error('Alama ziwe kati ya 0 na 100.');
   const studentId=input.closest('tr')?.dataset.student;if(!studentId)throw Error('Mwanafunzi hakutambuliwa.');
+  const {data:existingMark,error:existingError}=await db.from('pande_exam_marks').select('status').eq('assignment_id',assignmentId).eq('exam_name',examName).eq('academic_year',examYear).eq('student_id',studentId).maybeSingle();if(existingError)throw existingError;if(String(existingMark?.status||'').toLowerCase()==='published')throw Error('Matokeo haya tayari yamechapishwa na Ofisi ya Taaluma. Huwezi kubadilisha alama zilizochapishwa.');
   message('marksMsg','Inahifadhi alama...');
   const {error}=await db.from('pande_exam_marks').upsert({school_id:acc.school_id,teacher_id:acc.teacher_id,assignment_id:assignmentId,exam_name:examName,academic_year:examYear,student_id:studentId,marks,status:'Submitted'},{onConflict:'assignment_id,exam_name,academic_year,student_id'});
   if(error)throw error;message('marksMsg','Alama zimejihifadhi moja kwa moja na kuwasilishwa kwa Ofisi ya Taaluma.');
@@ -573,8 +588,93 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-leav
  const id=b.dataset.leaveId,decision=b.dataset.leaveDecision,comment=document.querySelector(`[data-leave-comment="${CSS.escape(id)}"]`)?.value?.trim()||'';
  const {error}=await db.from('pande_leave_requests').update({status:decision,headmaster_comment:comment,reviewed_by:state.user.id,reviewed_at:new Date().toISOString()}).eq('id',id).eq('school_id',schoolId());if(error)throw error;await loadAdminLeaveRequests();
  }catch(err){alert(err.message||'Imeshindikana kuhifadhi uamuzi.');}});
-async function loadAcademicModules(){if(!schoolId())return;await loadMaterials(schoolId());await loadAdminLeaveRequests();const {data,error}=await db.from('pande_exam_marks').select('*,school_teachers(full_name),students(full_name)').eq('school_id',schoolId()).order('created_at',{ascending:false});if(error){$('adminResultsList').innerHTML=`<p>${esc(error.message)}</p>`;return;}const rows=(data||[]).map(m=>`<tr><td>${esc(m.exam_name)}</td><td>${esc(m.school_teachers?.full_name||'')}</td><td>${esc(m.students?.full_name||'')}</td><td>${esc(m.marks)}</td><td>${esc(m.status)}</td><td>${state.role==='headmaster'||state.role==='headteacher'?`<button data-approve-mark="${esc(m.id)}">Approve</button>`:`Awaiting Headmaster`}</td></tr>`).join('');$('adminResultsList').innerHTML=`<table><thead><tr><th>Exam</th><th>Teacher</th><th>Student</th><th>Marks</th><th>Status</th><th>Action</th></tr></thead><tbody>${rows||'<tr><td colspan="6">Hakuna matokeo.</td></tr>'}</tbody></table>`;}
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-approve-mark]');if(!b)return;const {error}=await db.from('pande_exam_marks').update({status:'Approved',approved_by:state.user.id,approved_at:new Date().toISOString()}).eq('id',b.dataset.approveMark);if(error)alert(error.message);else await loadAcademicModules();});
+function examKey(name,year){return `${String(name||'').trim()}||${Number(year)}`;}
+function resultExamLabel(x){return `${x.exam_name} (${x.academic_year})`;}
+function resultClassLabel(c){return `${c.form_level||''}${c.stream?' - '+c.stream:''}`.trim();}
+async function fetchSchoolExamData(sid,examName=null,year=null){
+ const [{data:marks,error:marksError},{data:assignments,error:assignError},{data:students,error:studentsError},{data:classes,error:classesError}]=await Promise.all([
+  db.from('pande_exam_marks').select('*,school_teachers(full_name),students(id,full_name,admission_number)').eq('school_id',sid).order('created_at',{ascending:false}),
+  db.from('teacher_subject_assignments').select('id,teacher_id,class_id,subjects(subject_name),school_classes(form_level,stream)').eq('school_id',sid),
+  db.from('students').select('id,full_name,admission_number,class_id').eq('school_id',sid),
+  db.from('school_classes').select('id,form_level,stream').eq('school_id',sid)
+ ]);
+ if(marksError)throw marksError;if(assignError)throw assignError;if(studentsError)throw studentsError;if(classesError)throw classesError;
+ let filtered=marks||[];if(examName!==null)filtered=filtered.filter(m=>m.exam_name===examName&&Number(m.academic_year)===Number(year));
+ return {marks:filtered,allMarks:marks||[],assignments:assignments||[],students:students||[],classes:classes||[]};
+}
+function examOptionsFromMarks(marks){const map=new Map();(marks||[]).forEach(m=>map.set(examKey(m.exam_name,m.academic_year),{exam_name:m.exam_name,academic_year:Number(m.academic_year)}));return [...map.values()].sort((a,b)=>b.academic_year-a.academic_year||String(a.exam_name).localeCompare(String(b.exam_name)));}
+function calculateGeneralResults(data){
+ const {marks,assignments,students,classes}=data;
+ const assignmentIds=new Set(assignments.map(a=>String(a.id)));
+ const relevant=marks.filter(m=>assignmentIds.has(String(m.assignment_id)));
+ const byClass=new Map();
+ classes.forEach(c=>{const classAssignments=assignments.filter(a=>String(a.class_id)===String(c.id));if(!classAssignments.length)return;const classStudents=students.filter(st=>String(st.class_id)===String(c.id));const expected=classAssignments.length*classStudents.length;const markRows=relevant.filter(m=>classAssignments.some(a=>String(a.id)===String(m.assignment_id)));const present=new Set(markRows.map(m=>`${m.assignment_id}::${m.student_id}`));
+  const complete=expected>0&&present.size>=expected;
+  const rows=classStudents.map(st=>{const subjectMarks=classAssignments.map(a=>{const row=markRows.find(m=>String(m.assignment_id)===String(a.id)&&String(m.student_id)===String(st.id));return {subject:a.subjects?.subject_name||'Subject',marks:row?Number(row.marks):null,status:row?.status||'Missing'};});const valid=subjectMarks.filter(x=>Number.isFinite(x.marks));const total=valid.reduce((n,x)=>n+x.marks,0);return {student:st,subjectMarks,total,average:valid.length?total/valid.length:0,entered:valid.length,expected:classAssignments.length};}).sort((a,b)=>b.total-a.total||String(a.student.full_name).localeCompare(String(b.student.full_name)));
+  let rank=0,lastTotal=null;rows.forEach((r,i)=>{if(lastTotal===null||r.total!==lastTotal)rank=i+1;r.position=rank;lastTotal=r.total;});
+  byClass.set(String(c.id),{classInfo:c,classLabel:resultClassLabel(c),assignments:classAssignments,students:classStudents,expected,entered:present.size,complete,rows});
+ });
+ const expected=[...byClass.values()].reduce((n,c)=>n+c.expected,0),entered=[...byClass.values()].reduce((n,c)=>n+c.entered,0);
+ return {byClass,expected,entered,complete:expected>0&&entered>=expected};
+}
+function renderGeneralResults(result,classFilter=''){
+ const output=$('generalResultsOutput');if(!output)return;
+ const classes=[...result.byClass.values()].filter(c=>!classFilter||String(c.classInfo.id)===String(classFilter));
+ if(!classes.length){output.innerHTML='<p class="small">Hakuna data ya matokeo kwa uchaguzi huu.</p>';return;}
+ output.innerHTML=classes.map(c=>`<h3>${esc(c.classLabel)} ${c.complete?'<span class="badge">COMPLETE</span>':'<span class="badge">INCOMPLETE</span>'}</h3><p class="small">Alama zilizopatikana: ${c.entered}/${c.expected}</p><div class="table-wrap"><table><thead><tr><th>Position</th><th>Admission No.</th><th>Student Name</th>${c.assignments.map(a=>`<th>${esc(a.subjects?.subject_name||'Subject')}</th>`).join('')}<th>Total</th><th>Average</th></tr></thead><tbody>${c.rows.map(r=>`<tr><td>${r.position||'—'}</td><td>${esc(r.student.admission_number||'')}</td><td>${esc(r.student.full_name||'')}</td>${r.subjectMarks.map(m=>`<td>${m.marks===null?'—':m.marks}</td>`).join('')}<td>${r.total}</td><td>${r.average.toFixed(2)}</td></tr>`).join('')||'<tr><td colspan="6">No student records.</td></tr>'}</tbody></table></div>`).join('');
+}
+function generalResultsCsv(result,classFilter=''){
+ const lines=[['Class','Position','Admission Number','Student Name','Subject','Marks','Total','Average']];
+ [...result.byClass.values()].filter(c=>!classFilter||String(c.classInfo.id)===String(classFilter)).forEach(c=>c.rows.forEach(r=>r.subjectMarks.forEach(m=>lines.push([c.classLabel,r.position,r.student.admission_number||'',r.student.full_name||'',m.subject,m.marks??'',r.total,r.average.toFixed(2)]))));
+ return '\ufeff'+lines.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+}
+function downloadTextFile(name,textValue,mime='text/csv;charset=utf-8'){const blob=new Blob([textValue],{type:mime});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);}
+function printResultsHtml(title,html){const w=window.open('','_blank');if(!w){alert('Ruhusu pop-up ili kuchapisha matokeo.');return;}w.document.write(`<!doctype html><html><head><title>${esc(title)}</title><style>body{font:12px Arial;padding:20px}h2,h3{text-align:center}table{width:100%;border-collapse:collapse;margin:10px 0 20px}th,td{border:1px solid #333;padding:5px;text-align:left}th{background:#eee}@media print{button{display:none}}</style></head><body><h2>${esc(title)}</h2>${html}</body></html>`);w.document.close();w.focus();w.print();}
+async function refreshGeneralResults(){
+ if(!schoolId())return;const data=await fetchSchoolExamData(schoolId());const exams=examOptionsFromMarks(data.allMarks);const sel=$('generalExamSelect');const old=sel.value;const oldClass=$('generalClassSelect').value;sel.innerHTML='<option value="">-- Select examination --</option>'+exams.map(x=>`<option value="${esc(examKey(x.exam_name,x.academic_year))}">${esc(resultExamLabel(x))}</option>`).join('');if(exams.some(x=>examKey(x.exam_name,x.academic_year)===old))sel.value=old;
+ $('generalClassSelect').innerHTML='<option value="">All classes</option>'+data.classes.map(c=>`<option value="${esc(c.id)}">${esc(resultClassLabel(c))}</option>`).join('');if(data.classes.some(c=>String(c.id)===oldClass))$('generalClassSelect').value=oldClass;
+ const key=sel.value;if(!key){$('generalResultsProgress').textContent='Hakuna mtihani uliochaguliwa.';return;}
+ const [name,yr]=key.split('||');const examData=await fetchSchoolExamData(schoolId(),name,Number(yr));const calc=calculateGeneralResults(examData);$('generalResultsProgress').textContent=`Live progress: ${calc.entered}/${calc.expected} marks entered. ${calc.complete?'All assigned marks are complete. Results are ready for generation and review.':'Waiting for teachers to complete all assigned marks.'}`;
+ state.generatedGeneralResults=calc;renderGeneralResults(calc,$('generalClassSelect').value);
+}
+async function publishGeneralResults(){
+ if(!['admin','administrator','academic','mtaaluma','headmaster','headteacher'].includes(state.role))throw Error('Huna ruhusa ya kuchapisha matokeo.');
+ const key=$('generalExamSelect').value;if(!key)throw Error('Chagua mtihani kwanza.');const [name,yr]=key.split('||');const data=await fetchSchoolExamData(schoolId(),name,Number(yr));const calc=calculateGeneralResults(data);if(!calc.complete)throw Error('Huwezi kuchapisha. Bado kuna alama ambazo walimu hawajamaliza kuingiza.');
+ const {error}=await db.from('pande_exam_marks').update({status:'Published'}).eq('school_id',schoolId()).eq('exam_name',name).eq('academic_year',Number(yr));if(error)throw error;
+ $('generalResultsProgress').textContent='RESULTS PUBLISHED. Teachers will receive the publication notification in their accounts.';await refreshGeneralResults();await loadAcademicModules();
+}
+async function loadTeacherPublishedResults(account){
+ const wrap=$('teacherPublishedResultsList');if(!wrap)return;const ids=(window.pandeAssignments||[]).map(a=>a.id);if(!ids.length){wrap.innerHTML='<p class="small">Hakuna masomo/madarasa yaliyopangiwa akaunti hii.</p>';return;}
+ const {data:marks,error}=await db.from('pande_exam_marks').select('*,students(id,full_name,admission_number,class_id)').eq('school_id',account.school_id).eq('status','Published').order('created_at',{ascending:false});
+ if(error){wrap.innerHTML=`<p class="small">${esc(error.message)}</p>`;return;}
+ const teacherClassIds=new Set((window.pandeAssignments||[]).map(a=>String(a.class_id)));const assignedMarks=(marks||[]).filter(m=>teacherClassIds.has(String(m.students?.class_id||'')) || ids.includes(m.assignment_id));
+ if(!assignedMarks.length){$('teacherResultsNotice').textContent='No published results yet. Results notification will appear here after Academic Office publishes.';wrap.innerHTML='';return;}
+ $('teacherResultsNotice').textContent='RESULTS ALREADY PUBLISHED FROM ACADEMIC OFFICE';
+ const groups=new Map();assignedMarks.forEach(m=>{const k=examKey(m.exam_name,m.academic_year);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(m);});
+ wrap.innerHTML=[...groups.entries()].map(([k,rows])=>{const [exam,year]=k.split('||');const byStudent=new Map();rows.forEach(m=>{const st=m.students||{};const id=st.id||m.student_id;if(!byStudent.has(id))byStudent.set(id,{student:st,marks:[]});byStudent.get(id).marks.push(m);});const table=`<h3>${esc(exam)} – ${esc(year)}</h3><table><thead><tr><th>Class</th><th>Admission No.</th><th>Student</th><th>Subject</th><th>Marks</th></tr></thead><tbody>${rows.map(m=>{const a=(window.pandeSchoolAssignments||window.pandeAssignments||[]).find(x=>String(x.id)===String(m.assignment_id));return `<tr><td>${esc(a?.school_classes?.form_level||'')}${a?.school_classes?.stream?' - '+esc(a.school_classes.stream):''}</td><td>${esc(m.students?.admission_number||'')}</td><td>${esc(m.students?.full_name||'')}</td><td>${esc(a?.subjects?.subject_name||'')}</td><td>${esc(m.marks)}</td></tr>`;}).join('')}</tbody></table>`;return `<div class="panel"><h3>${esc(exam)} (${esc(year)})</h3><button type="button" class="secondary" data-teacher-result-print="${esc(k)}">PRINT</button> <button type="button" class="secondary" data-teacher-result-download="${esc(k)}">DOWNLOAD</button><div id="teacher-result-${esc(k.replace(/[^a-z0-9]/gi,''))}">${table}</div></div>`;}).join('');
+ wrap.dataset.results=JSON.stringify(assignedMarks.map(m=>({id:m.id,exam_name:m.exam_name,academic_year:m.academic_year,student_id:m.student_id,student_name:m.students?.full_name||'',admission_number:m.students?.admission_number||'',assignment_id:m.assignment_id,marks:m.marks})))
+}
+async function loadAcademicModules(){if(!schoolId())return;await loadMaterials(schoolId());await loadAdminLeaveRequests();let data;try{data=await fetchSchoolExamData(schoolId());}catch(error){$('adminResultsList').innerHTML=`<p>${esc(error.message)}</p>`;return;}
+ const rows=data.allMarks.map(m=>`<tr><td>${esc(m.exam_name)} (${esc(m.academic_year)})</td><td>${esc(m.school_teachers?.full_name||'')}</td><td>${esc(m.students?.full_name||'')}</td><td>${esc(m.marks)}</td><td>${esc(m.status||'Submitted')}</td><td>${m.status==='Published'?'Published':`<span class="small">Live</span>`}</td></tr>`).join('');
+ $('adminResultsList').innerHTML=`<table><thead><tr><th>Exam / Year</th><th>Teacher</th><th>Student</th><th>Marks</th><th>Status</th><th>Live state</th></tr></thead><tbody>${rows||'<tr><td colspan="6">Hakuna alama zilizowekwa bado.</td></tr>'}</tbody></table>`;
+ $('liveMarksStatus').textContent=`LIVE MONITORING: ${data.allMarks.length} mark entries currently recorded for this school. This view refreshes automatically.`;
+ await refreshGeneralResults();
+}
+
+$('generalExamSelect')?.addEventListener('change',refreshGeneralResults);
+$('generalClassSelect')?.addEventListener('change',()=>{if(state.generatedGeneralResults)renderGeneralResults(state.generatedGeneralResults,$('generalClassSelect').value);});
+$('viewGeneralResultsBtn')?.addEventListener('click',refreshGeneralResults);
+$('generateGeneralResultsBtn')?.addEventListener('click',async()=>{try{const key=$('generalExamSelect').value;if(!key)throw Error('Chagua mtihani kwanza.');const [name,yr]=key.split('||');const data=await fetchSchoolExamData(schoolId(),name,Number(yr));const calc=calculateGeneralResults(data);state.generatedGeneralResults=calc;renderGeneralResults(calc,$('generalClassSelect').value);$('generalResultsProgress').textContent=calc.complete?'All marks complete. General results generated automatically and ready for office review.':`Results are provisional: ${calc.entered}/${calc.expected} marks entered. Missing marks remain.`;}catch(e){$('generalResultsProgress').textContent=e.message;}});
+$('downloadGeneralResultsBtn')?.addEventListener('click',()=>{if(!state.generatedGeneralResults)return alert('Chagua mtihani kwanza.');const key=$('generalExamSelect').value;downloadTextFile(`GENERAL_RESULTS_${key.replace(/[^a-z0-9_-]/gi,'_')}.csv`,generalResultsCsv(state.generatedGeneralResults,$('generalClassSelect').value));});
+$('printGeneralResultsBtn')?.addEventListener('click',()=>{if(!state.generatedGeneralResults)return alert('Chagua mtihani kwanza.');printResultsHtml('GENERAL EXAMINATION RESULTS',$('generalResultsOutput').innerHTML);});
+$('publishGeneralResultsBtn')?.addEventListener('click',async()=>{if(!confirm('Publish these general results to all teachers assigned to the relevant classes?'))return;try{await publishGeneralResults();alert('Results published successfully.');}catch(e){alert(e.message||'Imeshindikana kuchapisha matokeo.');}});
+document.addEventListener('click',async e=>{
+ const print=e.target.closest('[data-teacher-result-print]'),download=e.target.closest('[data-teacher-result-download]');if(!print&&!download)return;
+ const k=(print||download).dataset.teacherResultPrint||(print||download).dataset.teacherResultDownload;const rows=JSON.parse($('teacherPublishedResultsList').dataset.results||'[]').filter(x=>examKey(x.exam_name,x.academic_year)===k);
+ const html=`<table><thead><tr><th>Class</th><th>Admission No.</th><th>Student</th><th>Subject</th><th>Marks</th></tr></thead><tbody>${rows.map(m=>{const a=(window.pandeSchoolAssignments||window.pandeAssignments||[]).find(x=>String(x.id)===String(m.assignment_id));return `<tr><td>${esc(a?.school_classes?.form_level||'')}${a?.school_classes?.stream?' - '+esc(a.school_classes.stream):''}</td><td>${esc(m.admission_number)}</td><td>${esc(m.student_name)}</td><td>${esc(a?.subjects?.subject_name||'')}</td><td>${esc(m.marks)}</td></tr>`;}).join('')}</tbody></table>`;
+ if(print)printResultsHtml('PUBLISHED CLASS RESULTS',html);else downloadTextFile(`PUBLISHED_RESULTS_${k.replace(/[^a-z0-9_-]/gi,'_')}.csv`,[['Class','Admission No','Student','Subject','Marks'],...rows.map(m=>{const a=(window.pandeSchoolAssignments||window.pandeAssignments||[]).find(x=>String(x.id)===String(m.assignment_id));return [a?.school_classes?.form_level||'',m.admission_number,m.student_name,a?.subjects?.subject_name||'',m.marks];})].map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n'));
+});
+
 
 $('teacherPrintBtn').addEventListener('click',()=>window.print());
 $('loginBtn').addEventListener('click',async()=>{
@@ -670,7 +770,7 @@ $('cancelAssignmentEdit').addEventListener('click',resetAssignmentForm);
 $('assignmentsTable').addEventListener('click',async e=>{const edit=e.target.closest('[data-edit-assignment]'),del=e.target.closest('[data-delete-assignment]');if(edit){const a=state.assignments.find(x=>x.id===edit.dataset.editAssignment);if(!a)return;editingAssignmentId=a.id;$('assignTeacher').value=a.teacher_id;$('assignSubject').value=a.subject_id;$('assignClass').value=a.class_id;$('assignPeriods').value=a.weekly_periods;$('saveAssignment').textContent='Update Assignment';$('cancelAssignmentEdit').style.display='inline-block';return;}if(del){if(!confirm('Delete this teacher assignment?'))return;try{const {error}=await db.from('teacher_subject_assignments').delete().eq('id',del.dataset.deleteAssignment).eq('school_id',schoolId());if(error)throw error;message('assignmentMsg','Assignment deleted successfully.');await loadSchoolData();}catch(err){message('assignmentMsg',err.message,'err');}}});
 $('saveAssignment').addEventListener('click',async()=>{clearMessage('assignmentMsg');try{requireSchool();const teacher_id=$('assignTeacher').value,subject_id=$('assignSubject').value,class_id=$('assignClass').value,n=Number($('assignPeriods').value);if(!teacher_id||!subject_id||!class_id||!n||n<1)throw new Error('Complete all assignment fields.');const payload={school_id:schoolId(),teacher_id,subject_id,class_id,weekly_periods:n};const q=editingAssignmentId?db.from('teacher_subject_assignments').update(payload).eq('id',editingAssignmentId).eq('school_id',schoolId()):db.from('teacher_subject_assignments').insert(payload);const {error}=await q;if(error)throw error;message('assignmentMsg',editingAssignmentId?'Assignment updated successfully.':'Assignment saved successfully.');resetAssignmentForm();await loadSchoolData();}catch(e){message('assignmentMsg',e.message,'err');}});
 document.querySelectorAll('.tabs button, .pande-module-card').forEach(btn=>btn.addEventListener('click',()=>{
- if(['materials','results','leave'].includes(btn.dataset.tab) && !/pande/i.test(String(state.schools.find(x=>x.id===schoolId())?.school_name||''))){message('globalMsg','Chagua kwanza shule ya PANDE ili kufungua huduma hizi.','err');return;}
+ if(['materials','results','leave'].includes(btn.dataset.tab) && !schoolId()){message('globalMsg','Chagua shule kwanza ili kufungua huduma hizi.','err');return;}
  document.querySelectorAll('.tabs button, .pande-module-card').forEach(b=>b.classList.remove('active'));document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
  btn.classList.add('active');$('tab-'+btn.dataset.tab).classList.add('active');
 }));
