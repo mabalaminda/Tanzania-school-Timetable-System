@@ -72,22 +72,22 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
    <div id="teacherScheduleOutput" class="table-wrap"><p class="small">Ratiba ya mwalimu itaonekana hapa baada ya Admin kutengeneza na kuhifadhi ratiba ya shule.</p></div>
    <button id="teacherPrintBtn" class="secondary no-print" type="button">PRINT MY TIMETABLE</button>
    <hr><h2>TEACHING MATERIALS</h2>
-   <div class="grid no-print"><div><label>Aina ya Material</label><select id="materialType"><option>Scheme of Work</option><option>Lesson Plans</option><option>Notices</option><option>Tests</option><option>Examinations</option><option>Videos</option><option>Teaching Resources</option></select></div><div><label>Darasa / Kidato</label><input id="materialClass" placeholder="Mfano Form II" required></div><div><label>Somo</label><input id="materialSubject" placeholder="Jina la somo" required></div><div><label>Mwaka wa masomo</label><input id="materialAcademicYear" type="number" min="2020" max="2100" value="2026" required></div><div><label>Chagua faili</label><input id="materialFile" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.mp4,.mov,.jpg,.png"></div></div>
-   <button id="uploadMaterialBtn" class="no-print" type="button">UPLOAD MATERIAL</button><p class="small">Baada ya kupakia, document itakaguliwa na Ofisi ya Taaluma, kisha Mkuu wa Shule. Document iliyokamilika itarudi hapa ikiwa na maoni na uthibitisho.</p><div id="materialMsg" class="message"></div><div id="materialsList" class="table-wrap"></div>
+   <div class="grid no-print"><div><label>Aina ya Material</label><select id="materialType"><option>Scheme of Work</option><option>Lesson Plans</option><option>Notices</option><option>Tests</option><option>Examinations</option><option>Videos</option><option>Teaching Resources</option></select></div><div><label>Darasa / Kidato</label><select id="materialClass"><option value="">-- Chagua darasa --</option></select><small id="materialClassHelp" class="small">Chagua aina ya material kwanza.</small></div><div><label>Somo</label><select id="materialSubject"><option value="">-- Chagua somo --</option></select></div><div><label>Chagua faili</label><input id="materialFile" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.mp4,.mov,.jpg,.png"></div></div>
+   <button id="uploadMaterialBtn" class="no-print" type="button">UPLOAD MATERIAL</button><div id="materialMsg" class="message"></div><div id="materialsList" class="table-wrap"></div>
    <hr><h2>EXAMINATION AND RESULTS</h2><p class="small">Mark sheet itaonyesha masomo na madarasa aliyopangiwa mwalimu.</p>
    <div class="grid no-print"><div><label>Mtihani</label><input id="examName" placeholder="Mfano Midterm Examination"></div><div><label>Mwaka</label><input id="examYear" type="number" value="2026"></div><div><label>Somo / Assignment</label><select id="markAssignment"></select></div></div>
-   <button id="createMarksheetBtn" class="no-print" type="button">CREATE MARKSHEET</button><div id="marksheetArea" class="table-wrap"></div><button id="saveMarksBtn" class="no-print" type="button">SAVE MARKS</button><div id="marksMsg" class="message"></div>
+   <div id="marksheetArea" class="table-wrap"></div><button id="saveMarksBtn" class="no-print" type="button">SAVE MARKS</button><div id="marksMsg" class="message"></div>
    <div id="reviewMarksArea" class="table-wrap"></div>
-   <div id="schoolLeaveTeacherSection" class="no-print" style="display:none">
+   <div id="pandeLeaveTeacherSection" class="no-print" style="display:none">
     <hr><h2>LEAVE REQUEST – MAOMBI YA RUHUSA</h2>
-    <p class="small">Jaza fomu kuomba ruhusa. Ombi lako litatumwa kwa Mkuu wa Shule yako kwa ajili ya uamuzi.</p>
-    <button id="requestPermissionBtn" type="button">REQUEST PERMISSION</button><div id="leaveRequestForm" style="display:none"><div class="grid">
+    <p class="small">Jaza fomu kuomba ruhusa. Ombi lako litatumwa kwa Mkuu wa Shule ya Pande kwa ajili ya uamuzi.</p>
+    <div class="grid">
      <div><label>Aina ya ruhusa *</label><select id="leaveType"><option value="Annual leave">Annual leave</option><option value="Sick leave">Sick leave</option><option value="Emergency leave">Emergency leave</option><option value="Permission">Permission / Ruhusa ya muda</option><option value="Other">Nyingine</option></select></div>
      <div><label>Tarehe ya kuanza *</label><input id="leaveStart" type="date"></div>
      <div><label>Tarehe ya kurudi *</label><input id="leaveEnd" type="date"></div>
     </div>
     <label>Sababu ya kuomba ruhusa *</label><textarea id="leaveReason" rows="3" style="width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:7px"></textarea>
-    <button id="submitLeaveBtn" type="button">SUBMIT YOUR REQUEST</button></div>
+    <button id="submitLeaveBtn" type="button">TUMA OMBI KWA MKUU WA SHULE</button>
     <div id="leaveMsg" class="message"></div>
     <h3>Hali ya Maombi Yangu</h3><div id="teacherLeaveList" class="table-wrap"></div>
    </div>
@@ -109,7 +109,7 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
    <div id="globalMsg" class="message"></div>
   </section>
 
-  <section id="schoolModulesPanel" class="panel hidden">
+  <section id="pandeModulesPanel" class="panel hidden">
    <h2 id="openedSchoolHeading">DASHBOARD YA SHULE</h2>
    <p class="small">Chagua huduma unayotaka kutumia katika shule hii.</p>
    <div class="grid pande-module-grid">
@@ -247,11 +247,9 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
     <div id="timetableOutput"><p class="small">Baada ya GENERATE, ratiba ya jumla ya shule nzima itaonekana hapa moja kwa moja. Kisha chagua darasa/mkondo au mwalimu na bonyeza VIEW TIMETABLE.</p></div>
   </section>
 
-  <section id="tab-materials" class="tab-panel"><h2>TEACHING MATERIALS</h2><p class="small">Kagua materials za shule iliyochaguliwa. Ofisi ya Taaluma hukagua kwanza; Mkuu wa Shule hufanya uthibitisho wa mwisho.</p>
-   <div class="panel" id="officeAssetsPanel"><h3>OFFICE SIGNATURE & SCHOOL STAMP</h3><p class="small">Pakia saini na mhuri mara moja kwa akaunti ya Ofisi ya Taaluma au Mkuu wa Shule. Mfumo utavitumia kwenye uthibitisho wa documents.</p><div class="grid"><div><label>Saini (PNG/JPG)</label><input id="officeSignatureFile" type="file" accept="image/png,image/jpeg"></div><div><label>Mhuri wa shule (PNG/JPG)</label><input id="officeStampFile" type="file" accept="image/png,image/jpeg"></div></div><button id="saveOfficeAssetsBtn" type="button">SAVE SIGNATURE & STAMP</button><div id="officeAssetsMsg" class="message"></div></div>
-   <div id="adminMaterialsList" class="table-wrap"></div></section>
+  <section id="tab-materials" class="tab-panel"><h2>TEACHING MATERIALS</h2><p class="small">Materials zote za Pande Secondary School.</p><div id="adminMaterialsList" class="table-wrap"></div></section>
   <section id="tab-results" class="tab-panel"><h2>EXAMINATION AND RESULTS</h2><p class="small">Kagua mark sheets zilizowasilishwa na walimu.</p><div id="adminResultsList" class="table-wrap"></div></section>
-  <section id="tab-leave" class="tab-panel"><h2>LEAVE REQUESTS – MAOMBI YA RUHUSA</h2><p class="small">Mkuu wa Shule anaweza kukubali au kukataa maombi ya walimu wa shule iliyochaguliwa.</p><div id="adminLeaveList" class="table-wrap"></div></section>
+  <section id="tab-leave" class="tab-panel"><h2>LEAVE REQUESTS – MAOMBI YA RUHUSA YA PANDE</h2><p class="small">Mkuu wa Shule anaweza kukubali au kukataa maombi ya walimu wa Pande.</p><div id="adminLeaveList" class="table-wrap"></div></section>
   <section id="tab-print" class="tab-panel">
    <h2>VIEW, DOWNLOAD & PRINT TIMETABLE</h2>
    <p class="small">Generate the timetable first. Then select Whole School, a Class & Stream, or an Individual Teacher timetable.</p>
@@ -335,17 +333,17 @@ function options(el,items,labelFn,placeholder='-- Chagua --'){el.innerHTML=`<opt
 async function run(action){try{return await action();}catch(e){console.error(e);throw e;}}
 function updatePandeModules(){
  const selected=state.schools.find(s=>String(s.id)===String(schoolId()));
- const hasSchool=!!selected;
- const panel=$('schoolModulesPanel');
+ const isPande=!!selected && /pande/i.test(String(selected.school_name||''));
+ const panel=$('pandeModulesPanel');
  if(panel){
-  panel.classList.toggle('hidden',!hasSchool);
-  $('openedSchoolHeading').textContent=hasSchool?`${selected.school_name} – DASHBOARD`: 'DASHBOARD YA SHULE';
+  panel.classList.toggle('hidden',!isPande);
+  $('openedSchoolHeading').textContent=isPande?`${selected.school_name} – DASHBOARD`: 'DASHBOARD YA SHULE';
  }
- // Show these school services for whichever school is currently selected.
+ // Pande-only services must appear only after the Pande school is selected.
  document.querySelectorAll('.tabs button[data-tab="materials"], .tabs button[data-tab="results"], .tabs button[data-tab="leave"]').forEach(button=>{
-  button.classList.toggle('hidden',!hasSchool);
+  button.classList.toggle('hidden',!isPande);
  });
- if(!hasSchool && ['materials','results','leave'].includes(document.querySelector('.tabs button.active, .pande-module-card.active')?.dataset.tab)){
+ if(!isPande && ['materials','results','leave'].includes(document.querySelector('.tabs button.active, .pande-module-card.active')?.dataset.tab)){
   document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));
   document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
   document.querySelector('.tabs button[data-tab="schools"]')?.classList.add('active');
@@ -446,7 +444,7 @@ async function loadTeacherPortal(account){
  if(teacherError)throw teacherError;if(schoolError)throw schoolError;if(timetableError)throw timetableError;
  const approvedTimetable=(timetableRows||[]).find(x=>x.settings?.approval_status==='approved')||null;
  $('teacherWelcome').textContent=`Karibu ${teacher?.full_name||account.email}.`;
- const canUseSchoolLeave=!!school; $('schoolLeaveTeacherSection').style.display=canUseSchoolLeave?'block':'none'; if(canUseSchoolLeave) await loadTeacherLeaveRequests(account);
+ const isPandeTeacher=/pande/i.test(String(school?.school_name||'')); $('pandeLeaveTeacherSection').style.display=isPandeTeacher?'block':'none'; if(isPandeTeacher) await loadTeacherLeaveRequests(account);
  if(!approvedTimetable){
   $('teacherSchoolYear').textContent=`${school?.school_name||''}`;
   $('teacherScheduleOutput').innerHTML='<p class="small">Bado Admin hajatengeneza na kuhifadhi ratiba ya shule. Ratiba yako itaonekana hapa baada ya hatua hiyo.</p>';
@@ -486,34 +484,45 @@ async function loadTeacherPortal(account){
  else clearMessage('teacherScheduleMessage');
 }
 
+function populateTeacherMaterialChoices(){
+ const assignments=window.pandeAssignments||[];
+ const subjectSel=$('materialSubject');
+ const selectedSubject=subjectSel?.value||'';
+ const subjects=[...new Set(assignments.map(a=>String(a.subjects?.subject_name||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+ if(subjectSel) subjectSel.innerHTML='<option value="">-- Chagua somo ulilopangiwa --</option>'+subjects.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
+ if(subjectSel&&subjects.includes(selectedSubject))subjectSel.value=selectedSubject;
+ updateTeacherMaterialClasses();
+}
+function updateTeacherMaterialClasses(){
+ const type=$('materialType')?.value||'';
+ const sel=$('materialClass'); if(!sel)return;
+ const assignments=window.pandeAssignments||[];
+ const current=sel.value;
+ const unique=new Map();
+ assignments.forEach(a=>{
+  const c=a.school_classes||{}; const form=String(c.form_level||'').trim(); const stream=String(c.stream||'').trim();
+  if(!form)return;
+  const value=type==='Scheme of Work'?form:`${form}${stream?' '+stream:''}`;
+  unique.set(value,value);
+ });
+ const values=[...unique.keys()].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+ const placeholder=type==='Scheme of Work'?'-- Chagua kidato (bila mkondo) --':'-- Chagua kidato na mkondo --';
+ sel.innerHTML=`<option value="">${placeholder}</option>`+values.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');
+ if(values.includes(current))sel.value=current;
+ const help=$('materialClassHelp');
+ if(help)help.textContent=type==='Scheme of Work'?'Scheme of Work: chagua Form One, Form Two, n.k.; mkondo hauonyeshwi.':'Lesson Plan: chagua kidato pamoja na mkondo, mfano Form One A au Form One B.';
+}
 async function loadTeacherModules(account){
  const {data:assignments,error}=await db.from('teacher_subject_assignments').select('id,subject_id,class_id,subjects(subject_name),school_classes(form_level,stream)').eq('school_id',account.school_id).eq('teacher_id',account.teacher_id);
  if(error)throw error; window.pandeAssignments=assignments||[]; const sel=$('markAssignment'); sel.innerHTML='<option value="">-- Chagua somo na darasa --</option>'+window.pandeAssignments.map(a=>`<option value="${esc(a.id)}">${esc(a.subjects?.subject_name||'')} - ${esc(a.school_classes?.form_level||'')} ${esc(a.school_classes?.stream||'')}</option>`).join('');
- await loadMaterials(account.school_id); $('marksheetArea').innerHTML='<p class="small">Chagua somo na darasa, kisha bonyeza CREATE MARKSHEET.</p>'; 
+ populateTeacherMaterialChoices();
+ await loadMaterials(account.school_id); await buildMarksheet(account);
 }
-async function loadMaterials(sid){
- const {data,error}=await db.from('pande_teaching_materials').select('*').eq('school_id',sid).order('created_at',{ascending:false});if(error)throw error;
- const teacherMode=!!state.teacherAccount;
- const rows=(data||[]).filter(m=>!teacherMode||String(m.teacher_id)===String(state.teacherAccount.teacher_id));
- const html=rows.map(m=>{const status=String(m.status||'Submitted');let actions=`<a href="${esc(m.file_url)}" target="_blank" rel="noopener">VIEW</a> · <a href="${esc(m.file_url)}" download>DOWNLOAD</a> · <button type="button" class="secondary" onclick="window.open('${esc(m.file_url)}','_blank')">PRINT</button>`;
- if(status==='Approved'&&m.academic_signature_url&&m.headmaster_signature_url)actions+=`<br><button type="button" class="green" data-print-material="${esc(m.id)}">PRINT APPROVAL COPY</button>`;let review='';if(!teacherMode&&['academic','mtaaluma','admin','administrator','headmaster','headteacher'].includes(state.role)){
-  if(['Submitted','Pending',''].includes(status)&&['academic','mtaaluma','admin','administrator'].includes(state.role))review=`<input placeholder="Maoni ya Ofisi ya Taaluma" data-mat-comment="${esc(m.id)}"><button class="green" data-material-review="academic" data-id="${esc(m.id)}">CHECK & SEND TO HEADMASTER</button>`;
-  else if(status==='Academic Checked'&&['headmaster','headteacher','admin','administrator'].includes(state.role))review=`<input placeholder="Maoni ya Mkuu wa Shule" data-mat-comment="${esc(m.id)}"><button class="green" data-material-review="headmaster" data-id="${esc(m.id)}">APPROVE & RETURN TO TEACHER</button>`;
- }
- return `<tr><td>${esc(m.material_type)}</td><td>${esc(m.title||'')}</td><td>${esc(m.class_name||'')}</td><td>${esc(m.subject_name||'')}</td><td>${esc(m.academic_year||'')}</td><td>${esc(status)}</td><td>${actions}${m.academic_signature_url?`<br><a target="_blank" href="${esc(m.academic_signature_url)}">Academic signature</a>`:''}${m.headmaster_signature_url?`<br><a target="_blank" href="${esc(m.headmaster_signature_url)}">Headmaster signature</a>`:''}${m.school_stamp_url?`<br><a target="_blank" href="${esc(m.school_stamp_url)}">School stamp</a>`:''}</td><td>${esc(m.academic_comment||'')} ${esc(m.headmaster_comment||'')}</td><td>${review}</td></tr>`}).join('');
- const table=`<table><thead><tr><th>Type</th><th>Document</th><th>Class</th><th>Subject</th><th>Year</th><th>Status</th><th>Document</th><th>Review comments</th><th>Action</th></tr></thead><tbody>${html||'<tr><td colspan="9">Hakuna teaching materials bado.</td></tr>'}</tbody></table>`;
- if(teacherMode)$('materialsList').innerHTML=table;if($('adminMaterialsList'))$('adminMaterialsList').innerHTML=table;
-}
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-print-material]');if(!b)return;try{const {data:m,error}=await db.from('pande_teaching_materials').select('*').eq('id',b.dataset.printMaterial).eq('school_id',state.teacherAccount?.school_id||schoolId()).maybeSingle();if(error)throw error;if(!m)throw Error('Document haipatikani.');const w=window.open('','_blank');if(!w)throw Error('Ruhusu popup ili kuchapisha.');w.document.write(`<!doctype html><html><head><title>Teaching Material Approval</title><style>body{font-family:Arial;padding:28px;color:#172b4d}h2{text-align:center}table{width:100%;border-collapse:collapse}td{border:1px solid #bbb;padding:10px}.sign{height:70px;max-width:180px;object-fit:contain}.stamp{height:95px;max-width:140px;object-fit:contain}.center{text-align:center}.muted{color:#555;font-size:12px}</style></head><body><h2>${esc(state.schools.find(x=>String(x.id)===String(m.school_id))?.school_name||'SCHOOL')}</h2><h3 class="center">TEACHING MATERIAL REVIEW & APPROVAL</h3><p><b>Document:</b> ${esc(m.title)}<br><b>Type:</b> ${esc(m.material_type)}<br><b>Class:</b> ${esc(m.class_name)}<br><b>Subject:</b> ${esc(m.subject_name)}<br><b>Academic year:</b> ${esc(m.academic_year||'')}</p><p><b>Academic Office comments:</b> ${esc(m.academic_comment||'—')}</p><p><b>Headmaster comments:</b> ${esc(m.headmaster_comment||'—')}</p><table><tr><td class="center"><b>OFFICE OF ACADEMIC</b><br><img class="sign" src="${esc(m.academic_signature_url||'')}"><br>Signature</td><td class="center"><b>HEAD OF SCHOOL</b><br><img class="sign" src="${esc(m.headmaster_signature_url||'')}"><br>Signature</td><td class="center"><b>SCHOOL STAMP</b><br><img class="stamp" src="${esc(m.school_stamp_url||'')}"></td></tr></table><p class="muted">Original uploaded document: <a href="${esc(m.file_url)}">Open / Download</a></p><script>window.onload=()=>setTimeout(()=>window.print(),500)<\/script></body></html>`);w.document.close();}catch(err){alert(err.message||'Print failed');}});
-async function saveOfficeAssets(){try{if(!schoolId())throw Error('Chagua shule kwanza.');if(!['academic','mtaaluma','headmaster','headteacher','admin','administrator'].includes(state.role))throw Error('Huna ruhusa.');const sig=$('officeSignatureFile').files[0],stamp=$('officeStampFile').files[0];if(!sig&&!stamp)throw Error('Chagua saini au mhuri.');const upload=async(file,kind)=>{if(!file)return null;const path=`${schoolId()}/${state.user.id}/${kind}_${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`;const {error}=await db.storage.from('school-office-assets').upload(path,file,{upsert:true});if(error)throw error;return db.storage.from('school-office-assets').getPublicUrl(path).data.publicUrl;};const signature_url=await upload(sig,'signature'),stamp_url=await upload(stamp,'stamp');const payload={school_id:schoolId(),user_id:state.user.id,role:state.role,updated_at:new Date().toISOString()};if(signature_url)payload.signature_url=signature_url;if(stamp_url)payload.stamp_url=stamp_url;const {error}=await db.from('school_office_signatures').upsert(payload,{onConflict:'school_id,user_id'});if(error)throw error;message('officeAssetsMsg','Saini na mhuri vimehifadhiwa kwa shule hii.');}catch(e){message('officeAssetsMsg',e.message,'err');}}
-$('saveOfficeAssetsBtn')?.addEventListener('click',saveOfficeAssets);
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-material-review]');if(!b)return;try{const id=b.dataset.id,stage=b.dataset.materialReview,comment=document.querySelector(`[data-mat-comment="${CSS.escape(id)}"]`)?.value?.trim()||'';const {data:asset,error:assetErr}=await db.from('school_office_signatures').select('*').eq('school_id',schoolId()).eq('user_id',state.user.id).maybeSingle();if(assetErr)throw assetErr;if(!asset?.signature_url||!asset?.stamp_url)throw Error('Pakia na hifadhi saini pamoja na mhuri wa shule kwanza.');let payload={};if(stage==='academic'){if(!['academic','mtaaluma','admin','administrator'].includes(state.role))throw Error('Ofisi ya Taaluma pekee.');payload={status:'Academic Checked',academic_comment:comment,academic_signature_url:asset.signature_url,school_stamp_url:asset.stamp_url,academic_reviewed_by:state.user.id,academic_reviewed_at:new Date().toISOString()};}else{if(!['headmaster','headteacher','admin','administrator'].includes(state.role))throw Error('Mkuu wa Shule pekee.');payload={status:'Approved',headmaster_comment:comment,headmaster_signature_url:asset.signature_url,school_stamp_url:asset.stamp_url,headmaster_reviewed_by:state.user.id,headmaster_reviewed_at:new Date().toISOString()};}const {error}=await db.from('pande_teaching_materials').update(payload).eq('id',id).eq('school_id',schoolId());if(error)throw error;await loadMaterials(schoolId());message('officeAssetsMsg',stage==='academic'?'Document imetumwa kwa Mkuu wa Shule.':'Document imeidhinishwa na kurudishwa kwa mwalimu.');}catch(err){alert(err.message||'Review failed');}});
-
+$('materialType')?.addEventListener('change',updateTeacherMaterialClasses);
+async function loadMaterials(sid){const {data,error}=await db.from('pande_teaching_materials').select('*').eq('school_id',sid).order('created_at',{ascending:false});if(error)throw error;const html=(data||[]).map(m=>`<tr><td>${esc(m.material_type)}</td><td>${esc(m.title||'')}</td><td>${esc(m.class_name||'')}</td><td>${esc(m.subject_name||'')}</td><td><a href="${esc(m.file_url)}" target="_blank" rel="noopener">Fungua / Download</a></td><td>${esc(m.status||'Submitted')}</td></tr>`).join('');const table=`<table><thead><tr><th>Aina</th><th>Jina</th><th>Darasa</th><th>Somo</th><th>Faili</th><th>Status</th></tr></thead><tbody>${html||'<tr><td colspan="6">Hakuna materials bado.</td></tr>'}</tbody></table>`;$('materialsList').innerHTML=table;if($('adminMaterialsList'))$('adminMaterialsList').innerHTML=table;}
 async function buildMarksheet(account){const aid=$('markAssignment')?.value; if(!aid){$('marksheetArea').innerHTML='<p>Chagua somo na darasa ili kupata mark sheet.</p>';return;}const a=(window.pandeAssignments||[]).find(x=>x.id===aid);if(!a)return;const {data:students,error}=await db.from('students').select('id,full_name,admission_number').eq('school_id',account.school_id).eq('class_id',a.class_id).order('full_name');if(error){$('marksheetArea').innerHTML='<p class="small">Orodha ya wanafunzi haipatikani. Hakikisha jedwali students lina school_id, class_id, full_name.</p>';return;}window.pandeStudents=students||[];$('marksheetArea').innerHTML=`<table><thead><tr><th>Admission No.</th><th>Jina la Mwanafunzi</th><th>Marks (0-100)</th></tr></thead><tbody>${window.pandeStudents.map(st=>`<tr data-student="${esc(st.id)}"><td>${esc(st.admission_number||'')}</td><td>${esc(st.full_name||'')}</td><td><input type="number" min="0" max="100" class="student-mark" style="width:100px"></td></tr>`).join('')}</tbody></table>`;}
-$('markAssignment')?.addEventListener('change',()=>{$('marksheetArea').innerHTML='';});
-$('createMarksheetBtn')?.addEventListener('click',()=>{if(!state.teacherAccount)return;buildMarksheet(state.teacherAccount);});
-$('requestPermissionBtn')?.addEventListener('click',()=>{const f=$('leaveRequestForm');f.style.display=f.style.display==='none'?'block':'none';});
-$('uploadMaterialBtn')?.addEventListener('click',async()=>{try{const f=$('materialFile').files[0];if(!f)throw Error('Chagua faili kwanza.');const acc=state.teacherAccount;const path=`${acc.school_id}/${acc.teacher_id}/${Date.now()}_${f.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`;const {error:upErr}=await db.storage.from('pande-teaching-materials').upload(path,f,{upsert:false});if(upErr)throw upErr;const {data:urlData}=db.storage.from('pande-teaching-materials').getPublicUrl(path);const {error}=await db.from('pande_teaching_materials').insert({school_id:acc.school_id,teacher_id:acc.teacher_id,material_type:$('materialType').value,title:f.name,class_name:$('materialClass').value,subject_name:$('materialSubject').value,academic_year:Number($('materialAcademicYear').value),file_path:path,file_url:urlData.publicUrl,status:'Submitted'});if(error)throw error;message('materialMsg','Material imepakiwa.');await loadMaterials(acc.school_id);}catch(e){message('materialMsg',e.message,'err');}});
+$('markAssignment')?.addEventListener('change',()=>buildMarksheet(state.teacherAccount));
+$('uploadMaterialBtn')?.addEventListener('click',async()=>{try{const f=$('materialFile').files[0];if(!f)throw Error('Chagua faili kwanza.');const acc=state.teacherAccount;if(!$('materialSubject').value)throw Error('Chagua somo ulilopangiwa.');if(!$('materialClass').value)throw Error('Chagua darasa/kidato.');const path=`${acc.school_id}/${acc.teacher_id}/${Date.now()}_${f.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`;const {error:upErr}=await db.storage.from('pande-teaching-materials').upload(path,f,{upsert:false});if(upErr)throw upErr;const {data:urlData}=db.storage.from('pande-teaching-materials').getPublicUrl(path);const {error}=await db.from('pande_teaching_materials').insert({school_id:acc.school_id,teacher_id:acc.teacher_id,material_type:$('materialType').value,title:f.name,class_name:$('materialClass').value,subject_name:$('materialSubject').value,file_path:path,file_url:urlData.publicUrl,status:'Submitted'});if(error)throw error;message('materialMsg','Material imepakiwa.');await loadMaterials(acc.school_id);}catch(e){message('materialMsg',e.message,'err');}});
 $('saveMarksBtn')?.addEventListener('click',async()=>{try{const acc=state.teacherAccount,aid=$('markAssignment').value;if(!aid)throw Error('Chagua assignment.');const rows=[...$('marksheetArea').querySelectorAll('tr[data-student]')];const records=rows.map(r=>({student_id:r.dataset.student,marks:Number(r.querySelector('input').value)})).filter(x=>rval(x.marks));function rval(v){return Number.isFinite(v)&&v>=0&&v<=100;}if(!records.length)throw Error('Jaza angalau alama moja.');const {error}=await db.from('pande_exam_marks').upsert(records.map(x=>({school_id:acc.school_id,teacher_id:acc.teacher_id,assignment_id:aid,exam_name:$('examName').value,academic_year:Number($('examYear').value),student_id:x.student_id,marks:x.marks,status:'Submitted'})),{onConflict:'assignment_id,exam_name,academic_year,student_id'});if(error)throw error;message('marksMsg','Alama zimehifadhiwa na kuwasilishwa kwa Ofisi ya Taaluma.');}catch(e){message('marksMsg',e.message,'err');}});
 async function loadTeacherLeaveRequests(account){
  const {data,error}=await db.from('pande_leave_requests').select('*').eq('school_id',account.school_id).eq('teacher_id',account.teacher_id).order('created_at',{ascending:false});
@@ -524,7 +533,7 @@ async function loadTeacherLeaveRequests(account){
 async function loadAdminLeaveRequests(){
  if(!schoolId())return;
  const active=state.schools.find(x=>String(x.id)===String(schoolId()));
- if(!active){$('adminLeaveList').innerHTML='<p class="small">Chagua shule kwanza.</p>';return;}
+ if(!/pande/i.test(String(active?.school_name||''))){$('adminLeaveList').innerHTML='<p class="small">Sehemu hii inatumika kwa Pande Secondary School pekee. Chagua Pande.</p>';return;}
  const {data,error}=await db.from('pande_leave_requests').select('*,school_teachers(full_name)').eq('school_id',schoolId()).order('created_at',{ascending:false});
  if(error){$('adminLeaveList').innerHTML=`<p class="small">${esc(error.message)}</p>`;return;}
  const canDecide=['admin','administrator','headmaster','headteacher'].includes(state.role);
@@ -543,7 +552,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-leav
  const {error}=await db.from('pande_leave_requests').update({status:decision,headmaster_comment:comment,reviewed_by:state.user.id,reviewed_at:new Date().toISOString()}).eq('id',id).eq('school_id',schoolId());if(error)throw error;await loadAdminLeaveRequests();
  }catch(err){alert(err.message||'Imeshindikana kuhifadhi uamuzi.');}});
 async function loadAcademicModules(){if(!schoolId())return;await loadMaterials(schoolId());await loadAdminLeaveRequests();const {data,error}=await db.from('pande_exam_marks').select('*,school_teachers(full_name),students(full_name)').eq('school_id',schoolId()).order('created_at',{ascending:false});if(error){$('adminResultsList').innerHTML=`<p>${esc(error.message)}</p>`;return;}const rows=(data||[]).map(m=>`<tr><td>${esc(m.exam_name)}</td><td>${esc(m.school_teachers?.full_name||'')}</td><td>${esc(m.students?.full_name||'')}</td><td>${esc(m.marks)}</td><td>${esc(m.status)}</td><td>${state.role==='headmaster'||state.role==='headteacher'?`<button data-approve-mark="${esc(m.id)}">Approve</button>`:`Awaiting Headmaster`}</td></tr>`).join('');$('adminResultsList').innerHTML=`<table><thead><tr><th>Exam</th><th>Teacher</th><th>Student</th><th>Marks</th><th>Status</th><th>Action</th></tr></thead><tbody>${rows||'<tr><td colspan="6">Hakuna matokeo.</td></tr>'}</tbody></table>`;}
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-approve-mark]');if(!b)return;if(!schoolId())return;const {error}=await db.from('pande_exam_marks').update({status:'Approved',approved_by:state.user.id,approved_at:new Date().toISOString()}).eq('id',b.dataset.approveMark).eq('school_id',schoolId());if(error)alert(error.message);else await loadAcademicModules();});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-approve-mark]');if(!b)return;const {error}=await db.from('pande_exam_marks').update({status:'Approved',approved_by:state.user.id,approved_at:new Date().toISOString()}).eq('id',b.dataset.approveMark);if(error)alert(error.message);else await loadAcademicModules();});
 
 $('teacherPrintBtn').addEventListener('click',()=>window.print());
 $('loginBtn').addEventListener('click',async()=>{
@@ -639,7 +648,7 @@ $('cancelAssignmentEdit').addEventListener('click',resetAssignmentForm);
 $('assignmentsTable').addEventListener('click',async e=>{const edit=e.target.closest('[data-edit-assignment]'),del=e.target.closest('[data-delete-assignment]');if(edit){const a=state.assignments.find(x=>x.id===edit.dataset.editAssignment);if(!a)return;editingAssignmentId=a.id;$('assignTeacher').value=a.teacher_id;$('assignSubject').value=a.subject_id;$('assignClass').value=a.class_id;$('assignPeriods').value=a.weekly_periods;$('saveAssignment').textContent='Update Assignment';$('cancelAssignmentEdit').style.display='inline-block';return;}if(del){if(!confirm('Delete this teacher assignment?'))return;try{const {error}=await db.from('teacher_subject_assignments').delete().eq('id',del.dataset.deleteAssignment).eq('school_id',schoolId());if(error)throw error;message('assignmentMsg','Assignment deleted successfully.');await loadSchoolData();}catch(err){message('assignmentMsg',err.message,'err');}}});
 $('saveAssignment').addEventListener('click',async()=>{clearMessage('assignmentMsg');try{requireSchool();const teacher_id=$('assignTeacher').value,subject_id=$('assignSubject').value,class_id=$('assignClass').value,n=Number($('assignPeriods').value);if(!teacher_id||!subject_id||!class_id||!n||n<1)throw new Error('Complete all assignment fields.');const payload={school_id:schoolId(),teacher_id,subject_id,class_id,weekly_periods:n};const q=editingAssignmentId?db.from('teacher_subject_assignments').update(payload).eq('id',editingAssignmentId).eq('school_id',schoolId()):db.from('teacher_subject_assignments').insert(payload);const {error}=await q;if(error)throw error;message('assignmentMsg',editingAssignmentId?'Assignment updated successfully.':'Assignment saved successfully.');resetAssignmentForm();await loadSchoolData();}catch(e){message('assignmentMsg',e.message,'err');}});
 document.querySelectorAll('.tabs button, .pande-module-card').forEach(btn=>btn.addEventListener('click',()=>{
- if(['materials','results','leave'].includes(btn.dataset.tab) && !schoolId()){message('globalMsg','Chagua shule kwanza ili kufungua huduma hizi.','err');return;}
+ if(['materials','results','leave'].includes(btn.dataset.tab) && !/pande/i.test(String(state.schools.find(x=>x.id===schoolId())?.school_name||''))){message('globalMsg','Chagua kwanza shule ya PANDE ili kufungua huduma hizi.','err');return;}
  document.querySelectorAll('.tabs button, .pande-module-card').forEach(b=>b.classList.remove('active'));document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
  btn.classList.add('active');$('tab-'+btn.dataset.tab).classList.add('active');
 }));
