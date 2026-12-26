@@ -112,6 +112,15 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
    <p class="small">Chagua shule unayotengenezea ratiba. Taarifa za shule nyingine zitabaki tofauti.</p>
    <label>Shule unayofanyia kazi</label><select id="schoolSelect"><option value="">-- Chagua shule --</option></select>
    <div id="globalMsg" class="message"></div>
+   <section id="schoolPasswordAdminPanel" class="panel hidden" style="margin-top:12px">
+    <h3>USIMAMIZI WA PASSWORD ZA SHULE</h3>
+    <p class="small">Admin Mkuu pekee ndiye anayeruhusiwa kuweka au kubadilisha password. Tumia password tofauti kwa kila shule.</p>
+    <label>Chagua shule ya kuweka password</label><select id="schoolPasswordTarget"><option value="">-- Chagua shule --</option></select>
+    <label>Password mpya (angalau herufi/namba 8)</label><input id="schoolPasswordNew" type="password" minlength="8" autocomplete="new-password">
+    <label>Rudia password mpya</label><input id="schoolPasswordConfirm" type="password" minlength="8" autocomplete="new-password">
+    <button id="saveSchoolPasswordBtn" type="button">WEKA / BADILISHA PASSWORD</button>
+    <div id="schoolPasswordMsg" class="message"></div>
+   </section>
   </section>
 
   <section id="schoolModulesPanel" class="panel hidden">
@@ -401,6 +410,8 @@ async function loadSchools(){
  $('schoolSelect').innerHTML='<option value="">-- Chagua shule --</option>'+state.schools.map(s=>`<option value="${s.id}">${esc(s.school_name)}</option>`).join('');
  $('schoolsTable').innerHTML=state.schools.map(s=>`<tr><td>${esc(s.school_name)}</td><td>${esc(s.school_type)}</td><td>${esc(s.region)}</td></tr>`).join('');
  $('schoolCount').textContent=state.schools.length;
+ const passwordTarget=$('schoolPasswordTarget');if(passwordTarget){passwordTarget.innerHTML='<option value="">-- Chagua shule --</option>'+state.schools.map(x=>`<option value="${esc(x.id)}">${esc(x.school_name)}</option>`).join('');}
+ $('schoolPasswordAdminPanel')?.classList.toggle('hidden',!['admin','administrator'].includes(String(state.role||'').toLowerCase()));
  updatePandeModules();
 }
 async function loadSchoolData(){
@@ -465,6 +476,10 @@ async function enterAfterLogin(user){
  if(teacherError)throw teacherError;
  $('loginBox').classList.add('hidden');$('logoutBtn').classList.remove('hidden');
  if(teacherAccount){
+  const schoolPass=window.prompt('Ingiza password ya shule yako uliyopewa na Admin:');
+  if(schoolPass===null){await db.auth.signOut();throw new Error('Umeghairi uthibitishaji wa password ya shule.');}
+  const gate=await db.rpc('verify_school_access_password',{p_school_id:teacherAccount.school_id,p_password:String(schoolPass).trim()});
+  if(gate.error||gate.data!==true){await db.auth.signOut();throw new Error(gate.error?.message||'Password ya shule si sahihi au haijawekwa. Wasiliana na Admin Mkuu.');}
   state.role='teacher';state.teacherAccount=teacherAccount;
   $('app').classList.add('hidden');$('teacherPortal').classList.remove('hidden');
   await loadTeacherPortal(teacherAccount); await loadTeacherModules(teacherAccount);
@@ -693,7 +708,31 @@ $('cancelTeacherEdit').addEventListener('click',resetTeacherForm);
 $('teachersTable').addEventListener('click',async e=>{const edit=e.target.closest('[data-edit-teacher]');const del=e.target.closest('[data-delete-teacher]');if(edit){const t=state.teachers.find(x=>x.id===edit.dataset.editTeacher);if(!t)return;editingTeacherId=t.id;$('teacherName').value=t.full_name||'';$('teacherStaff').value=t.staff_id||'';$('teacherPhone').value=t.phone||'';$('teacherEmail').value=t.email||'';$('teacherQualification').value=t.qualification||'';$('teacherGender').value=t.gender||'';$('saveTeacher').textContent='Update Teacher';$('cancelTeacherEdit').style.display='inline-block';$('teacherName').focus();return;}if(del){const id=del.dataset.deleteTeacher;const t=state.teachers.find(x=>x.id===id);if(!t||!confirm(`Delete teacher ${t.full_name}? Related teacher assignments will also be deleted.`))return;try{const {error:a}=await db.from('teacher_subject_assignments').delete().eq('teacher_id',id);if(a)throw a;const {error:b}=await db.from('school_teachers').delete().eq('id',id).eq('school_id',schoolId());if(b)throw b;if(editingTeacherId===id)resetTeacherForm();message('teacherMsg','Teacher deleted successfully.');await loadSchoolData();}catch(err){message('teacherMsg',err.message||'Unable to delete teacher. Check database permissions.','err');}}});
 $('schoolType').addEventListener('change',applySchoolLanguage);
 applySchoolLanguage();
-$('schoolSelect').addEventListener('change',async()=>{clearMessage('globalMsg');updatePandeModules();try{await loadSchoolData();applySchoolLanguage();await loadAcademicModules();}catch(e){message('globalMsg',e.message,'err');}});
+$('schoolSelect').addEventListener('change',async()=>{
+ clearMessage('globalMsg');updatePandeModules();const sid=schoolId();if(!sid){await loadSchoolData();return;}
+ try{
+  const school=state.schools.find(x=>String(x.id)===String(sid));
+  const pass=window.prompt(`Ingiza password ya shule ya ${school?.school_name||'uliyechagua'}:`);
+  if(pass===null){$('schoolSelect').value='';await loadSchoolData();return;}
+  const gate=await db.rpc('verify_school_access_password',{p_school_id:sid,p_password:String(pass).trim()});
+  if(gate.error)throw new Error('Imeshindikana kuthibitisha password: '+gate.error.message);
+  if(gate.data!==true)throw new Error('Password si sahihi au haijawekwa. Wasiliana na Admin Mkuu.');
+  await loadSchoolData();applySchoolLanguage();await loadAcademicModules();
+  message('globalMsg',`Password imethibitishwa. ${school?.school_name||'Shule'} imefunguliwa.`);
+ }catch(e){$('schoolSelect').value='';await loadSchoolData();message('globalMsg',e.message,'err');}
+});
+$('saveSchoolPasswordBtn')?.addEventListener('click',async()=>{
+ clearMessage('schoolPasswordMsg');
+ try{
+  if(!['admin','administrator'].includes(String(state.role||'').toLowerCase()))throw new Error('Admin Mkuu pekee ndiye anayeruhusiwa kuweka password.');
+  const sid=$('schoolPasswordTarget').value,p1=$('schoolPasswordNew').value,p2=$('schoolPasswordConfirm').value;
+  if(!sid)throw new Error('Chagua shule kwanza.');if(p1.length<8)throw new Error('Password iwe na angalau herufi/namba 8.');if(p1!==p2)throw new Error('Password mbili hazifanani.');
+  const {data,error}=await db.rpc('set_school_access_password',{p_school_id:sid,p_password:p1});
+  if(error)throw error;if(data!==true)throw new Error('Password haikuhifadhiwa.');
+  $('schoolPasswordNew').value='';$('schoolPasswordConfirm').value='';
+  message('schoolPasswordMsg','Password ya shule imehifadhiwa/kubadilishwa kwa usalama.','ok');
+ }catch(e){message('schoolPasswordMsg',e.message||'Imeshindikana kuhifadhi password.','err');}
+});
 setInterval(()=>{if(schoolId()&&$('tab-results')?.classList.contains('active'))loadAcademicModules().catch(e=>console.warn('Live monitoring refresh:',e));},10000);
 function resetSubjectForm(){editingSubjectId=null;$('subjectName').value='';$('subjectLevel').value='O-Level';$('saveSubject').textContent='Save Subject';$('cancelSubjectEdit').style.display='none';}
 $('cancelSubjectEdit').addEventListener('click',resetSubjectForm);
