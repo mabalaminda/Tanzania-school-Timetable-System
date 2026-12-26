@@ -286,9 +286,9 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
     <div><label>Tarehe ya kuzaliwa</label><input id="studentDob" type="date"></div>
     <div><label>Mkoa</label><select id="studentRegion"><option value="">-- Chagua Mkoa --</option></select></div>
     <div><label>Wilaya</label><select id="studentDistrict" disabled><option value="">-- Chagua Wilaya --</option></select></div>
-    <div><label>Tarafa</label><select id="studentDivision" disabled><option value="">-- Chagua Tarafa --</option></select></div>
+    <div><label>Tarafa (andika jina)</label><input id="studentDivision" list="studentDivisionOptions" placeholder="Andika Tarafa"><datalist id="studentDivisionOptions"></datalist></div>
     <div><label>Kata</label><select id="studentWard" disabled><option value="">-- Chagua Kata --</option></select></div>
-    <div><label>Kijiji / Mtaa</label><select id="studentVillage" disabled><option value="">-- Chagua Kijiji/Mtaa --</option></select></div>
+    <div><label>Kijiji / Mtaa</label><input id="studentVillage" list="studentVillageOptions" placeholder="Chagua au andika Kijiji/Mtaa"><datalist id="studentVillageOptions"></datalist></div>
     <div><label>Jina la Baba / Mlezi</label><input id="studentGuardian"></div>
     <div><label>Simu ya Mzazi</label><input id="studentParentPhone" type="tel"></div>
     <div><label>Simu ya Mlezi</label><input id="studentGuardianPhone" type="tel"></div>
@@ -573,9 +573,22 @@ async function loadTeacherPortal(account){
 const TANZANIA_REGIONS=['Arusha','Dar es Salaam','Dodoma','Geita','Iringa','Kagera','Katavi','Kigoma','Kilimanjaro','Lindi','Manyara','Mara','Mbeya','Morogoro','Mtwara','Mwanza','Njombe','Pemba Kaskazini','Pemba Kusini','Pwani','Rukwa','Ruvuma','Shinyanga','Simiyu','Singida','Songwe','Tabora','Tanga','Unguja Kaskazini','Unguja Kusini','Mjini Magharibi'];
 const SCHOOL_EQUIPMENT=['Daftari','Kalamu','Penseli','Rula','Mathematical set','Calculator','Kamusi','Begi la shule','Sare za shule','Viatu','Soksi','Sare za michezo','Mashuka','Godoro','Ndoo','Beseni','Sahani','Kikombe','Kijiko','Vifaa vya usafi','Mfagio','Jembe','Rimu za karatasi','Kwanja'];
 let studentCameraStream=null,studentCapturedPhoto=null;
-function initStudentRegistration(){
+const TZ_LOCATION_BASE='https://raw.githubusercontent.com/isonlycoolie/mahali/main/json';
+let tzRegionIndex=[],tzRegionCache={};
+function setLocationOptions(id,placeholder,items){const el=$(id);if(!el)return;el.innerHTML=`<option value="">${placeholder}</option>`+(items||[]).map(x=>`<option value="${escapeHtml(x)}">${escapeHtml(x)}</option>`).join('');el.disabled=!(items||[]).length;}
+function setDatalist(id,items){const el=$(id);if(el)el.innerHTML=[...new Set(items||[])].sort((a,b)=>a.localeCompare(b)).map(x=>`<option value="${escapeHtml(x)}"></option>`).join('');}
+async function loadTanzaniaRegion(regionName){
+ const found=tzRegionIndex.find(r=>r.name===regionName);if(!found)throw new Error('Mkoa haujapatikana kwenye orodha.');
+ if(!tzRegionCache[found.slug]){const response=await fetch(`${TZ_LOCATION_BASE}/regions/${encodeURIComponent(found.slug)}.json`);if(!response.ok)throw new Error('Imeshindikana kupakia orodha ya wilaya. Angalia intaneti kisha jaribu tena.');tzRegionCache[found.slug]=await response.json();}
+ return tzRegionCache[found.slug];
+}
+async function initStudentRegistration(){
  const admissionYear=$('studentAdmissionYear');const now=new Date();const defaultAdmissionYear=now.getMonth()>=9?now.getFullYear()+1:now.getFullYear();if(admissionYear&&!admissionYear.value)admissionYear.value=String(defaultAdmissionYear);
- const region=$('studentRegion');if(region&&!region.options.length||region?.options.length===1)region.innerHTML='<option value="">-- Chagua Mkoa --</option>'+TANZANIA_REGIONS.map(x=>`<option>${x}</option>`).join('');
+ const region=$('studentRegion');if(region){try{const response=await fetch(`${TZ_LOCATION_BASE}/index.json`);if(!response.ok)throw new Error('');tzRegionIndex=await response.json();}catch(e){tzRegionIndex=TANZANIA_REGIONS.map(name=>({name,slug:name.toLowerCase().replace(/\s+/g,'-')}));}region.innerHTML='<option value="">-- Chagua Mkoa --</option>'+tzRegionIndex.map(x=>`<option value="${escapeHtml(x.name)}">${escapeHtml(x.name)}</option>`).join('');}
+ setLocationOptions('studentDistrict','-- Chagua Wilaya --',[]);setLocationOptions('studentWard','-- Chagua Kata --',[]);
+ region?.addEventListener('change',async()=>{setLocationOptions('studentDistrict','Inapakia Wilaya...',[]);setLocationOptions('studentWard','-- Chagua Kata --',[]);$('studentVillage').value='';setDatalist('studentVillageOptions',[]);try{const data=await loadTanzaniaRegion(region.value);window.studentLocationRegion=data;setLocationOptions('studentDistrict','-- Chagua Wilaya --',(data.districts||[]).map(d=>d.name));if(!(data.districts||[]).length)message('studentMsg','Orodha ya wilaya za eneo hili haijajumuishwa; andika taarifa za eneo kwenye sehemu zinazokubali kuandikwa.','err');else clearMessage('studentMsg');}catch(e){setLocationOptions('studentDistrict','Imeshindikana kupakia Wilaya',[]);message('studentMsg',e.message,'err');}});
+ $('studentDistrict')?.addEventListener('change',()=>{const d=(window.studentLocationRegion?.districts||[]).find(x=>x.name===$('studentDistrict').value);setLocationOptions('studentWard','-- Chagua Kata --',(d?.wards||[]).map(w=>w.name));$('studentVillage').value='';setDatalist('studentVillageOptions',[]);});
+ $('studentWard')?.addEventListener('change',()=>{const d=(window.studentLocationRegion?.districts||[]).find(x=>x.name===$('studentDistrict').value);const w=(d?.wards||[]).find(x=>x.name===$('studentWard').value);const names=[];(w?.streets||[]).forEach(st=>{names.push(st.name);(st.places||[]).forEach(p=>names.push(typeof p==='string'?p:p.name));});setDatalist('studentVillageOptions',names);});
  $('studentEquipmentGrid').innerHTML=SCHOOL_EQUIPMENT.map((x,i)=>`<div><label>${x}</label><select data-equipment="${i}"><option value="">-- Chagua --</option><option value="Ameleta">Ameleta</option><option value="Hajaleta">Hajaleta</option></select></div>`).join('');
 }
 function setupSignaturePad(id){const c=$(id);if(!c||c.dataset.ready)return;c.dataset.ready='1';const ctx=c.getContext('2d');ctx.strokeStyle='#111827';ctx.lineWidth=3;ctx.lineCap='round';let drawing=false,ink=false;function pos(e){const r=c.getBoundingClientRect();return{x:(e.clientX-r.left)*c.width/r.width,y:(e.clientY-r.top)*c.height/r.height};}c.addEventListener('pointerdown',e=>{drawing=true;ink=true;c.setPointerCapture(e.pointerId);const p=pos(e);ctx.beginPath();ctx.moveTo(p.x,p.y);});c.addEventListener('pointermove',e=>{if(!drawing)return;const p=pos(e);ctx.lineTo(p.x,p.y);ctx.stroke();});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>c.addEventListener(ev,()=>drawing=false));c.dataset.ink='0';c.addEventListener('pointerup',()=>{if(ink)c.dataset.ink='1';});}
