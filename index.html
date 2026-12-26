@@ -345,6 +345,7 @@ function requireSchool(){if(!schoolId())throw new Error('Tafadhali sajili au cha
 function options(el,items,labelFn,placeholder='-- Chagua --'){el.innerHTML=`<option value="">${placeholder}</option>`+items.map(x=>`<option value="${esc(x.id)}">${esc(labelFn(x))}</option>`).join('');}
 async function run(action){try{return await action();}catch(e){console.error(e);throw e;}}
 function updatePandeModules(){
+ // Shared school dashboard: services are enabled for any active school, not Pande only.
  const selected=state.schools.find(s=>String(s.id)===String(schoolId()));
  const hasSchool=!!selected;
  const panel=$('schoolModulesPanel');
@@ -657,7 +658,11 @@ $('cancelAssignmentEdit').addEventListener('click',resetAssignmentForm);
 $('assignmentsTable').addEventListener('click',async e=>{const edit=e.target.closest('[data-edit-assignment]'),del=e.target.closest('[data-delete-assignment]');if(edit){const a=state.assignments.find(x=>x.id===edit.dataset.editAssignment);if(!a)return;editingAssignmentId=a.id;$('assignTeacher').value=a.teacher_id;$('assignSubject').value=a.subject_id;$('assignClass').value=a.class_id;$('assignPeriods').value=a.weekly_periods;$('saveAssignment').textContent='Update Assignment';$('cancelAssignmentEdit').style.display='inline-block';return;}if(del){if(!confirm('Delete this teacher assignment?'))return;try{const {error}=await db.from('teacher_subject_assignments').delete().eq('id',del.dataset.deleteAssignment).eq('school_id',schoolId());if(error)throw error;message('assignmentMsg','Assignment deleted successfully.');await loadSchoolData();}catch(err){message('assignmentMsg',err.message,'err');}}});
 $('saveAssignment').addEventListener('click',async()=>{clearMessage('assignmentMsg');try{requireSchool();const teacher_id=$('assignTeacher').value,subject_id=$('assignSubject').value,class_id=$('assignClass').value,n=Number($('assignPeriods').value);if(!teacher_id||!subject_id||!class_id||!n||n<1)throw new Error('Complete all assignment fields.');const payload={school_id:schoolId(),teacher_id,subject_id,class_id,weekly_periods:n};const q=editingAssignmentId?db.from('teacher_subject_assignments').update(payload).eq('id',editingAssignmentId).eq('school_id',schoolId()):db.from('teacher_subject_assignments').insert(payload);const {error}=await q;if(error)throw error;message('assignmentMsg',editingAssignmentId?'Assignment updated successfully.':'Assignment saved successfully.');resetAssignmentForm();await loadSchoolData();}catch(e){message('assignmentMsg',e.message,'err');}});
 document.querySelectorAll('.tabs button, .pande-module-card').forEach(btn=>btn.addEventListener('click',()=>{
- if(['materials','results','leave'].includes(btn.dataset.tab) && !/pande/i.test(String(state.schools.find(x=>x.id===schoolId())?.school_name||''))){message('globalMsg','Chagua kwanza shule ya PANDE ili kufungua huduma hizi.','err');return;}
+ // Teaching Materials, Examination & Results, and Leave are available for EVERY selected school.
+ // All database reads/writes remain scoped by the active school_id.
+ if(!schoolId() && ['materials','results','leave'].includes(btn.dataset.tab)){
+  message('globalMsg','Tafadhali chagua shule yoyote iliyosajiliwa kwanza.','err');return;
+ }
  document.querySelectorAll('.tabs button, .pande-module-card').forEach(b=>b.classList.remove('active'));document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
  btn.classList.add('active');$('tab-'+btn.dataset.tab).classList.add('active');
 }));
