@@ -513,27 +513,31 @@ async function save(table,payload,msgId,successText){
 async function resolveTeacherAccountLink(account){
  const sid=account?.school_id;
  if(!sid)throw new Error('Akaunti hii haina school_id. Admin akague Teacher Account na shule iliyoambatanishwa.');
- let teacher=null;
+ const email=String(account.email||'').trim().toLowerCase();
+ let teacherById=null,teacherByEmail=null;
+ // Verify the stored teacher_id against this school's registration. A stale ID
+ // must not silently attach an account to a different registered teacher.
  if(account.teacher_id){
   const exact=await db.from('school_teachers').select('id,full_name,email').eq('id',account.teacher_id).eq('school_id',sid).maybeSingle();
   if(exact.error)throw exact.error;
-  teacher=exact.data||null;
+  teacherById=exact.data||null;
  }
- if(!teacher){
-  const email=String(account.email||'').trim().toLowerCase();
-  if(!email)throw new Error('Akaunti haina email ya kulinganisha na Usajili wa Walimu. Admin akague Teacher Account.');
+ if(email){
   const byEmail=await db.from('school_teachers').select('id,full_name,email').eq('school_id',sid).ilike('email',email).limit(2);
   if(byEmail.error)throw byEmail.error;
   const matches=byEmail.data||[];
-  if(matches.length!==1){
-   if(matches.length>1)throw new Error('Kuna walimu zaidi ya mmoja wenye email hii kwenye shule. Admin asahihishe email ili kuepusha kuunganisha akaunti na mwalimu asiye sahihi.');
-   throw new Error('Akaunti ya mwalimu haijaunganishwa na rekodi yake kwenye Usajili wa Walimu (teacher_id). Email ya akaunti haijapatikana kwenye usajili wa walimu wa shule hii. Admin aunganishe Teacher Account na Teacher Registration.');
-  }
-  teacher=matches[0];
-  if(String(account.teacher_id||'')!==String(teacher.id)){
-   const repair=await db.from('teacher_accounts').update({teacher_id:teacher.id}).eq('id',account.id).eq('school_id',sid);
-   if(repair.error)console.warn('Teacher account link could not be persisted; using verified same-school email match for this session:',repair.error.message);
-  }
+  if(matches.length>1)throw new Error('Kuna walimu zaidi ya mmoja wenye email hii kwenye shule. Admin asahihishe email ili kuepusha kuunganisha akaunti na mwalimu asiye sahihi.');
+  teacherByEmail=matches[0]||null;
+ }
+ // Prefer a unique same-school email match when the stored teacher_id is stale
+ // or points at another teacher. Otherwise keep the verified ID match.
+ let teacher=teacherByEmail||teacherById;
+ if(!teacher){
+  throw new Error('Akaunti ya mwalimu haijaunganishwa na rekodi yake kwenye Usajili wa Walimu. Email ya akaunti haijapatikana kwenye usajili wa walimu wa shule hii. Admin akague email na school_id.');
+ }
+ if(String(account.teacher_id||'')!==String(teacher.id)){
+  const repair=await db.from('teacher_accounts').update({teacher_id:teacher.id}).eq('id',account.id).eq('school_id',sid);
+  if(repair.error)console.warn('Teacher account link could not be persisted; using verified same-school registration match for this session:',repair.error.message);
  }
  return {...account,teacher_id:teacher.id,full_name:teacher.full_name||account.full_name||account.email,_teacher_link_verified:true};
 }
@@ -721,7 +725,7 @@ async function loadTeacherModules(account){
   db.from('subjects').select('id,subject_name,education_level').eq('school_id',sid).order('subject_name'),
   db.from('school_classes').select('id,form_level,stream,education_level').eq('school_id',sid).order('form_level'),
   db.from('school_teachers').select('id,full_name').eq('id',tid).eq('school_id',sid).maybeSingle(),
-  db.from('teacher_subject_assignments').select('*'),
+  db.from('teacher_subject_assignments').select('*').or(`school_id.eq.${sid},school_id.is.null`),
   db.from('pande_exam_marks').select('academic_year').eq('school_id',sid).eq('teacher_id',tid)
  ]);
  for(const r of [subjectRes,classRes,teacherRes,assignmentRes,yearRes])if(r.error)throw r.error;
