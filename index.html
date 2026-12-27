@@ -542,7 +542,6 @@ async function enterAfterLogin(user){
  state.user=user;
  const {data:teacherAccount,error:teacherError}=await db.from('teacher_accounts').select('*').eq('user_id',user.id).eq('is_active',true).maybeSingle();
  if(teacherError)throw teacherError;
- $('loginBox').classList.add('hidden');$('logoutBtn').classList.remove('hidden');
  if(teacherAccount){
   const schoolPass=window.prompt('Ingiza password ya shule yako uliyopewa na Admin:');
   if(schoolPass===null){await db.auth.signOut();throw new Error('Umeghairi uthibitishaji wa password ya shule.');}
@@ -550,6 +549,7 @@ async function enterAfterLogin(user){
   if(gate.error||gate.data!==true){await db.auth.signOut();throw new Error(gate.error?.message||'Password ya shule si sahihi au haijawekwa. Wasiliana na Admin Mkuu.');}
   const linkedAccount=await resolveTeacherAccountLink(teacherAccount);
   state.role='teacher';state.teacherAccount=linkedAccount;
+  $('loginBox').classList.add('hidden');$('logoutBtn').classList.remove('hidden');
   $('app').classList.add('hidden');$('teacherPortal').classList.remove('hidden');
   await loadTeacherPortal(linkedAccount); await loadTeacherModules(linkedAccount);
   return;
@@ -561,8 +561,16 @@ async function enterAfterLogin(user){
   await db.auth.signOut();
   throw new Error('Akaunti hii haijatambuliwa kama Admin au Mwalimu aliyewezeshwa. Wasiliana na Admin wa shule.');
  }
- state.role=role;$('teacherPortal').classList.add('hidden');$('app').classList.remove('hidden');
+ state.role=role;$('loginBox').classList.add('hidden');$('logoutBtn').classList.remove('hidden');$('teacherPortal').classList.add('hidden');$('app').classList.remove('hidden');
  await refresh();applySchoolLanguage(); if(['academic','headmaster','headteacher','mtaaluma'].includes(role)){ document.querySelectorAll('.tabs button').forEach(b=>{if(!(['print','generate'].includes(b.dataset.tab)))b.classList.add('hidden')}); document.querySelectorAll('.pande-module-card').forEach(b=>{if(!(['materials','results'].includes(b.dataset.tab)||(['headmaster','headteacher'].includes(role)&&b.dataset.tab==='leave')))b.classList.add('hidden')}); document.querySelectorAll('.tab-panel').forEach(p=>{if(!(['tab-materials','tab-results','tab-print','tab-generate'].includes(p.id)||(['headmaster','headteacher'].includes(role)&&p.id==='tab-leave')))p.classList.remove('active')}); document.querySelector('.pande-module-card[data-tab=materials]')?.click(); } await loadAcademicModules();
+}
+async function restoreLoginAfterFailure(error){
+ try{await db.auth.signOut();}catch(signOutError){console.warn('Could not clear failed login session:',signOutError);}
+ $('app').classList.add('hidden');
+ $('teacherPortal').classList.add('hidden');
+ $('logoutBtn').classList.add('hidden');
+ $('loginBox').classList.remove('hidden');
+ message('loginMsg',error?.message||'Imeshindikana kufungua dashibodi baada ya kuingia. Jaribu tena au wasiliana na Admin.','err');
 }
 function renderTeacherDraftReview(rows,account){
  const host=$('teacherDraftReviewList');if(!host)return;
@@ -908,7 +916,7 @@ $('loginBtn').addEventListener('click',async()=>{
   if(!email||!password)throw new Error('Jaza email na password.');
   const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;
   await enterAfterLogin(data.user);
- }catch(e){message('loginMsg',e.message||'Imeshindikana kuingia. Hakikisha taarifa za akaunti ni sahihi.','err');}
+ }catch(e){await restoreLoginAfterFailure(e);}
  finally{$('loginBtn').disabled=false;}
 });
 $('logoutBtn').addEventListener('click',async()=>{await db.auth.signOut();location.reload();});
@@ -1445,7 +1453,7 @@ $('printScope').addEventListener('change',updatePrintTargets);
  $('printBtn').addEventListener('click',printTimetable);
  $('downloadTimetableBtn').addEventListener('click',downloadTimetable);
  updatePrintTargets();
-(async()=>{const {data}=await db.auth.getSession();if(data.session){try{await enterAfterLogin(data.session.user);}catch(e){$('loginBox').classList.remove('hidden');message('loginMsg',e.message||'Imeshindikana kufungua akaunti.','err');}}})();
+(async()=>{const {data,error}=await db.auth.getSession();if(error){await restoreLoginAfterFailure(error);return;}if(data.session){try{await enterAfterLogin(data.session.user);}catch(e){await restoreLoginAfterFailure(e);}}})();
 })();
 </script>
 </body>
