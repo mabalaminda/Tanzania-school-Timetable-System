@@ -82,28 +82,44 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
    <hr><h2>TEACHING MATERIALS</h2>
    <div class="grid no-print"><div><label>Aina ya Material</label><select id="materialType"><option>Scheme of Work</option><option>Lesson Plans</option><option>Notices</option><option>Tests</option><option>Examinations</option><option>Videos</option><option>Teaching Resources</option></select></div><div><label>Darasa / Kidato</label><select id="materialClass"><option value="">Chagua kidato</option><option>Form One</option><option>Form Two</option><option>Form Three</option><option>Form Four</option></select></div><div><label>Somo</label><select id="materialSubject"><option value="">Chagua somo</option><option value="Basic Mathematics">Basic Mathematics</option><option value="Advanced Mathematics">Advanced Mathematics</option><option value="Physics">Physics</option><option value="Chemistry">Chemistry</option><option value="Biology">Biology</option><option value="English Language">English Language</option><option value="Kiswahili">Kiswahili</option><option value="Civics">Civics</option><option value="History">History</option><option value="Geography">Geography</option><option value="Commerce">Commerce</option><option value="Book Keeping">Book Keeping</option><option value="Computer Science">Computer Science</option><option value="Information and Computer Studies">Information and Computer Studies</option><option value="Agriculture">Agriculture</option><option value="Nutrition">Nutrition</option><option value="Food and Nutrition">Food and Nutrition</option><option value="Textile and Garment Construction">Textile and Garment Construction</option><option value="Fine Art">Fine Art</option><option value="Music">Music</option><option value="Physical Education">Physical Education</option><option value="Sports">Sports</option><option value="Bible Knowledge">Bible Knowledge</option><option value="Islamic Religious Education">Islamic Religious Education</option><option value="Literature in English">Literature in English</option><option value="Fasihi ya Kiswahili">Fasihi ya Kiswahili</option><option value="Historia ya Tanzania na Maadili">Historia ya Tanzania na Maadili</option><option value="Business Studies">Business Studies</option><option value="Economics">Economics</option><option value="Accountancy">Accountancy</option><option value="Physics (Advanced)">Physics (Advanced)</option><option value="Chemistry (Advanced)">Chemistry (Advanced)</option><option value="Biology (Advanced)">Biology (Advanced)</option><option value="Geography (Advanced)">Geography (Advanced)</option><option value="History (Advanced)">History (Advanced)</option><option value="Kiswahili (Advanced)">Kiswahili (Advanced)</option><option value="English Language (Advanced)">English Language (Advanced)</option><option value="General Studies">General Studies</option><option value="Divinity">Divinity</option><option value="Arabic">Arabic</option><option value="French">French</option><option value="Chinese">Chinese</option><option value="Additional Mathematics">Additional Mathematics</option></select></div><div><label>Chagua faili</label><input id="materialFile" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.mp4,.mov,.jpg,.png"></div></div>
    <button id="uploadMaterialBtn" class="no-print" type="button">UPLOAD MATERIAL</button><div id="materialMsg" class="message"></div><div id="materialsList" class="table-wrap"></div>
-   <hr><h2>EXAMINATION AND RESULTS</h2><p class="small">Mark sheet itaonyesha masomo na madarasa aliyopangiwa mwalimu.</p>
+   <hr><h2>EXAMINATION AND RESULTS</h2><p class="small">Chagua jina la mwalimu, darasa, somo, mwaka wa masomo na aina ya mtihani. Chaguo hutokana na usajili na Teacher Assignment.</p>
    <div class="grid no-print">
-    <div><label>Aina ya Mtihani *</label><select id="examType"><option value="">-- Chagua aina ya mtihani --</option><option>Midterm test (March or April)</option><option>Terminal</option><option>Midterm test (August or September)</option><option>Annual</option><option>Mock</option><option>Pre National</option><option>Weekly test</option><option>Monthly test</option></select></div>
+    <div><label>Jina la Mwalimu *</label><select id="examTeacher" disabled><option value="">-- Mwalimu aliyesajiliwa --</option></select></div>
+    <div><label>Darasa / Kidato *</label><select id="examForm" disabled><option value="">-- Chagua darasa --</option></select></div>
+    <div><label>Chagua Somo *</label><select id="examSubject" disabled><option value="">-- Chagua darasa kwanza --</option></select></div>
     <div><label>Mwaka wa Masomo *</label><select id="examYear"><option value="">-- Chagua mwaka --</option></select></div>
-    <div><label>Somo *</label><select id="examSubject"><option value="">-- Chagua somo --</option></select></div>
-    <div><label>Kidato / Form *</label><select id="examForm" disabled><option value="">-- Chagua somo kwanza --</option></select></div>
+    <div><label>Aina ya Mtihani *</label><select id="examType"><option value="">-- Chagua aina ya mtihani --</option><option>Midterm test (March or April)</option><option>Terminal</option><option>Midterm test (August or September)</option><option>Annual</option><option>Mock</option><option>Pre National</option><option>Weekly test</option><option>Monthly test</option></select></div>
    </div>
    <select id="markAssignment" class="hidden" aria-hidden="true" tabindex="-1"></select>
-   <p class="small no-print">Chagua somo kwanza. Mfumo utaonyesha vidato ulivyopangiwa kufundisha somo hilo; ukichagua kidato, orodha ya wanafunzi itafunguka.</p>
+   <p class="small no-print">Chagua mwalimu, kisha darasa na somo alilopangiwa. Baada ya kuchagua mwaka na aina ya mtihani, mark sheet ya darasa hilo itafunguka.</p>
    <div id="marksheetArea" class="table-wrap"></div><button id="saveMarksBtn" class="no-print" type="button">WASILISHA ALAMA</button><div id="marksMsg" class="message"></div>
    <div id="reviewMarksArea" class="table-wrap"></div>
    <div id="schoolLeaveTeacherSection" style="display:none;scroll-margin-top:20px">
     <hr><h2>LEAVE – FOMU YA MAOMBI YA RUHUSA</h2>
     <p class="small">Jaza taarifa zote, kisha saini kwa kuchora kwenye kisanduku au kupakia picha ya sahihi yako. Bonyeza PREVIEW kabla ya kuwasilisha kwa Mkuu wa Shule.</p>
     <div id="leaveApplicationForm" class="no-print">
+     <h3>SEHEMU A: TAARIFA ZA MWALIMU / MTUMISHI</h3>
+     <div class="grid">
+      <div><label>Jina la kwanza *</label><input id="leaveFirstName" type="text" required></div>
+      <div><label>Jina la kati *</label><input id="leaveMiddleName" type="text" required></div>
+      <div><label>Jina la mwisho *</label><input id="leaveLastName" type="text" required></div>
+      <div><label>Check Number / Namba ya Utumishi *</label><input id="leaveCheckNumber" type="text" placeholder="Weka check number" required></div>
+      <div><label>Cheo / Wadhifa *</label><input id="leaveDesignation" type="text" placeholder="Mfano: Mwalimu" required></div>
+      <div><label>Kituo cha kazi / Shule *</label><input id="leaveDutyStation" type="text" required></div>
+      <div><label>Wilaya *</label><input id="leaveDistrict" type="text" required></div>
+      <div><label>Mkoa *</label><input id="leaveRegion" type="text" required></div>
+      <div><label>Namba ya simu *</label><input id="leavePhone" type="tel" placeholder="07XXXXXXXX" required></div>
+      <div><label>Barua pepe *</label><input id="leaveEmail" type="email" required></div>
+      <div><label>Anuani ya posta (hiari)</label><input id="leavePostalAddress" type="text"></div>
+     </div>
+     <h3>SEHEMU B: TAARIFA ZA MAOMBI YA RUHUSA</h3>
      <div class="grid">
       <div><label>Aina ya ruhusa *</label><select id="leaveType"><option value="">-- Chagua aina --</option><option>Annual leave</option><option>Sick leave</option><option>Emergency leave</option><option>Permission / Ruhusa ya muda</option><option>Other</option></select></div>
       <div><label>Tarehe ya kuanza *</label><input id="leaveStart" type="date"></div>
       <div><label>Tarehe ya kurudi kazini *</label><input id="leaveEnd" type="date"></div>
      </div>
-     <label>Sababu ya kuomba ruhusa *</label><textarea id="leaveReason" rows="4" style="width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:7px"></textarea>
-     <h3>Sahihi ya mwalimu *</h3>
+     <label>Sababu ya kuomba ruhusa / Maelezo ya kina *</label><textarea id="leaveReason" rows="4" style="width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:7px"></textarea>
+     <h3>SEHEMU C: UTHIBITISHO NA SAHIHI YA MWALIMU *</h3>
      <p class="small">Njia ya kwanza: saini kwa kidole/panya hapa chini. Njia ya pili: pakia picha ya sahihi yako. Njia moja tu inatosha.</p>
      <canvas id="leaveSignatureCanvas" width="650" height="180" style="width:100%;max-width:650px;height:180px;border:1px dashed #64748b;border-radius:8px;background:#fff;touch-action:none"></canvas>
      <div><button type="button" class="secondary" id="clearLeaveSignature">FUTA SAHIHI</button></div>
@@ -543,7 +559,7 @@ async function loadTeacherPortal(account){
  $('teacherDraftReviewList')?.closest('hr')?.remove();
  const selectedTimetable=(timetableRows||[]).find(x=>['selected','approved'].includes(x.settings?.approval_status))||null;
  $('teacherWelcome').textContent=`Karibu ${teacher?.full_name||account.email}.`;
- const canUseSchoolLeave=!!(account && account.school_id && account.teacher_id); $('schoolLeaveTeacherSection').style.display=canUseSchoolLeave?'block':'none'; if(canUseSchoolLeave) await loadTeacherLeaveRequests(account);
+ const canUseSchoolLeave=!!(account && account.school_id && account.teacher_id); $('schoolLeaveTeacherSection').style.display=canUseSchoolLeave?'block':'none'; if(canUseSchoolLeave){await populateLeaveStaffDetails(account);await loadTeacherLeaveRequests(account);}
  $('teacherTimetableActions').style.display='none';
  if(!selectedTimetable || selectedTimetable.settings?.payment_status!=='paid'){
   $('teacherSchoolYear').textContent=`${school?.school_name||''}`;
@@ -658,17 +674,19 @@ $('saveStudentBtn')?.addEventListener('click',async()=>{let savedStudentId=null;
 initStudentRegistration();setupSignaturePad('studentSignaturePad');setupSignaturePad('headSignaturePad');
 
 async function loadTeacherModules(account){
- // Load registered school subjects/classes separately, then match them to this teacher's assignments.
- // This avoids relying on nested PostgREST relationship names to populate the dropdowns.
+ // Populate all examination selectors from this teacher's own registered assignments.
  const sid=account.school_id,tid=account.teacher_id;
- const [assignmentRes,subjectRes,classRes]=await Promise.all([
+ const [assignmentRes,subjectRes,classRes,teacherRes,yearRes]=await Promise.all([
   db.from('teacher_subject_assignments').select('id,school_id,teacher_id,subject_id,class_id').eq('school_id',sid).eq('teacher_id',tid),
   db.from('subjects').select('id,subject_name,education_level').eq('school_id',sid).order('subject_name'),
-  db.from('school_classes').select('id,form_level,stream,education_level').eq('school_id',sid).order('form_level')
+  db.from('school_classes').select('id,form_level,stream,education_level').eq('school_id',sid).order('form_level'),
+  db.from('school_teachers').select('id,full_name').eq('id',tid).eq('school_id',sid).maybeSingle(),
+  db.from('pande_exam_marks').select('academic_year').eq('school_id',sid).eq('teacher_id',tid)
  ]);
  if(assignmentRes.error)throw assignmentRes.error;
  if(subjectRes.error)throw subjectRes.error;
  if(classRes.error)throw classRes.error;
+ if(teacherRes.error)throw teacherRes.error;
  const registeredSubjects=subjectRes.data||[],registeredClasses=classRes.data||[];
  const subjectMap=new Map(registeredSubjects.map(x=>[String(x.id),x]));
  const classMap=new Map(registeredClasses.map(x=>[String(x.id),x]));
@@ -676,42 +694,51 @@ async function loadTeacherModules(account){
   .filter(a=>subjectMap.has(String(a.subject_id))&&classMap.has(String(a.class_id)))
   .map(a=>({...a,subjects:subjectMap.get(String(a.subject_id)),school_classes:classMap.get(String(a.class_id))}));
  window.teacherRegisteredClasses=registeredClasses;
- const yearSel=$('examYear'),nowYear=new Date().getFullYear();
- yearSel.innerHTML='<option value="">-- Chagua mwaka --</option>'+Array.from({length:11},(_,i)=>nowYear-3+i).map(y=>`<option value="${y}">${y}</option>`).join('');
- yearSel.value=String(nowYear);
+ const teacherSel=$('examTeacher'),teacherName=teacherRes.data?.full_name||account.full_name||account.email||'Mwalimu';
+ teacherSel.innerHTML=`<option value="${esc(tid)}">${esc(teacherName)}</option>`;
+ teacherSel.value=String(tid);teacherSel.disabled=false;
+ const assignedClassIds=[...new Set(window.pandeAssignments.map(a=>String(a.class_id)))];
+ const availableClasses=assignedClassIds.map(id=>classMap.get(id)).filter(Boolean)
+  .sort((a,b)=>String(a.form_level+' '+(a.stream||'')).localeCompare(String(b.form_level+' '+(b.stream||''))));
+ const formSel=$('examForm');
+ formSel.innerHTML='<option value="">-- Chagua darasa --</option>'+availableClasses.map(c=>`<option value="${esc(c.id)}">${esc(`${c.form_level||''} ${c.stream||''}`.trim())}</option>`).join('');
+ formSel.disabled=!availableClasses.length;
  const subjectSel=$('examSubject');
- const assignedSubjectIds=[...new Set(window.pandeAssignments.map(a=>String(a.subject_id)))];
- const availableSubjects=assignedSubjectIds.map(id=>subjectMap.get(id)).filter(Boolean).sort((a,b)=>String(a.subject_name).localeCompare(String(b.subject_name)));
- subjectSel.innerHTML='<option value="">-- Chagua somo --</option>'+availableSubjects.map(x=>`<option value="${esc(x.id)}">${esc(x.subject_name)}</option>`).join('');
- subjectSel.disabled=!availableSubjects.length;
- $('examForm').innerHTML='<option value="">-- Chagua somo kwanza --</option>';$('examForm').disabled=true;
- $('markAssignment').innerHTML='<option value="">-- Chagua somo na kidato --</option>';
+ subjectSel.innerHTML='<option value="">-- Chagua darasa kwanza --</option>';
+ subjectSel.disabled=true;
+ const yearSel=$('examYear'),nowYear=new Date().getFullYear();
+ const years=new Set([nowYear]);
+ (yearRes.data||[]).forEach(r=>{const y=Number(r.academic_year);if(Number.isInteger(y)&&y>1900)years.add(y);});
+ yearSel.innerHTML='<option value="">-- Chagua mwaka --</option>'+[...years].sort((a,b)=>b-a).map(y=>`<option value="${y}">${y}</option>`).join('');
+ yearSel.value=String(nowYear);
+ $('markAssignment').innerHTML='<option value="">-- Chagua darasa na somo --</option>';
  $('marksheetArea').innerHTML='';
- if(!availableSubjects.length){
-  message('marksMsg',registeredSubjects.length?'Hakuna somo lililosajiliwa na kupangiwa mwalimu huyu kwenye Teacher Assignment. Admin/Ofisi ya Taaluma akague Teacher Assignment.':'Hakuna masomo yaliyosajiliwa kwenye shule hii. Admin asajili masomo kwanza.','err');
+ if(!window.pandeAssignments.length){
+  message('marksMsg',registeredSubjects.length?'Hakuna masomo/darasa lililopangiwa mwalimu huyu kwenye Teacher Assignment. Admin/Ofisi ya Taaluma akague Teacher Assignment.':'Hakuna masomo yaliyosajiliwa kwenye shule hii. Admin asajili masomo kwanza.','err');
  }else clearMessage('marksMsg');
  await loadMaterials(account.school_id);
 }
-function updateTeacherExamAssignments(){
- const subjectId=$('examSubject').value,formSel=$('examForm'),assignmentSel=$('markAssignment');
- const matches=(window.pandeAssignments||[]).filter(a=>String(a.subject_id)===String(subjectId));
- const forms=[...new Map(matches.map(a=>[String(a.class_id),{id:a.class_id,name:`${a.school_classes?.form_level||''} ${a.school_classes?.stream||''}`.trim()}])).values()]
-  .sort((a,b)=>a.name.localeCompare(b.name));
- formSel.innerHTML='<option value="">-- Chagua Form --</option>'+forms.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
- formSel.disabled=!subjectId||!forms.length;
- assignmentSel.innerHTML='<option value="">-- Chagua somo na Form --</option>';
+function updateTeacherExamSubjects(){
+ const classId=$('examForm').value,subjectSel=$('examSubject'),assignmentSel=$('markAssignment');
+ const matches=(window.pandeAssignments||[]).filter(a=>String(a.class_id)===String(classId));
+ const subjects=[...new Map(matches.map(a=>[String(a.subject_id),a.subjects])).values()]
+  .filter(Boolean).sort((a,b)=>String(a.subject_name).localeCompare(String(b.subject_name)));
+ subjectSel.innerHTML='<option value="">-- Chagua somo --</option>'+subjects.map(x=>`<option value="${esc(x.id)}">${esc(x.subject_name)}</option>`).join('');
+ subjectSel.disabled=!classId||!subjects.length;
+ assignmentSel.innerHTML='<option value="">-- Chagua darasa na somo --</option>';
  $('marksheetArea').innerHTML='';
- if(subjectId&&!forms.length)message('marksMsg','Somo hili limesajiliwa lakini halijapangiwa mwalimu huyu katika Form yoyote. Admin/Ofisi ya Taaluma akague Teacher Assignment.','err');else clearMessage('marksMsg');
+ if(classId&&!subjects.length)message('marksMsg','Darasa hili halina somo lililopangiwa mwalimu huyu. Admin/Ofisi ya Taaluma akague Teacher Assignment.','err');else clearMessage('marksMsg');
 }
 function selectTeacherExamAssignment(){
  const classId=$('examForm').value,subjectId=$('examSubject').value;
  const a=(window.pandeAssignments||[]).find(x=>String(x.class_id)===String(classId)&&String(x.subject_id)===String(subjectId));
- $('markAssignment').innerHTML=a?`<option value="${esc(a.id)}">${esc(a.subjects?.subject_name||'')} - ${esc(a.school_classes?.form_level||'')} ${esc(a.school_classes?.stream||'')}</option>`:'<option value="">-- Chagua somo na Form --</option>';
+ $('markAssignment').innerHTML=a?`<option value="${esc(a.id)}">${esc(a.subjects?.subject_name||'')} - ${esc(a.school_classes?.form_level||'')} ${esc(a.school_classes?.stream||'')}</option>`:'<option value="">-- Chagua darasa na somo --</option>';
  if(a)buildMarksheet(state.teacherAccount);else $('marksheetArea').innerHTML='';
 }
-$('examSubject')?.addEventListener('change',updateTeacherExamAssignments);
-$('examForm')?.addEventListener('change',selectTeacherExamAssignment);
-$('examType')?.addEventListener('change',()=>buildMarksheet(state.teacherAccount));$('examYear')?.addEventListener('change',()=>buildMarksheet(state.teacherAccount));
+$('examForm')?.addEventListener('change',updateTeacherExamSubjects);
+$('examSubject')?.addEventListener('change',selectTeacherExamAssignment);
+$('examType')?.addEventListener('change',()=>buildMarksheet(state.teacherAccount));
+$('examYear')?.addEventListener('change',()=>buildMarksheet(state.teacherAccount));
 $('markAssignment')?.addEventListener('change',()=>buildMarksheet(state.teacherAccount));
 async function loadMaterials(sid){const {data,error}=await db.from('pande_teaching_materials').select('*').eq('school_id',sid).order('created_at',{ascending:false});if(error)throw error;const html=(data||[]).map(m=>`<tr><td>${esc(m.material_type)}</td><td>${esc(m.title||'')}</td><td>${esc(m.class_name||'')}</td><td>${esc(m.subject_name||'')}</td><td><a href="${esc(m.file_url)}" target="_blank" rel="noopener">Fungua / Download</a></td><td>${esc(m.status||'Submitted')}</td></tr>`).join('');const table=`<table><thead><tr><th>Aina</th><th>Jina</th><th>Darasa</th><th>Somo</th><th>Faili</th><th>Status</th></tr></thead><tbody>${html||'<tr><td colspan="6">Hakuna materials bado.</td></tr>'}</tbody></table>`;$('materialsList').innerHTML=table;if($('adminMaterialsList'))$('adminMaterialsList').innerHTML=table;}
 async function buildMarksheet(account){
@@ -759,9 +786,33 @@ if(leaveCanvas){const ctx=leaveCanvas.getContext('2d');ctx.lineWidth=3;ctx.lineC
 }
 $('clearLeaveSignature')?.addEventListener('click',()=>{if(!leaveCanvas)return;leaveCanvas.getContext('2d').clearRect(0,0,leaveCanvas.width,leaveCanvas.height);leaveHasInk=false;$('leaveSignatureFile').value='';$('leaveSignatureMsg').textContent='Sahihi imefutwa.';leavePreviewReady=false;$('submitLeaveBtn').disabled=true;});
 $('leaveSignatureFile')?.addEventListener('change',()=>{if($('leaveSignatureFile').files[0]){leaveHasInk=false;$('leaveSignatureMsg').textContent='Picha ya sahihi imechaguliwa.';leavePreviewReady=false;$('submitLeaveBtn').disabled=true;}});
+async function populateLeaveStaffDetails(account){
+ try{
+  const {data:teacher,error}=await db.from('school_teachers').select('full_name,email').eq('id',account.teacher_id).eq('school_id',account.school_id).maybeSingle();
+  if(error)throw error;
+  const {data:school,error:se}=await db.from('schools').select('school_name').eq('id',account.school_id).maybeSingle();if(se)throw se;
+  const names=String(teacher?.full_name||'').trim().split(/\s+/).filter(Boolean);
+  $('leaveFirstName').value=names[0]||'';$('leaveMiddleName').value=names.length>2?names.slice(1,-1).join(' '):(names[1]||'');$('leaveLastName').value=names.length>2?names[names.length-1]:'';
+  $('leaveEmail').value=teacher?.email||account.email||'';
+  if(!$('leaveDutyStation').value)$('leaveDutyStation').value=school?.school_name||'';
+ }catch(e){console.warn('Leave staff details could not be prefilled:',e.message);}
+}
 function leaveSignatureData(){const f=$('leaveSignatureFile')?.files?.[0];if(f)return new Promise((resolve,reject)=>{if(f.size>2*1024*1024)return reject(Error('Picha ya sahihi iwe chini ya 2MB.'));const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=()=>reject(Error('Imeshindikana kusoma picha ya sahihi.'));r.readAsDataURL(f);});if(leaveHasInk)return Promise.resolve(leaveCanvas.toDataURL('image/png'));return Promise.resolve('');}
-async function getLeaveFormData(){const a=state.teacherAccount;if(!a)throw Error('Akaunti ya mwalimu haijatambuliwa.');const {data:teacher,error}=await db.from('school_teachers').select('full_name,email').eq('id',a.teacher_id).eq('school_id',a.school_id).maybeSingle();if(error)throw error;const {data:school,error:se}=await db.from('schools').select('school_name').eq('id',a.school_id).maybeSingle();if(se)throw se;const leave_type=$('leaveType').value,start_date=$('leaveStart').value,end_date=$('leaveEnd').value,reason=$('leaveReason').value.trim(),signature=await leaveSignatureData();if(!leave_type||!start_date||!end_date||!reason)throw Error('Jaza aina ya ruhusa, tarehe zote na sababu.');if(end_date<start_date)throw Error('Tarehe ya kurudi haiwezi kuwa kabla ya tarehe ya kuanza.');if(!signature)throw Error('Saini kwa kuchora au pakia picha ya sahihi yako.');return {school_id:a.school_id,teacher_id:a.teacher_id,teacher_name:teacher?.full_name||a.email||'Mwalimu',teacher_email:teacher?.email||'',school_name:school?.school_name||'',leave_type,start_date,end_date,reason,teacher_signature_data:signature,signature_method:$('leaveSignatureFile').files[0]?'Uploaded signature':'Drawn signature'};}
-function leaveDocumentHtml(x,approvedView=false){return `<div class="print-sheet" style="max-width:850px;margin:0 auto;padding:20px;color:#111;background:white"><h2 style="text-align:center">${esc(x.school_name||'SCHOOL')}</h2><h3 style="text-align:center">FOMU YA MAOMBI YA RUHUSA YA MWALIMU</h3><hr><p><b>Jina la Mwalimu:</b> ${esc(x.teacher_name||'')}</p><p><b>Aina ya Ruhusa:</b> ${esc(x.leave_type||'')}</p><p><b>Tarehe ya Kuanzia:</b> ${esc(x.start_date||'')} &nbsp; <b>Tarehe ya Kurudi:</b> ${esc(x.end_date||'')}</p><p><b>Sababu:</b><br>${esc(x.reason||'')}</p><p><b>Sahihi ya Mwalimu:</b><br>${x.teacher_signature_data?`<img src="${x.teacher_signature_data}" alt="Sahihi ya mwalimu" style="max-width:260px;max-height:100px;object-fit:contain">`:''}</p><p><b>Maoni ya Mkuu wa Shule:</b><br>${esc(x.headmaster_comment||'—')}</p><p><b>Uamuzi:</b> ${esc(x.status||'Pending')}</p><p><b>Tarehe ya Uamuzi:</b> ${esc(x.reviewed_at||'—')}</p>${approvedView?'<p style="text-align:center;font-weight:bold">FOMU ILIYOIDHINISHWA</p>':''}</div>`;}
+async function getLeaveFormData(){
+ const a=state.teacherAccount;if(!a)throw Error('Akaunti ya mwalimu haijatambuliwa.');
+ const {data:teacher,error}=await db.from('school_teachers').select('full_name,email').eq('id',a.teacher_id).eq('school_id',a.school_id).maybeSingle();if(error)throw error;
+ const {data:school,error:se}=await db.from('schools').select('school_name').eq('id',a.school_id).maybeSingle();if(se)throw se;
+ const first_name=$('leaveFirstName').value.trim(),middle_name=$('leaveMiddleName').value.trim(),last_name=$('leaveLastName').value.trim();
+ const check_number=$('leaveCheckNumber').value.trim(),designation=$('leaveDesignation').value.trim(),duty_station=$('leaveDutyStation').value.trim(),district=$('leaveDistrict').value.trim(),region=$('leaveRegion').value.trim(),phone=$('leavePhone').value.trim(),email=$('leaveEmail').value.trim(),postal_address=$('leavePostalAddress').value.trim();
+ const teacher_name=[first_name,middle_name,last_name].filter(Boolean).join(' ');
+ const leave_type=$('leaveType').value,start_date=$('leaveStart').value,end_date=$('leaveEnd').value,reason=$('leaveReason').value.trim(),signature=await leaveSignatureData();
+ if(!first_name||!middle_name||!last_name||!check_number||!designation||!duty_station||!district||!region||!phone||!email)throw Error('Jaza majina yote matatu, Check Number, cheo, kituo cha kazi, wilaya, mkoa, simu na barua pepe.');
+ if(!/^\+?[0-9][0-9\s-]{7,15}$/.test(phone))throw Error('Weka namba sahihi ya simu.');
+ if(!leave_type||!start_date||!end_date||!reason)throw Error('Jaza aina ya ruhusa, tarehe zote na sababu.');
+ if(end_date<start_date)throw Error('Tarehe ya kurudi haiwezi kuwa kabla ya tarehe ya kuanza.');if(!signature)throw Error('Saini kwa kuchora au pakia picha ya sahihi yako.');
+ return {school_id:a.school_id,teacher_id:a.teacher_id,teacher_name,first_name,middle_name,last_name,check_number,designation,duty_station,district,region,phone,email,postal_address,school_name:school?.school_name||'',leave_type,start_date,end_date,reason,teacher_signature_data:signature,signature_method:$('leaveSignatureFile').files[0]?'Uploaded signature':'Drawn signature'};
+}
+function leaveDocumentHtml(x,approvedView=false){return `<div class="print-sheet" style="max-width:850px;margin:0 auto;padding:20px;color:#111;background:white"><h2 style="text-align:center">${esc(x.school_name||'SCHOOL')}</h2><h3 style="text-align:center">FOMU YA MAOMBI YA RUHUSA YA MWALIMU</h3><hr><p><b>Majina Matatu:</b> ${esc(x.teacher_name||'')}</p><p><b>Check Number:</b> ${esc(x.check_number||'')}</p><p><b>Cheo/Wadhifa:</b> ${esc(x.designation||'')}</p><p><b>Kituo cha Kazi:</b> ${esc(x.duty_station||x.school_name||'')}</p><p><b>Wilaya:</b> ${esc(x.district||'')} &nbsp; <b>Mkoa:</b> ${esc(x.region||'')}</p><p><b>Simu:</b> ${esc(x.phone||'')} &nbsp; <b>Email:</b> ${esc(x.email||'')}</p><p><b>Anuani ya Posta:</b> ${esc(x.postal_address||'—')}</p><p><b>Aina ya Ruhusa:</b> ${esc(x.leave_type||'')}</p><p><b>Tarehe ya Kuanzia:</b> ${esc(x.start_date||'')} &nbsp; <b>Tarehe ya Kurudi:</b> ${esc(x.end_date||'')}</p><p><b>Sababu:</b><br>${esc(x.reason||'')}</p><p><b>Sahihi ya Mwalimu:</b><br>${x.teacher_signature_data?`<img src="${x.teacher_signature_data}" alt="Sahihi ya mwalimu" style="max-width:260px;max-height:100px;object-fit:contain">`:''}</p><p><b>Maoni ya Mkuu wa Shule:</b><br>${esc(x.headmaster_comment||'—')}</p><p><b>Uamuzi:</b> ${esc(x.status||'Pending')}</p><p><b>Tarehe ya Uamuzi:</b> ${esc(x.reviewed_at||'—')}</p>${approvedView?'<p style="text-align:center;font-weight:bold">FOMU ILIYOIDHINISHWA</p>':''}</div>`;}
 $('previewLeaveBtn')?.addEventListener('click',async()=>{try{const x=await getLeaveFormData();$('leavePreview').innerHTML=leaveDocumentHtml(x);$('leavePreview').style.display='block';leavePreviewReady=true;$('submitLeaveBtn').disabled=false;message('leaveMsg','Preview imefunguka. Hakiki taarifa zako kabla ya kuwasilisha.');}catch(e){message('leaveMsg',e.message,'err');}});
 async function loadTeacherLeaveRequests(account){
  const {data,error}=await db.from('pande_leave_requests').select('*').eq('school_id',account.school_id).eq('teacher_id',account.teacher_id).order('created_at',{ascending:false});
@@ -774,10 +825,10 @@ async function loadAdminLeaveRequests(){
  if(!schoolId())return;const active=state.schools.find(x=>String(x.id)===String(schoolId()));if(!active){$('adminLeaveList').innerHTML='<p class="small">Chagua shule kwanza.</p>';return;}
  const {data,error}=await db.from('pande_leave_requests').select('*,school_teachers(full_name)').eq('school_id',schoolId()).order('created_at',{ascending:false});if(error){$('adminLeaveList').innerHTML=`<p class="small">${esc(error.message)}</p>`;return;}
  const canDecide=['admin','administrator','headmaster','headteacher'].includes(state.role);
- const rows=(data||[]).map(x=>`<tr><td>${esc(x.school_teachers?.full_name||'')}</td><td>${esc(x.leave_type)}</td><td>${esc(x.start_date)}</td><td>${esc(x.end_date)}</td><td>${esc(x.reason)}</td><td>${x.teacher_signature_data?`<button type="button" class="secondary" data-admin-leave-view="${esc(x.id)}">VIEW FORM &amp; SIGNATURE</button>`:'—'}</td><td>${esc(x.status||'Pending')}</td><td>${esc(x.headmaster_comment||'—')}</td><td>${canDecide&&String(x.status||'Pending')==='Pending'?`<input aria-label="Maoni ya Mkuu" placeholder="Andika maoni ya Mkuu" data-leave-comment="${esc(x.id)}"><button class="green" data-leave-decision="Approved" data-leave-id="${esc(x.id)}">APPROVE</button><button class="danger" data-leave-decision="Rejected" data-leave-id="${esc(x.id)}">REJECT</button>`:'—'}</td></tr>`).join('');
- $('adminLeaveList').innerHTML=`<table><thead><tr><th>Mwalimu</th><th>Aina</th><th>Kuanzia</th><th>Kurudi</th><th>Sababu</th><th>Fomu/Sahihi</th><th>Hali</th><th>Maoni</th><th>Uamuzi</th></tr></thead><tbody>${rows||'<tr><td colspan="9">Hakuna maombi ya ruhusa yaliyowasilishwa.</td></tr>'}</tbody></table>`;
+ const rows=(data||[]).map(x=>`<tr><td>${esc(x.teacher_name||x.school_teachers?.full_name||'')}</td><td>${esc(x.check_number||'—')}</td><td>${esc(x.duty_station||'—')}</td><td>${esc(x.district||'—')}</td><td>${esc(x.leave_type)}</td><td>${esc(x.start_date)}</td><td>${esc(x.end_date)}</td><td>${esc(x.reason)}</td><td>${x.teacher_signature_data?`<button type="button" class="secondary" data-admin-leave-view="${esc(x.id)}">VIEW FORM &amp; SIGNATURE</button>`:'—'}</td><td>${esc(x.status||'Pending')}</td><td>${esc(x.headmaster_comment||'—')}</td><td>${canDecide&&String(x.status||'Pending')==='Pending'?`<input aria-label="Maoni ya Mkuu" placeholder="Andika maoni ya Mkuu" data-leave-comment="${esc(x.id)}"><button class="green" data-leave-decision="Approved" data-leave-id="${esc(x.id)}">APPROVE</button><button class="danger" data-leave-decision="Rejected" data-leave-id="${esc(x.id)}">REJECT</button>`:'—'}</td></tr>`).join('');
+ $('adminLeaveList').innerHTML=`<table><thead><tr><th>Mwalimu</th><th>Check Number</th><th>Kituo cha Kazi</th><th>Wilaya</th><th>Aina</th><th>Kuanzia</th><th>Kurudi</th><th>Sababu</th><th>Fomu/Sahihi</th><th>Hali</th><th>Maoni</th><th>Uamuzi</th></tr></thead><tbody>${rows||'<tr><td colspan="12">Hakuna maombi ya ruhusa yaliyowasilishwa.</td></tr>'}</tbody></table>`;
 }
-$('submitLeaveBtn')?.addEventListener('click',async()=>{try{if(!leavePreviewReady)throw Error('Bonyeza PREVIEW FOMU kwanza.');const x=await getLeaveFormData();const {error}=await db.from('pande_leave_requests').insert({school_id:x.school_id,teacher_id:x.teacher_id,leave_type:x.leave_type,start_date:x.start_date,end_date:x.end_date,reason:x.reason,teacher_signature_data:x.teacher_signature_data,signature_method:x.signature_method,status:'Pending'});if(error)throw error;message('leaveMsg','Fomu imetumwa kwa Mkuu wa Shule kwa ajili ya maoni na idhini.');$('leaveReason').value='';$('leaveStart').value='';$('leaveEnd').value='';$('leaveType').value='';$('leaveSignatureFile').value='';if(leaveCanvas){leaveCanvas.getContext('2d').clearRect(0,0,leaveCanvas.width,leaveCanvas.height);leaveHasInk=false;}$('leavePreview').style.display='none';leavePreviewReady=false;$('submitLeaveBtn').disabled=true;await loadTeacherLeaveRequests(state.teacherAccount);}catch(e){message('leaveMsg',e.message,'err');}});
+$('submitLeaveBtn')?.addEventListener('click',async()=>{try{if(!leavePreviewReady)throw Error('Bonyeza PREVIEW FOMU kwanza.');const x=await getLeaveFormData();const {error}=await db.from('pande_leave_requests').insert({school_id:x.school_id,teacher_id:x.teacher_id,teacher_name:x.teacher_name,first_name:x.first_name,middle_name:x.middle_name,last_name:x.last_name,check_number:x.check_number,designation:x.designation,duty_station:x.duty_station,district:x.district,region:x.region,phone:x.phone,email:x.email,postal_address:x.postal_address,leave_type:x.leave_type,start_date:x.start_date,end_date:x.end_date,reason:x.reason,teacher_signature_data:x.teacher_signature_data,signature_method:x.signature_method,status:'Pending'});if(error)throw error;message('leaveMsg','Fomu imetumwa kwa Mkuu wa Shule kwa ajili ya maoni na idhini.');$('leaveReason').value='';$('leaveStart').value='';$('leaveEnd').value='';$('leaveType').value='';$('leaveSignatureFile').value='';if(leaveCanvas){leaveCanvas.getContext('2d').clearRect(0,0,leaveCanvas.width,leaveCanvas.height);leaveHasInk=false;}$('leavePreview').style.display='none';leavePreviewReady=false;$('submitLeaveBtn').disabled=true;await loadTeacherLeaveRequests(state.teacherAccount);}catch(e){message('leaveMsg',e.message,'err');}});
 document.addEventListener('click',async e=>{
  const decision=e.target.closest('[data-leave-decision]');if(decision){try{if(!['admin','administrator','headmaster','headteacher'].includes(state.role))throw Error('Huna ruhusa ya kufanya uamuzi.');const id=decision.dataset.leaveId,choice=decision.dataset.leaveDecision,comment=document.querySelector(`[data-leave-comment="${CSS.escape(id)}"]`)?.value?.trim()||'';if(!comment)throw Error('Mkuu wa Shule aandike comment kabla ya kufanya uamuzi.');const {error}=await db.from('pande_leave_requests').update({status:choice,headmaster_comment:comment,reviewed_by:state.user.id,reviewed_at:new Date().toISOString()}).eq('id',id).eq('school_id',schoolId());if(error)throw error;await loadAdminLeaveRequests();alert(choice==='Approved'?'Ombi limeidhinishwa. Fomu sasa itaonekana kwa mwalimu.':'Ombi limekataliwa na maoni yamehifadhiwa.');}catch(err){alert(err.message||'Imeshindikana kuhifadhi uamuzi.');}return;}
  const view=e.target.closest('[data-leave-view],[data-leave-download],[data-leave-print],[data-admin-leave-view]');if(!view)return;const id=view.dataset.leaveView||view.dataset.leaveDownload||view.dataset.leavePrint||view.dataset.adminLeaveView;let x=teacherLeaveCache.find(r=>String(r.id)===String(id));if(!x){const {data}=await db.from('pande_leave_requests').select('*').eq('id',id).eq('school_id',schoolId()).maybeSingle();x=data;}if(!x)return;const teacher=await db.from('school_teachers').select('full_name').eq('id',x.teacher_id).maybeSingle();const school=await db.from('schools').select('school_name').eq('id',x.school_id).maybeSingle();x={...x,teacher_name:x.school_teachers?.full_name||teacher.data?.full_name||'',school_name:school.data?.school_name||''};const html='<!doctype html><html><head><meta charset="utf-8"><title>Leave Application</title><style>body{font-family:Arial;padding:25px}img{max-width:260px}</style></head><body>'+leaveDocumentHtml(x,String(x.status).toLowerCase()==='approved')+'</body></html>';
