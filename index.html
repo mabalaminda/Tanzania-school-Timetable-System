@@ -645,32 +645,55 @@ $('saveStudentBtn')?.addEventListener('click',async()=>{let savedStudentId=null;
 initStudentRegistration();setupSignaturePad('studentSignaturePad');setupSignaturePad('headSignaturePad');
 
 async function loadTeacherModules(account){
- const [{data:assignments,error:assignmentError},{data:classes,error:classError}]=await Promise.all([
-  db.from('teacher_subject_assignments').select('id,subject_id,class_id,subjects(subject_name),school_classes(form_level,stream)').eq('school_id',account.school_id).eq('teacher_id',account.teacher_id),
-  db.from('school_classes').select('id,form_level,stream').eq('school_id',account.school_id).order('form_level')
+ // Load registered school subjects/classes separately, then match them to this teacher's assignments.
+ // This avoids relying on nested PostgREST relationship names to populate the dropdowns.
+ const sid=account.school_id,tid=account.teacher_id;
+ const [assignmentRes,subjectRes,classRes]=await Promise.all([
+  db.from('teacher_subject_assignments').select('id,school_id,teacher_id,subject_id,class_id').eq('school_id',sid).eq('teacher_id',tid),
+  db.from('subjects').select('id,subject_name,education_level').eq('school_id',sid).order('subject_name'),
+  db.from('school_classes').select('id,form_level,stream,education_level').eq('school_id',sid).order('form_level')
  ]);
- if(assignmentError)throw assignmentError;if(classError)throw classError;
- window.pandeAssignments=assignments||[];window.teacherRegisteredClasses=classes||[];
- const yearSel=$('examYear'),nowYear=new Date().getFullYear();yearSel.innerHTML='<option value="">-- Chagua mwaka --</option>'+Array.from({length:11},(_,i)=>nowYear-3+i).map(y=>`<option value="${y}">${y}</option>`).join('');yearSel.value=String(nowYear);
+ if(assignmentRes.error)throw assignmentRes.error;
+ if(subjectRes.error)throw subjectRes.error;
+ if(classRes.error)throw classRes.error;
+ const registeredSubjects=subjectRes.data||[],registeredClasses=classRes.data||[];
+ const subjectMap=new Map(registeredSubjects.map(x=>[String(x.id),x]));
+ const classMap=new Map(registeredClasses.map(x=>[String(x.id),x]));
+ window.pandeAssignments=(assignmentRes.data||[])
+  .filter(a=>subjectMap.has(String(a.subject_id))&&classMap.has(String(a.class_id)))
+  .map(a=>({...a,subjects:subjectMap.get(String(a.subject_id)),school_classes:classMap.get(String(a.class_id))}));
+ window.teacherRegisteredClasses=registeredClasses;
+ const yearSel=$('examYear'),nowYear=new Date().getFullYear();
+ yearSel.innerHTML='<option value="">-- Chagua mwaka --</option>'+Array.from({length:11},(_,i)=>nowYear-3+i).map(y=>`<option value="${y}">${y}</option>`).join('');
+ yearSel.value=String(nowYear);
  const subjectSel=$('examSubject');
- const subjects=[...new Map((window.pandeAssignments||[]).map(a=>[String(a.subject_id),{id:a.subject_id,name:a.subjects?.subject_name||'Somo'}])).values()];
- subjectSel.innerHTML='<option value="">-- Chagua somo --</option>'+subjects.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');subjectSel.disabled=!subjects.length;
+ const assignedSubjectIds=[...new Set(window.pandeAssignments.map(a=>String(a.subject_id)))];
+ const availableSubjects=assignedSubjectIds.map(id=>subjectMap.get(id)).filter(Boolean).sort((a,b)=>String(a.subject_name).localeCompare(String(b.subject_name)));
+ subjectSel.innerHTML='<option value="">-- Chagua somo --</option>'+availableSubjects.map(x=>`<option value="${esc(x.id)}">${esc(x.subject_name)}</option>`).join('');
+ subjectSel.disabled=!availableSubjects.length;
  $('examForm').innerHTML='<option value="">-- Chagua somo kwanza --</option>';$('examForm').disabled=true;
  $('markAssignment').innerHTML='<option value="">-- Chagua somo na kidato --</option>';
- await loadMaterials(account.school_id);await buildMarksheet(account);
+ $('marksheetArea').innerHTML='';
+ if(!availableSubjects.length){
+  message('marksMsg',registeredSubjects.length?'Hakuna somo lililosajiliwa na kupangiwa mwalimu huyu kwenye Teacher Assignment. Admin/Ofisi ya Taaluma akague Teacher Assignment.':'Hakuna masomo yaliyosajiliwa kwenye shule hii. Admin asajili masomo kwanza.','err');
+ }else clearMessage('marksMsg');
+ await loadMaterials(account.school_id);
 }
 function updateTeacherExamAssignments(){
  const subjectId=$('examSubject').value,formSel=$('examForm'),assignmentSel=$('markAssignment');
  const matches=(window.pandeAssignments||[]).filter(a=>String(a.subject_id)===String(subjectId));
- const forms=[...new Map(matches.map(a=>[String(a.class_id),{id:a.class_id,name:`${a.school_classes?.form_level||''} ${a.school_classes?.stream||''}`.trim()}])).values()];
- formSel.innerHTML='<option value="">-- Chagua kidato --</option>'+forms.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');formSel.disabled=!subjectId||!forms.length;
- assignmentSel.innerHTML='<option value="">-- Chagua somo na kidato --</option>'; $('marksheetArea').innerHTML='';
- if(subjectId&&!forms.length)message('marksMsg','Hujapangiwa kufundisha somo hili katika kidato chochote. Wasiliana na Ofisi ya Taaluma.','err');else clearMessage('marksMsg');
+ const forms=[...new Map(matches.map(a=>[String(a.class_id),{id:a.class_id,name:`${a.school_classes?.form_level||''} ${a.school_classes?.stream||''}`.trim()}])).values()]
+  .sort((a,b)=>a.name.localeCompare(b.name));
+ formSel.innerHTML='<option value="">-- Chagua Form --</option>'+forms.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
+ formSel.disabled=!subjectId||!forms.length;
+ assignmentSel.innerHTML='<option value="">-- Chagua somo na Form --</option>';
+ $('marksheetArea').innerHTML='';
+ if(subjectId&&!forms.length)message('marksMsg','Somo hili limesajiliwa lakini halijapangiwa mwalimu huyu katika Form yoyote. Admin/Ofisi ya Taaluma akague Teacher Assignment.','err');else clearMessage('marksMsg');
 }
 function selectTeacherExamAssignment(){
  const classId=$('examForm').value,subjectId=$('examSubject').value;
  const a=(window.pandeAssignments||[]).find(x=>String(x.class_id)===String(classId)&&String(x.subject_id)===String(subjectId));
- $('markAssignment').innerHTML=a?`<option value="${esc(a.id)}">${esc(a.subjects?.subject_name||'')} - ${esc(a.school_classes?.form_level||'')} ${esc(a.school_classes?.stream||'')}</option>`:'<option value="">-- Chagua somo na kidato --</option>';
+ $('markAssignment').innerHTML=a?`<option value="${esc(a.id)}">${esc(a.subjects?.subject_name||'')} - ${esc(a.school_classes?.form_level||'')} ${esc(a.school_classes?.stream||'')}</option>`:'<option value="">-- Chagua somo na Form --</option>';
  if(a)buildMarksheet(state.teacherAccount);else $('marksheetArea').innerHTML='';
 }
 $('examSubject')?.addEventListener('change',updateTeacherExamAssignments);
