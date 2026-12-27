@@ -674,35 +674,42 @@ $('saveStudentBtn')?.addEventListener('click',async()=>{let savedStudentId=null;
 initStudentRegistration();setupSignaturePad('studentSignaturePad');setupSignaturePad('headSignaturePad');
 
 async function loadTeacherModules(account){
- // Populate all examination selectors from this teacher's own registered assignments.
+ // Load this school's registered teacher, subjects and classes first.
+ // Then match assignments by the selected teacher and the school's own IDs.
+ // This also tolerates older assignment rows whose school_id was left blank/stale.
  const sid=account.school_id,tid=account.teacher_id;
- const [assignmentRes,subjectRes,classRes,teacherRes,yearRes]=await Promise.all([
-  db.from('teacher_subject_assignments').select('id,school_id,teacher_id,subject_id,class_id').eq('school_id',sid).eq('teacher_id',tid),
+ const [subjectRes,classRes,teacherRes,assignmentRes,yearRes]=await Promise.all([
   db.from('subjects').select('id,subject_name,education_level').eq('school_id',sid).order('subject_name'),
   db.from('school_classes').select('id,form_level,stream,education_level').eq('school_id',sid).order('form_level'),
   db.from('school_teachers').select('id,full_name').eq('id',tid).eq('school_id',sid).maybeSingle(),
+  db.from('teacher_subject_assignments').select('*'),
   db.from('pande_exam_marks').select('academic_year').eq('school_id',sid).eq('teacher_id',tid)
  ]);
- if(assignmentRes.error)throw assignmentRes.error;
- if(subjectRes.error)throw subjectRes.error;
- if(classRes.error)throw classRes.error;
- if(teacherRes.error)throw teacherRes.error;
+ for(const r of [subjectRes,classRes,teacherRes,assignmentRes,yearRes])if(r.error)throw r.error;
  const registeredSubjects=subjectRes.data||[],registeredClasses=classRes.data||[];
  const subjectMap=new Map(registeredSubjects.map(x=>[String(x.id),x]));
  const classMap=new Map(registeredClasses.map(x=>[String(x.id),x]));
+ const teacherName=teacherRes.data?.full_name||account.full_name||account.email||'Mwalimu';
+ // Strictly limit the assignment list to this teacher and this school's
+ // registered subject/class IDs; do not mix other schools' records.
  window.pandeAssignments=(assignmentRes.data||[])
-  .filter(a=>subjectMap.has(String(a.subject_id))&&classMap.has(String(a.class_id)))
-  .map(a=>({...a,subjects:subjectMap.get(String(a.subject_id)),school_classes:classMap.get(String(a.class_id))}));
+  .filter(a=>String(a.teacher_id)===String(tid)
+    &&subjectMap.has(String(a.subject_id))
+    &&classMap.has(String(a.class_id))
+    &&(!a.school_id||String(a.school_id)===String(sid)))
+  .map(a=>({...a,subjects:subjectMap.get(String(a.subject_id)),school_classes:classMap.get(String(a.class_id)),school_id:sid}));
  window.teacherRegisteredClasses=registeredClasses;
- const teacherSel=$('examTeacher'),teacherName=teacherRes.data?.full_name||account.full_name||account.email||'Mwalimu';
+ const teacherSel=$('examTeacher');
  teacherSel.innerHTML=`<option value="${esc(tid)}">${esc(teacherName)}</option>`;
  teacherSel.value=String(tid);teacherSel.disabled=false;
+
  const assignedClassIds=[...new Set(window.pandeAssignments.map(a=>String(a.class_id)))];
  const availableClasses=assignedClassIds.map(id=>classMap.get(id)).filter(Boolean)
   .sort((a,b)=>String(a.form_level+' '+(a.stream||'')).localeCompare(String(b.form_level+' '+(b.stream||''))));
  const formSel=$('examForm');
  formSel.innerHTML='<option value="">-- Chagua darasa --</option>'+availableClasses.map(c=>`<option value="${esc(c.id)}">${esc(`${c.form_level||''} ${c.stream||''}`.trim())}</option>`).join('');
  formSel.disabled=!availableClasses.length;
+
  const subjectSel=$('examSubject');
  subjectSel.innerHTML='<option value="">-- Chagua darasa kwanza --</option>';
  subjectSel.disabled=true;
@@ -714,7 +721,12 @@ async function loadTeacherModules(account){
  $('markAssignment').innerHTML='<option value="">-- Chagua darasa na somo --</option>';
  $('marksheetArea').innerHTML='';
  if(!window.pandeAssignments.length){
-  message('marksMsg',registeredSubjects.length?'Hakuna masomo/darasa lililopangiwa mwalimu huyu kwenye Teacher Assignment. Admin/Ofisi ya Taaluma akague Teacher Assignment.':'Hakuna masomo yaliyosajiliwa kwenye shule hii. Admin asajili masomo kwanza.','err');
+  const detail=!teacherRes.data
+   ?' Akaunti ya mwalimu haijaunganishwa na rekodi yake kwenye Usajili wa Walimu (teacher_id).'
+   :registeredSubjects.length&&registeredClasses.length
+    ?' Hakuna Teacher Assignment inayolingana na mwalimu huyu, masomo na madarasa yaliyosajiliwa.'
+    :' Hakikisha masomo na madarasa yamesajiliwa kwenye shule hii.';
+  message('marksMsg','Darasa na somo haviwezi kuonekana kwa sasa.'+detail+' Admin/Ofisi ya Taaluma akague Teacher Assignment na Teacher Account.','err');
  }else clearMessage('marksMsg');
  await loadMaterials(account.school_id);
 }
