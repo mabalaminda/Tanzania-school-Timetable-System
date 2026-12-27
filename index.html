@@ -225,7 +225,7 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
     </div>
     <button id="createTeacherAccountBtn" type="button">CREATE TEACHER ACCOUNT</button>
     <div id="teacherAccountMsg" class="message"></div>
-    <div class="table-wrap"><table><thead><tr><th>Mwalimu</th><th>Email</th><th>Hali ya Akaunti</th></tr></thead><tbody id="teacherAccountsTable"></tbody></table></div>
+    <div class="table-wrap"><table><thead><tr><th>Mwalimu</th><th>Email</th><th>Hali ya Akaunti</th><th>Uunganishaji wa Teacher ID</th><th>Assignments</th></tr></thead><tbody id="teacherAccountsTable"></tbody></table></div>
    </div>
 
   </section>
@@ -479,7 +479,7 @@ function renderAll(){
  $('teacherCount').textContent=state.teachers.length;$('subjectCount').textContent=state.subjects.length;$('classCount').textContent=state.classes.length;
  $('teachersTable').innerHTML=state.teachers.map(t=>`<tr><td>${esc(t.full_name)}</td><td>${esc(t.staff_id)}</td><td>${esc(t.email)}</td><td><button type="button" class="secondary" data-edit-teacher="${esc(t.id)}">Edit</button> <button type="button" class="danger" data-delete-teacher="${esc(t.id)}">Delete</button></td></tr>`).join('');
  options($('accountTeacher'),state.teachers,t=>t.full_name,'-- Chagua mwalimu --');
- $('teacherAccountsTable').innerHTML=state.teacherAccounts.map(a=>{const t=state.teachers.find(x=>x.id===a.teacher_id);return `<tr><td>${esc(t?.full_name||'Mwalimu')}</td><td>${esc(a.email)}</td><td>${a.is_active?'Akaunti ipo / Active':'Imesimamishwa'}</td></tr>`;}).join('');
+ $('teacherAccountsTable').innerHTML=state.teacherAccounts.map(a=>{const t=state.teachers.find(x=>String(x.id)===String(a.teacher_id))||state.teachers.find(x=>String(x.email||'').trim().toLowerCase()===String(a.email||'').trim().toLowerCase());const assigned=state.assignments.filter(x=>String(x.teacher_id)===String(t?.id||a.teacher_id)).length;const linked=!!t&&String(t.id)===String(a.teacher_id);return `<tr><td>${esc(t?.full_name||'MWALIMU HAKUPATIKANA')}</td><td>${esc(a.email||'')}</td><td>${a.is_active?'Akaunti Active':'Imesimamishwa'}</td><td>${linked?'IMEUNGANISHWA':t?'EMAIL INALINGANA — ID INAHITAJI KUREKEBISHWA':'HAIJAUNGANISHWA'}</td><td>${assigned}</td></tr>`;}).join('');
  $('subjectsTable').innerHTML=state.subjects.map(s=>`<tr><td>${esc(displaySubjectName(s.subject_name))}</td><td>${esc(s.education_level)}</td><td><button type="button" class="secondary" data-edit-subject="${esc(s.id)}">Edit</button> <button type="button" class="danger" data-delete-subject="${esc(s.id)}">Delete</button></td></tr>`).join('');
  $('classesTable').innerHTML=state.classes.map(c=>`<tr><td>${esc(c.education_level)}</td><td>${esc(c.form_level)}</td><td>${esc(c.stream)}</td><td><button type="button" class="secondary" data-edit-class="${esc(c.id)}">View / Edit</button> <button type="button" class="danger" data-delete-class="${esc(c.id)}">Delete</button></td></tr>`).join('');
  options($('reqClass'),state.classes,classLabel);options($('assignClass'),state.classes,classLabel);
@@ -510,6 +510,34 @@ async function save(table,payload,msgId,successText){
  const query=editingTeacherId&&table==='school_teachers'?db.from(table).update(payload).eq('id',editingTeacherId):db.from(table).insert(payload);const {error}=await query;if(error)throw error;
  message(msgId,successText);await loadSchoolData();
 }
+async function resolveTeacherAccountLink(account){
+ const sid=account?.school_id;
+ if(!sid)throw new Error('Akaunti hii haina school_id. Admin akague Teacher Account na shule iliyoambatanishwa.');
+ let teacher=null;
+ if(account.teacher_id){
+  const exact=await db.from('school_teachers').select('id,full_name,email').eq('id',account.teacher_id).eq('school_id',sid).maybeSingle();
+  if(exact.error)throw exact.error;
+  teacher=exact.data||null;
+ }
+ if(!teacher){
+  const email=String(account.email||'').trim().toLowerCase();
+  if(!email)throw new Error('Akaunti haina email ya kulinganisha na Usajili wa Walimu. Admin akague Teacher Account.');
+  const byEmail=await db.from('school_teachers').select('id,full_name,email').eq('school_id',sid).ilike('email',email).limit(2);
+  if(byEmail.error)throw byEmail.error;
+  const matches=byEmail.data||[];
+  if(matches.length!==1){
+   if(matches.length>1)throw new Error('Kuna walimu zaidi ya mmoja wenye email hii kwenye shule. Admin asahihishe email ili kuepusha kuunganisha akaunti na mwalimu asiye sahihi.');
+   throw new Error('Akaunti ya mwalimu haijaunganishwa na rekodi yake kwenye Usajili wa Walimu (teacher_id). Email ya akaunti haijapatikana kwenye usajili wa walimu wa shule hii. Admin aunganishe Teacher Account na Teacher Registration.');
+  }
+  teacher=matches[0];
+  if(String(account.teacher_id||'')!==String(teacher.id)){
+   const repair=await db.from('teacher_accounts').update({teacher_id:teacher.id}).eq('id',account.id).eq('school_id',sid);
+   if(repair.error)console.warn('Teacher account link could not be persisted; using verified same-school email match for this session:',repair.error.message);
+  }
+ }
+ return {...account,teacher_id:teacher.id,full_name:teacher.full_name||account.full_name||account.email,_teacher_link_verified:true};
+}
+
 async function enterAfterLogin(user){
  state.user=user;
  const {data:teacherAccount,error:teacherError}=await db.from('teacher_accounts').select('*').eq('user_id',user.id).eq('is_active',true).maybeSingle();
@@ -520,9 +548,10 @@ async function enterAfterLogin(user){
   if(schoolPass===null){await db.auth.signOut();throw new Error('Umeghairi uthibitishaji wa password ya shule.');}
   const gate=await db.rpc('verify_school_access_password',{p_school_id:teacherAccount.school_id,p_password:String(schoolPass).trim()});
   if(gate.error||gate.data!==true){await db.auth.signOut();throw new Error(gate.error?.message||'Password ya shule si sahihi au haijawekwa. Wasiliana na Admin Mkuu.');}
-  state.role='teacher';state.teacherAccount=teacherAccount;
+  const linkedAccount=await resolveTeacherAccountLink(teacherAccount);
+  state.role='teacher';state.teacherAccount=linkedAccount;
   $('app').classList.add('hidden');$('teacherPortal').classList.remove('hidden');
-  await loadTeacherPortal(teacherAccount); await loadTeacherModules(teacherAccount);
+  await loadTeacherPortal(linkedAccount); await loadTeacherModules(linkedAccount);
   return;
  }
  const {data:profile,error:profileError}=await db.from('profiles').select('role').eq('id',user.id).maybeSingle();
@@ -716,20 +745,20 @@ async function loadTeacherModules(account){
  subjectSel.innerHTML='<option value="">-- Chagua darasa kwanza --</option>';
  subjectSel.disabled=true;
  const yearSel=$('examYear'),nowYear=new Date().getFullYear();
- const years=new Set([nowYear]);
- (yearRes.data||[]).forEach(r=>{const y=Number(r.academic_year);if(Number.isInteger(y)&&y>1900)years.add(y);});
+ const years=new Set(Array.from({length:8},(_,i)=>nowYear+2-i));
+ (yearRes.data||[]).forEach(r=>{const y=Number(r.academic_year);if(Number.isInteger(y)&&y>=2000&&y<=nowYear+5)years.add(y);});
  yearSel.innerHTML='<option value="">-- Chagua mwaka --</option>'+[...years].sort((a,b)=>b-a).map(y=>`<option value="${y}">${y}</option>`).join('');
  yearSel.value=String(nowYear);
  $('markAssignment').innerHTML='<option value="">-- Chagua darasa na somo --</option>';
  $('marksheetArea').innerHTML='';
  if(!window.pandeAssignments.length){
   const detail=!teacherRes.data
-   ?' Akaunti ya mwalimu haijaunganishwa na rekodi yake kwenye Usajili wa Walimu (teacher_id).'
+   ?' Akaunti ya mwalimu haijaunganishwa na rekodi yake kwenye Usajili wa Walimu (teacher_id). Hakiki email na school_id kwenye Teacher Account.'
    :registeredSubjects.length&&registeredClasses.length
-    ?' Hakuna Teacher Assignment inayolingana na mwalimu huyu, masomo na madarasa yaliyosajiliwa.'
-    :' Hakikisha masomo na madarasa yamesajiliwa kwenye shule hii.';
+    ?' Akaunti imeunganishwa, lakini hakuna Teacher Assignment inayolingana na teacher_id, subject_id na class_id za shule hii. Admin/Ofisi ya Taaluma aunde au asahihishe assignment.'
+    :' Hakikisha masomo na madarasa yamesajiliwa kwenye shule hii kabla ya kutengeneza Teacher Assignment.';
   message('marksMsg','Darasa na somo haviwezi kuonekana kwa sasa.'+detail+' Admin/Ofisi ya Taaluma akague Teacher Assignment na Teacher Account.','err');
- }else clearMessage('marksMsg');
+ }else message('marksMsg',`Akaunti imeunganishwa na ${esc(teacherName)}. Madarasa na masomo yanaonekana kulingana na Teacher Assignment.`,'ok');
  await loadMaterials(account.school_id);
 }
 function updateTeacherExamSubjects(){
