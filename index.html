@@ -83,11 +83,11 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
    <div class="grid no-print">
     <div><label>Aina ya Mtihani *</label><select id="examType"><option value="">-- Chagua aina ya mtihani --</option><option>Midterm test (March or April)</option><option>Terminal</option><option>Midterm test (August or September)</option><option>Annual</option><option>Mock</option><option>Pre National</option><option>Weekly test</option><option>Monthly test</option></select></div>
     <div><label>Mwaka wa Masomo *</label><select id="examYear"><option value="">-- Chagua mwaka --</option></select></div>
-    <div><label>Kidato / Form *</label><select id="examForm"><option value="">-- Chagua kidato --</option></select></div>
-    <div><label>Somo *</label><select id="examSubject" disabled><option value="">-- Chagua kidato kwanza --</option></select></div>
+    <div><label>Somo *</label><select id="examSubject"><option value="">-- Chagua somo --</option></select></div>
+    <div><label>Kidato / Form *</label><select id="examForm" disabled><option value="">-- Chagua somo kwanza --</option></select></div>
    </div>
    <select id="markAssignment" class="hidden" aria-hidden="true" tabindex="-1"></select>
-   <p class="small no-print">Orodha ya vidato inatoka kwenye madarasa yaliyosajiliwa katika shule hii. Masomo yanaonyesha yale uliyopangiwa kufundisha katika kidato ulichochagua.</p>
+   <p class="small no-print">Chagua somo kwanza. Mfumo utaonyesha vidato ulivyopangiwa kufundisha somo hilo; ukichagua kidato, orodha ya wanafunzi itafunguka.</p>
    <div id="marksheetArea" class="table-wrap"></div><button id="saveMarksBtn" class="no-print" type="button">WASILISHA ALAMA</button><div id="marksMsg" class="message"></div>
    <div id="reviewMarksArea" class="table-wrap"></div>
    <div id="schoolLeaveTeacherSection" class="no-print" style="display:none">
@@ -652,18 +652,20 @@ async function loadTeacherModules(account){
  if(assignmentError)throw assignmentError;if(classError)throw classError;
  window.pandeAssignments=assignments||[];window.teacherRegisteredClasses=classes||[];
  const yearSel=$('examYear'),nowYear=new Date().getFullYear();yearSel.innerHTML='<option value="">-- Chagua mwaka --</option>'+Array.from({length:11},(_,i)=>nowYear-3+i).map(y=>`<option value="${y}">${y}</option>`).join('');yearSel.value=String(nowYear);
- const formSel=$('examForm');formSel.innerHTML='<option value="">-- Chagua kidato --</option>'+window.teacherRegisteredClasses.map(c=>`<option value="${esc(c.id)}">${esc(c.form_level||'')} ${esc(c.stream||'')}</option>`).join('');
- $('examSubject').innerHTML='<option value="">-- Chagua kidato kwanza --</option>';$('examSubject').disabled=true;
+ const subjectSel=$('examSubject');
+ const subjects=[...new Map((window.pandeAssignments||[]).map(a=>[String(a.subject_id),{id:a.subject_id,name:a.subjects?.subject_name||'Somo'}])).values()];
+ subjectSel.innerHTML='<option value="">-- Chagua somo --</option>'+subjects.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');subjectSel.disabled=!subjects.length;
+ $('examForm').innerHTML='<option value="">-- Chagua somo kwanza --</option>';$('examForm').disabled=true;
  $('markAssignment').innerHTML='<option value="">-- Chagua somo na kidato --</option>';
  await loadMaterials(account.school_id);await buildMarksheet(account);
 }
 function updateTeacherExamAssignments(){
- const classId=$('examForm').value,subjectSel=$('examSubject'),assignmentSel=$('markAssignment');
- const matches=(window.pandeAssignments||[]).filter(a=>String(a.class_id)===String(classId));
- const subjects=[...new Map(matches.map(a=>[String(a.subject_id),{id:a.subject_id,name:a.subjects?.subject_name||'Somo'}])).values()];
- subjectSel.innerHTML='<option value="">-- Chagua somo --</option>'+subjects.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');subjectSel.disabled=!classId||!subjects.length;
+ const subjectId=$('examSubject').value,formSel=$('examForm'),assignmentSel=$('markAssignment');
+ const matches=(window.pandeAssignments||[]).filter(a=>String(a.subject_id)===String(subjectId));
+ const forms=[...new Map(matches.map(a=>[String(a.class_id),{id:a.class_id,name:`${a.school_classes?.form_level||''} ${a.school_classes?.stream||''}`.trim()}])).values()];
+ formSel.innerHTML='<option value="">-- Chagua kidato --</option>'+forms.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');formSel.disabled=!subjectId||!forms.length;
  assignmentSel.innerHTML='<option value="">-- Chagua somo na kidato --</option>'; $('marksheetArea').innerHTML='';
- if(classId&&!matches.length)message('marksMsg','Hakuna somo ulilopangiwa katika kidato hiki. Wasiliana na Ofisi ya Taaluma.','err');else clearMessage('marksMsg');
+ if(subjectId&&!forms.length)message('marksMsg','Hujapangiwa kufundisha somo hili katika kidato chochote. Wasiliana na Ofisi ya Taaluma.','err');else clearMessage('marksMsg');
 }
 function selectTeacherExamAssignment(){
  const classId=$('examForm').value,subjectId=$('examSubject').value;
@@ -671,14 +673,14 @@ function selectTeacherExamAssignment(){
  $('markAssignment').innerHTML=a?`<option value="${esc(a.id)}">${esc(a.subjects?.subject_name||'')} - ${esc(a.school_classes?.form_level||'')} ${esc(a.school_classes?.stream||'')}</option>`:'<option value="">-- Chagua somo na kidato --</option>';
  if(a)buildMarksheet(state.teacherAccount);else $('marksheetArea').innerHTML='';
 }
-$('examForm')?.addEventListener('change',updateTeacherExamAssignments);
-$('examSubject')?.addEventListener('change',selectTeacherExamAssignment);
+$('examSubject')?.addEventListener('change',updateTeacherExamAssignments);
+$('examForm')?.addEventListener('change',selectTeacherExamAssignment);
 $('examType')?.addEventListener('change',()=>buildMarksheet(state.teacherAccount));$('examYear')?.addEventListener('change',()=>buildMarksheet(state.teacherAccount));
 $('markAssignment')?.addEventListener('change',()=>buildMarksheet(state.teacherAccount));
 async function loadMaterials(sid){const {data,error}=await db.from('pande_teaching_materials').select('*').eq('school_id',sid).order('created_at',{ascending:false});if(error)throw error;const html=(data||[]).map(m=>`<tr><td>${esc(m.material_type)}</td><td>${esc(m.title||'')}</td><td>${esc(m.class_name||'')}</td><td>${esc(m.subject_name||'')}</td><td><a href="${esc(m.file_url)}" target="_blank" rel="noopener">Fungua / Download</a></td><td>${esc(m.status||'Submitted')}</td></tr>`).join('');const table=`<table><thead><tr><th>Aina</th><th>Jina</th><th>Darasa</th><th>Somo</th><th>Faili</th><th>Status</th></tr></thead><tbody>${html||'<tr><td colspan="6">Hakuna materials bado.</td></tr>'}</tbody></table>`;$('materialsList').innerHTML=table;if($('adminMaterialsList'))$('adminMaterialsList').innerHTML=table;}
 async function buildMarksheet(account){
  const aid=$('markAssignment')?.value,exam=$('examType')?.value?.trim(),year=Number($('examYear')?.value);
- if(!aid||!exam||!Number.isInteger(year)||!year){$('marksheetArea').innerHTML='<p>Chagua aina ya mtihani, mwaka, kidato na somo ili kupata mark sheet.</p>';return;}
+ if(!aid||!exam||!Number.isInteger(year)||!year){$('marksheetArea').innerHTML='<p>Chagua aina ya mtihani, mwaka, somo na kidato ili kupata mark sheet.</p>';return;}
  const a=(window.pandeAssignments||[]).find(x=>x.id===aid);if(!a)return;
  const [{data:students,error:studentError},{data:existing,error:markError}]=await Promise.all([
   db.from('students').select('id,full_name,admission_number').eq('school_id',account.school_id).eq('class_id',a.class_id).order('full_name'),
