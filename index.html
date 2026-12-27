@@ -68,6 +68,9 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
    <h2>TEACHER DASHBOARD – DASHIBODI YA MWALIMU</h2>
    <p id="teacherWelcome" class="small"></p>
    <p id="teacherSchoolYear" class="print-subtitle"></p>
+   <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 16px">
+    <button type="button" class="secondary" id="teacherLeaveShortcut">📝 LEAVE – OMBA RUHUSA</button>
+   </div>
    <div id="teacherScheduleMessage" class="message"></div>
    <div id="teacherPaymentNotice" class="message"></div>
    <div id="teacherScheduleOutput" class="table-wrap"><p class="small">Ratiba itaonekana baada ya Admin kuthibitisha malipo.</p></div>
@@ -90,7 +93,7 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
    <p class="small no-print">Chagua somo kwanza. Mfumo utaonyesha vidato ulivyopangiwa kufundisha somo hilo; ukichagua kidato, orodha ya wanafunzi itafunguka.</p>
    <div id="marksheetArea" class="table-wrap"></div><button id="saveMarksBtn" class="no-print" type="button">WASILISHA ALAMA</button><div id="marksMsg" class="message"></div>
    <div id="reviewMarksArea" class="table-wrap"></div>
-   <div id="schoolLeaveTeacherSection" style="display:none">
+   <div id="schoolLeaveTeacherSection" style="display:none;scroll-margin-top:20px">
     <hr><h2>LEAVE – FOMU YA MAOMBI YA RUHUSA</h2>
     <p class="small">Jaza taarifa zote, kisha saini kwa kuchora kwenye kisanduku au kupakia picha ya sahihi yako. Bonyeza PREVIEW kabla ya kuwasilisha kwa Mkuu wa Shule.</p>
     <div id="leaveApplicationForm" class="no-print">
@@ -540,7 +543,7 @@ async function loadTeacherPortal(account){
  $('teacherDraftReviewList')?.closest('hr')?.remove();
  const selectedTimetable=(timetableRows||[]).find(x=>['selected','approved'].includes(x.settings?.approval_status))||null;
  $('teacherWelcome').textContent=`Karibu ${teacher?.full_name||account.email}.`;
- const canUseSchoolLeave=!!school; $('schoolLeaveTeacherSection').style.display=canUseSchoolLeave?'block':'none'; if(canUseSchoolLeave) await loadTeacherLeaveRequests(account);
+ const canUseSchoolLeave=!!(account && account.school_id && account.teacher_id); $('schoolLeaveTeacherSection').style.display=canUseSchoolLeave?'block':'none'; if(canUseSchoolLeave) await loadTeacherLeaveRequests(account);
  $('teacherTimetableActions').style.display='none';
  if(!selectedTimetable || selectedTimetable.settings?.payment_status!=='paid'){
   $('teacherSchoolYear').textContent=`${school?.school_name||''}`;
@@ -740,6 +743,10 @@ $('marksheetArea')?.addEventListener('change',async e=>{const input=e.target.clo
 $('marksheetArea')?.addEventListener('click',async e=>{const b=e.target.closest('[data-request-reopen]');if(!b)return;try{const {error}=await db.from('pande_exam_marks').update({status:'Reopen Requested'}).eq('id',b.dataset.requestReopen).eq('school_id',state.teacherAccount.school_id).eq('teacher_id',state.teacherAccount.teacher_id);if(error)throw error;message('marksMsg','Ombi limetumwa kwa Ofisi ya Taaluma ya shule.');await buildMarksheet(state.teacherAccount);}catch(err){message('marksMsg','Imeshindikana kutuma ombi: '+err.message,'err');}});
 $('uploadMaterialBtn')?.addEventListener('click',async()=>{try{const f=$('materialFile').files[0];if(!f)throw Error('Chagua faili kwanza.');const acc=state.teacherAccount;const path=`${acc.school_id}/${acc.teacher_id}/${Date.now()}_${f.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`;const {error:upErr}=await db.storage.from('pande-teaching-materials').upload(path,f,{upsert:false});if(upErr)throw upErr;const {data:urlData}=db.storage.from('pande-teaching-materials').getPublicUrl(path);const {error}=await db.from('pande_teaching_materials').insert({school_id:acc.school_id,teacher_id:acc.teacher_id,material_type:$('materialType').value,title:f.name,class_name:$('materialClass').value,subject_name:$('materialSubject').value,file_path:path,file_url:urlData.publicUrl,status:'Submitted'});if(error)throw error;message('materialMsg','Material imepakiwa.');await loadMaterials(acc.school_id);}catch(e){message('materialMsg',e.message,'err');}});
 $('saveMarksBtn')?.setAttribute('style','display:none');
+$('teacherLeaveShortcut')?.addEventListener('click',()=>{
+ const section=$('schoolLeaveTeacherSection');
+ if(section){section.style.display='block';section.scrollIntoView({behavior:'smooth',block:'start'});}
+});
 let teacherLeaveCache=[];
 let leavePreviewReady=false;
 const leaveCanvas=$('leaveSignatureCanvas');
