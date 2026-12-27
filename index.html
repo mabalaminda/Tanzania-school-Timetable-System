@@ -200,7 +200,7 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
     <div><label>URL ya nembo (hiari kwa sasa)</label><input id="schoolLogo"></div>
    </div>
    <button id="saveSchool">Hifadhi Shule</button><div id="schoolMsg" class="message"></div>
-   <div class="table-wrap"><table><thead><tr><th>Shule</th><th>Aina</th><th>Mkoa</th></tr></thead><tbody id="schoolsTable"></tbody></table></div>
+   <div class="table-wrap"><table><thead><tr><th>Shule</th><th>Aina</th><th>Mkoa</th><th>Hatua</th></tr></thead><tbody id="schoolsTable"></tbody></table></div>
   </section>
 
   <section id="tab-teachers" class="tab-panel">
@@ -395,6 +395,8 @@ function message(id,text,kind='ok'){const el=$(id);el.textContent=text;el.classN
 function clearMessage(id){const el=$(id);el.textContent='';el.className='message';}
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function schoolId(){return $('schoolSelect').value;}
+// Normalize Form I–VI labels consistently across every school.
+function formRank(value){const v=String(value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');return ({FORMI:1,FORM1:1,FORMII:2,FORM2:2,FORMIII:3,FORM3:3,FORMIV:4,FORM4:4,FORMV:5,FORM5:5,FORMVI:6,FORM6:6})[v]||0;}
 function displaySubjectName(name, schoolNameOverride, formLevel){
  const original = String(name ?? '').trim();
  const normalized = original.toLowerCase().replace(/\s*\/\s*/g,'/').replace(/\s+/g,' ').trim();
@@ -446,7 +448,7 @@ async function loadSchools(){
  const {data,error}=await db.from('schools').select('*').order('school_name');
  if(error)throw error;state.schools=data||[];
  $('schoolSelect').innerHTML='<option value="">-- Chagua shule --</option>'+state.schools.map(s=>`<option value="${s.id}">${esc(s.school_name)}</option>`).join('');
- $('schoolsTable').innerHTML=state.schools.map(s=>`<tr><td>${esc(s.school_name)}</td><td>${esc(s.school_type)}</td><td>${esc(s.region)}</td></tr>`).join('');
+ $('schoolsTable').innerHTML=state.schools.map(s=>`<tr><td>${esc(s.school_name)}</td><td>${esc(s.school_type)}</td><td>${esc(s.region||'')}</td><td><button type="button" class="danger" data-delete-school="${esc(s.id)}">FUTA SHULE</button></td></tr>`).join('');
  $('schoolCount').textContent=state.schools.length;
  const passwordTarget=$('schoolPasswordTarget');if(passwordTarget){passwordTarget.innerHTML='<option value="">-- Chagua shule --</option>'+state.schools.map(x=>`<option value="${esc(x.id)}">${esc(x.school_name)}</option>`).join('');}
  $('schoolPasswordAdminPanel')?.classList.toggle('hidden',!['admin','administrator'].includes(String(state.role||'').toLowerCase()));
@@ -909,6 +911,22 @@ $('saveSchool').addEventListener('click',async()=>{
   if(error)throw error;message('schoolMsg','Shule imehifadhiwa.');$('schoolName').value='';$('schoolAdmissionCode').value='';await loadSchools();
  }catch(e){message('schoolMsg',e.message,'err');}
 });
+$('schoolsTable').addEventListener('click',async e=>{
+ const button=e.target.closest('[data-delete-school]');if(!button)return;
+ if(!['admin','administrator'].includes(String(state.role||'').toLowerCase())){message('schoolMsg','Admin pekee ndiye anayeruhusiwa kufuta shule.','err');return;}
+ const id=button.dataset.deleteSchool;
+ const school=state.schools.find(x=>String(x.id)===String(id));if(!school)return;
+ const typed=window.prompt(`Unakaribia kufuta shule: ${school.school_name}. Operesheni hii haiwezi kutenguliwa. Andika DELETE kuthibitisha:`);
+ if(typed!=='DELETE')return;
+ try{
+  const {data,error}=await db.from('schools').delete().eq('id',id).select('id').maybeSingle();
+  if(error)throw error;
+  if(!data)throw new Error('Shule haijafutwa. Hakikisha ruhusa ya DELETE (RLS) ipo kwa Admin.');
+  if(String(schoolId())===String(id)){$('schoolSelect').value='';if(typeof SCHOOL_FILE_ID!=='undefined')SCHOOL_FILE_ID='';await loadSchoolData();}
+  await loadSchools();message('schoolMsg',`Shule ${school.school_name} imefutwa.`);
+ }catch(err){message('schoolMsg',`Imeshindikana kufuta shule. ${err.message||''} Ikiwa ina taarifa zinazotegemea shule hii, hakiki foreign-key rules na RLS kabla ya kufuta.`,'err');}
+});
+
 $('saveTeacher').addEventListener('click',async()=>{
  clearMessage('teacherMsg');try{requireSchool();const name=$('teacherName').value.trim();const phone=$('teacherPhone').value.trim();const email=$('teacherEmail').value.trim();
   const oldTeacher=editingTeacherId?state.teachers.find(t=>t.id===editingTeacherId):null;const nameCount=name.split(/\s+/).filter(Boolean).length;if(!name)throw new Error('Enter the teacher full name.');if(nameCount<2&&(!oldTeacher||name!==String(oldTeacher.full_name||'').trim()))throw new Error('Enter at least two names.');
@@ -1010,7 +1028,6 @@ async function generate(draftLabel='ZERO DRAFT',draftSequence=0){
  const teacherName=id=>state.teachers.find(x=>x.id===id)?.full_name||'';
  const rawSubject=id=>String(state.subjects.find(x=>x.id===id)?.subject_name||'').trim();
  const subjectName=id=>displaySubjectName(rawSubject(id));
- const formRank=value=>{const v=String(value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');return ({FORMI:1,FORM1:1,FORMII:2,FORM2:2,FORMIII:3,FORM3:3,FORMIV:4,FORM4:4,FORMV:5,FORM5:5,FORMVI:6,FORM6:6})[v]||0;};
  const formOf=id=>state.classes.find(c=>c.id===id)?.form_level||'';
  const sharedSubjects=/^(business studies|business|mathematics|maths?|english language|english|historia ya tanzania|tanzania history|maadili)$/i;
  const isShared=id=>sharedSubjects.test(rawSubject(id));
