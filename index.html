@@ -474,7 +474,17 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
 let SCHOOL_FILE_ID = new URLSearchParams(window.location.search).get("school") || null;
 const SUPABASE_URL = 'https://slyidqcwuhrxbmdnfaqy.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_Xz-B3XLqMZrLxdVtI3vytw_ZpEAlD_6';
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+// Always return password-recovery emails to the deployed GitHub Pages app,
+ // never to the GitHub repository URL.
+ const APP_PUBLIC_URL = 'https://mabalaminda.github.io/Tanzania-school-Timetable-System/';
+ const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+   auth: {
+     flowType: 'implicit',
+     autoRefreshToken: true,
+     persistSession: true,
+     detectSessionInUrl: true
+   }
+ });
 const $ = id => document.getElementById(id);
 const state = {user:null, role:null, teacherAccount:null, schools:[], teachers:[], teacherAccounts:[], subjects:[], classes:[], requirements:[], assignments:[], timetable:[], drafts:[], currentDraftId:null, approvedDraftId:null, draftSequence:0,paymentRequests:[]};
 let academicAccount=null;
@@ -967,7 +977,7 @@ $('forgotPasswordBtn').addEventListener('click',async()=>{
  if(!email){message('loginMsg','Andika email ya akaunti yako kwanza, kisha bonyeza Reset Password.','err');$('loginEmail').focus();return;}
  const btn=$('forgotPasswordBtn');btn.disabled=true;
  try{
-  const redirectTo=window.location.origin+window.location.pathname;
+  const redirectTo=APP_PUBLIC_URL;
   const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo});
   if(error)throw error;
   message('loginMsg','Kiungo cha kuweka password mpya kimetumwa kwenye email yako. Fungua email hiyo na ufuate kiungo. Angalia pia Spam/Junk.','ok');
@@ -990,11 +1000,12 @@ $('saveRecoveryPasswordBtn').addEventListener('click',async()=>{
   btn.disabled=false;
  }catch(e){message('recoveryMsg',e.message||'Imeshindikana kubadilisha password.','err');$('saveRecoveryPasswordBtn').disabled=false;}
 });
-db.auth.onAuthStateChange((event)=>{
+db.auth.onAuthStateChange((event, session)=>{
  if(event==='PASSWORD_RECOVERY'){
   $('loginBox').classList.remove('hidden');
   $('passwordRecoveryPanel').classList.remove('hidden');
   $('loginMsg').className='message';
+  $('recoveryMsg').className='message';
   $('recoveryNewPassword').focus();
  }
 });
