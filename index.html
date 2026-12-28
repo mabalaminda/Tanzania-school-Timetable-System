@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="sw">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -49,6 +49,18 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
 .school-folders{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:12px;margin-top:14px}.school-folder{border:1px solid var(--line);border-radius:11px;background:#f8fafc;padding:14px}.school-folder .folder-head{display:flex;align-items:center;gap:9px;font-weight:700;color:var(--navy)}.school-folder .file-name{font-family:monospace;font-size:12px;background:#fff;border:1px solid var(--line);padding:8px;border-radius:6px;margin-top:10px;overflow-wrap:anywhere}.school-folder button{width:100%;margin-top:9px}.school-folder.active{border:2px solid var(--green);background:#f0fbf4}.file-workspace-banner{background:#edf7ff;border:1px solid #b9d8f2;border-radius:9px;padding:11px;margin:10px 0;font-weight:700;color:#12345a}
 .github-editor{border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:14px;background:#f8fafc}.github-editor-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.github-editor input,.github-editor textarea{width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--line);border-radius:7px;background:white;color:#172033}.github-editor textarea{min-height:210px;font-family:ui-monospace,monospace;font-size:12px;resize:vertical}.github-editor .wide{grid-column:1/-1}.github-editor .actions{display:flex;gap:8px;flex-wrap:wrap}.github-editor .actions button{flex:1;min-width:145px}@media(max-width:650px){.github-editor-grid{grid-template-columns:1fr}}
 
+
+/* Teacher-only workspace modules */
+.teacher-module-nav{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0;padding:10px;background:#f1f5f9;border-radius:10px}
+.teacher-module-nav button{margin:0;background:#e1eaf3;color:#173653}
+.teacher-module-nav button.active{background:var(--navy);color:#fff}
+.teacher-module{display:none;border:1px solid var(--line);border-radius:10px;padding:15px;margin:10px 0;background:#fff}
+.teacher-module.active{display:block}
+.module-notice{padding:12px;background:#fff7e6;border:1px solid #f1d28b;color:#704b00;border-radius:8px;margin:10px 0;font-size:13px}
+.teacher-module input,.teacher-module select,.teacher-module textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:7px;font:inherit}
+.teacher-module textarea{min-height:90px;resize:vertical}
+.module-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+
 </style>
 </head>
 <body>
@@ -77,7 +89,7 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
 
  <section id="teacherPortal" class="hidden">
   <div class="panel">
-   <h2>TEACHER DASHBOARD – DASHIBODI YA MWALIMU</h2>
+   <h2>TEACHER DASHBOARD</h2>
    <p id="teacherWelcome" class="small"></p>
    <p id="teacherSchoolYear" class="print-subtitle"></p>
    <div id="teacherPublishedBanner" class="published-banner" role="status">NOW TIME TABLE FOR 2027 CREATED AND PUBLISHED<div class="published-sub">FINAL TIMETABLE • PUBLISHED</div></div>
@@ -85,7 +97,7 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
    <div id="teacherScheduleMessage" class="message"></div>
    <section id="teacherPaymentPanel" class="panel no-print hidden" style="background:#f8fafc">
     <h3>CONFIRM SCHOOL PAYMENT</h3>
-    <p class="small">Weka taarifa za muamala uliolipwa. Mfumo utajaribu kuhakiki moja kwa moja; ikiwa huduma ya malipo haipatikani, ombi litaonekana kwa Admin kwa uhakiki.</p>
+    <p class="small">Enter the payment transaction details. The system will attempt automatic verification; if verification is unavailable, the request will be sent to the Administrator for review.</p>
     <p><strong>M-Pesa:</strong> 0742191183 – Bahati Mabala Minda<br><strong>M-Pesa:</strong> 0765114989<br><strong>NMB:</strong> 70110060861 – Bahati Mbala Minda<br><strong>Azania Bank:</strong> 053000040208 – Bahati Mabala Minda</p>
     <div class="grid"><div><label for="teacherPaymentReference">Transaction ID</label><input id="teacherPaymentReference" placeholder="Enter transaction ID" autocomplete="off"></div><div><label for="teacherPaymentAmount">Amount Paid (TSh)</label><input id="teacherPaymentAmount" type="number" min="5000" max="50000" step="1" placeholder="Enter amount paid"></div></div>
     <button id="submitPaymentRequest" class="green" type="button">CONFIRM YOUR PAYMENT</button>
@@ -98,7 +110,56 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
    <div id="teacherScheduleActions" class="grid no-print hidden" style="margin-bottom:12px;grid-template-columns:repeat(3,minmax(0,1fr))">
     <button id="teacherViewBtn" type="button">VIEW</button><button id="teacherDownloadBtn" class="secondary" type="button">DOWNLOAD</button><button id="teacherPrintBtn" class="secondary" type="button">PRINT</button>
    </div>
-   <div id="teacherScheduleOutput" class="table-wrap"><p class="small">Ratiba itaonekana hapa baada ya malipo kuthibitishwa na Admin kubonyeza AFTER PAID.</p></div>
+   <div id="teacherScheduleOutput" class="table-wrap"><p class="small">The timetable will appear here after payment is confirmed by the Administrator.</p></div>
+   <nav class="teacher-module-nav no-print" aria-label="Teacher modules">
+    <button type="button" class="active" data-teacher-module="timetable">MY TIMETABLE</button>
+    <button type="button" data-teacher-module="leave">LEAVE APPLICATION</button>
+    <button type="button" data-teacher-module="exams">EXAMINATION &amp; RESULTS</button>
+    <button type="button" data-teacher-module="materials">TEACHING MATERIALS</button>
+    <button type="button" data-teacher-module="profile">MY PROFILE</button>
+   </nav>
+   <section id="teacherModule-timetable" class="teacher-module active">
+    <h3>MY TIMETABLE</h3><p class="small">View your approved school timetable here. Timetable access remains subject to the school's approval and payment rules.</p>
+   </section>
+   <section id="teacherModule-leave" class="teacher-module">
+    <h3>LEAVE APPLICATION</h3>
+    <p>Submit a leave request to your school administration and track its status.</p>
+    <div class="module-grid">
+     <div><label for="teacherLeaveType">Leave Type</label><select id="teacherLeaveType"><option value="">Select leave type</option><option>Annual Leave</option><option>Sick Leave</option><option>Emergency Leave</option><option>Official Duty</option><option>Other</option></select></div>
+     <div><label for="teacherLeaveStart">Start Date</label><input id="teacherLeaveStart" type="date"></div>
+     <div><label for="teacherLeaveEnd">End Date</label><input id="teacherLeaveEnd" type="date"></div>
+    </div>
+    <label for="teacherLeaveReason">Reason for Leave</label><textarea id="teacherLeaveReason" placeholder="Enter the reason for your leave request"></textarea>
+    <button type="button" disabled>SUBMIT LEAVE REQUEST</button>
+    <div class="module-notice">Leave request submission is not connected yet. The leave-request database table and approval workflow must be configured before requests can be saved.</div>
+    <div id="teacherLeaveHistory"><p class="small">Your leave request history will appear here after the database connection is configured.</p></div>
+   </section>
+   <section id="teacherModule-exams" class="teacher-module">
+    <h3>EXAMINATION &amp; RESULTS</h3>
+    <div class="module-grid">
+     <div><label for="teacherExamYear">Academic Year</label><select id="teacherExamYear"><option value="">Select academic year</option><option>2026</option><option>2027</option><option>2028</option></select></div>
+     <div><label for="teacherExamClass">Class / Stream</label><select id="teacherExamClass"><option value="">Assigned classes will load here</option></select></div>
+     <div><label for="teacherExamSubject">Subject</label><select id="teacherExamSubject"><option value="">Assigned subjects will load here</option></select></div>
+     <div><label for="teacherExamType">Examination</label><select id="teacherExamType"><option value="">Select examination</option><option>Monthly Test</option><option>Mid-Term Examination</option><option>Terminal Examination</option><option>Annual Examination</option></select></div>
+    </div>
+    <button type="button" disabled>OPEN MARK SHEET</button><button type="button" class="secondary" disabled>GENERATE RESULTS</button><button type="button" class="secondary" disabled>PRINT REPORT</button>
+    <div class="module-notice">The examination and results interface is displayed, but mark entry and report generation are not connected yet. The existing examination, student, subject-assignment and results table structure must be verified before enabling these actions.</div>
+   </section>
+   <section id="teacherModule-materials" class="teacher-module">
+    <h3>TEACHING MATERIALS</h3>
+    <div class="module-grid">
+     <div><label for="teacherMaterialCategory">Material Category</label><select id="teacherMaterialCategory"><option value="">Select category</option><option>Scheme of Work</option><option>Lesson Plan</option><option>Lesson Notes</option><option>Tests and Examinations</option><option>Question Bank</option><option>Teaching Resources</option></select></div>
+     <div><label for="teacherMaterialYear">Academic Year</label><select id="teacherMaterialYear"><option>2026</option><option>2027</option><option>2028</option></select></div>
+    </div>
+    <label for="teacherMaterialTitle">Document Title</label><input id="teacherMaterialTitle" placeholder="Enter document title">
+    <label for="teacherMaterialFile">Choose File</label><input id="teacherMaterialFile" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx">
+    <button type="button" disabled>UPLOAD TEACHING MATERIAL</button>
+    <div class="module-notice">File upload and review are not connected yet. The correct Supabase storage bucket, materials table, and Academic Officer review workflow must be verified before enabling uploads.</div>
+    <div id="teacherMaterialsList"><p class="small">Your uploaded teaching materials and review comments will appear here after the database connection is configured.</p></div>
+   </section>
+   <section id="teacherModule-profile" class="teacher-module">
+    <h3>MY PROFILE</h3><p id="teacherProfileSummary" class="small">Your registered teacher details will appear here after your account is loaded.</p>
+   </section>
   </div>
  </section>
 
@@ -611,7 +672,8 @@ async function loadTeacherPortal(account){
  if(schoolError)throw new Error('Imeshindikana kusoma shule: '+schoolError.message);
  if(timetableError)throw new Error('Akaunti ya mwalimu haina ruhusa ya kusoma ratiba iliyochapishwa. Admin akague RLS ya school_timetables: '+timetableError.message);
  const approved=(timetableRows||[]).find(x=>['admin_corrected','academic_corrected','ready_for_payment','approved'].includes(String(x.settings?.approval_status||'').toLowerCase()) && (String(x.settings?.approval_status||'').toLowerCase()!=='approved' || x.settings?.published===true))||null;
- $('teacherWelcome').textContent=`Karibu ${teacher?.full_name||account.email}.`;
+ $('teacherWelcome').textContent=`Welcome, ${teacher?.full_name||account.email}.`;
+ $('teacherProfileSummary').textContent=`Teacher: ${teacher?.full_name||'Not available'} | Email: ${teacher?.email||account.email} | School: ${school?.school_name||'Not available'}`;
  $('teacherSchoolYear').textContent=school?.school_name||'';
  if(!approved){$('teacherPublishedBanner').classList.remove('show');$('teacherPaymentMarquee').classList.add('hidden');$('teacherScheduleControls').classList.add('hidden');$('teacherScheduleActions').classList.add('hidden');$('teacherPaymentPanel').classList.add('hidden');teacherPortalContext={school,teacher,entries:[],timetable:null};$('teacherScheduleOutput').innerHTML='<p class="small">The timetable has not yet been approved by the Administrator and Academic Officer.</p>';message('teacherScheduleMessage','THE TIMETABLE IS STILL A DRAFT. PLEASE WAIT UNTIL BOTH THE ADMINISTRATOR AND ACADEMIC OFFICER CLICK CORRECT.','err');return;}
  teacherPortalContext={school,teacher,timetable:approved,entries:Array.isArray(approved.entries)?approved.entries:[]};
@@ -729,6 +791,11 @@ $('adminAfterPaidSelected').addEventListener('click',async()=>{
 $('refreshPaymentsBtn').addEventListener('click',loadPaymentRequests);
 $('paymentRequestsTable').addEventListener('click',async e=>{const a=e.target.closest('[data-approve-payment]'),r=e.target.closest('[data-reject-payment]');if(!a&&!r)return;try{if(a){if(!confirm('Umethibitisha muamala huu? Bonyeza OK kufungua VIEW, DOWNLOAD na PRINT kwa Mtaaluma na walimu wa shule hii, ikiwa Admin na Mtaaluma wote wamebonyeza CORRECT.'))return;const {data,error}=await db.rpc('admin_confirm_timetable_payment',{p_payment_id:a.dataset.approvePayment});if(error)throw error;message('paymentAdminMsg','AFTER PAYMENT: Malipo yamethibitishwa na VIEW, DOWNLOAD na PRINT zimefunguliwa kwa Mtaaluma na walimu wa shule husika.');}else{const {error}=await db.from('school_timetable_payments').update({status:'rejected',verified_by:state.user.id,verified_at:new Date().toISOString()}).eq('id',r.dataset.rejectPayment).eq('status','pending');if(error)throw error;message('paymentAdminMsg','Malipo yamekataliwa.');}await loadPaymentRequests();}catch(err){message('paymentAdminMsg',err.message,'err');}});
 
+// Teacher dashboard module navigation. These tabs are limited to ordinary teacher accounts.
+document.querySelectorAll('[data-teacher-module]').forEach(button=>button.addEventListener('click',()=>{
+ document.querySelectorAll('[data-teacher-module]').forEach(x=>x.classList.toggle('active',x===button));
+ document.querySelectorAll('.teacher-module').forEach(x=>x.classList.toggle('active',x.id==='teacherModule-'+button.dataset.teacherModule));
+}));
 $('loginBtn').addEventListener('click',async()=>{
  clearMessage('loginMsg');$('loginBtn').disabled=true;message('loginMsg','Signing in... Loading your dashboard.','ok');
  try{
