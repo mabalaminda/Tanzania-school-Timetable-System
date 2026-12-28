@@ -193,6 +193,11 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
      <button id="academicPrintBtn" class="secondary" type="button" disabled>PRINT</button>
     </div>
     <div id="academicScheduleOutput" class="table-wrap"><p class="small">Ratiba itaonekana hapa baada ya Admin kubonyeza CORRECT.</p></div>
+   <div class="panel" style="margin-top:16px;background:#f8fafc" id="academicLiveExamMonitor">
+    <h3>LIVE EXAMINATION MARK-ENTRY MONITORING</h3>
+    <p class="small">Track marks entered by teachers in your school. The count and percentage will update live after database realtime configuration.</p>
+    <div id="academicLiveExamOutput" class="module-notice">No live mark-entry data is connected yet.</div>
+   </div>
    </div>
   </div>
  </section>
@@ -217,6 +222,58 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
    <div class="stat">Masomo<strong id="subjectCount">0</strong></div>
    <div class="stat">Madarasa<strong id="classCount">0</strong></div>
   </div>
+  <section class="panel no-print" id="studentRegistrationAdminPanel">
+   <h2>STUDENT REGISTRATION</h2>
+   <p class="small">Register students for the currently selected school. Camera capture, equipment checklist and health-document fields are provided below.</p>
+   <div class="module-grid">
+    <div><label for="regStudentAdmission">Student ID / Admission Number</label><input id="regStudentAdmission" readonly placeholder="Generated after database registration is connected"></div>
+    <div><label for="regStudentYear">Academic Year</label><input id="regStudentYear" type="number" value="2027" min="2020" max="2100"></div>
+    <div><label for="regStudentFirst">First Name *</label><input id="regStudentFirst" autocomplete="given-name" required></div>
+    <div><label for="regStudentMiddle">Middle Name</label><input id="regStudentMiddle" autocomplete="additional-name"></div>
+    <div><label for="regStudentLast">Last Name *</label><input id="regStudentLast" autocomplete="family-name" required></div>
+    <div><label for="regStudentGender">Gender *</label><select id="regStudentGender"><option value="">Select</option><option>Male</option><option>Female</option></select></div>
+    <div><label for="regStudentDob">Date of Birth</label><input id="regStudentDob" type="date"></div>
+    <div><label for="regStudentClass">Class / Stream *</label><select id="regStudentClass"><option value="">Select class after school loads</option></select></div>
+    <div><label for="regStudentGuardian">Parent / Guardian Name</label><input id="regStudentGuardian"></div>
+    <div><label for="regStudentGuardianPhone">Parent / Guardian Phone</label><input id="regStudentGuardianPhone" type="tel"></div>
+   </div>
+   <div class="panel" style="margin-top:12px;background:#f8fafc">
+    <h3>STUDENT PHOTO – CAMERA CAPTURE</h3>
+    <div class="grid"><button type="button" id="regOpenCameraBtn">OPEN CAMERA</button><button type="button" class="secondary" id="regSwitchCameraBtn" disabled>SWITCH CAMERA</button><button type="button" class="secondary" id="regCloseCameraBtn" disabled>CLOSE CAMERA</button></div>
+    <video id="regStudentVideo" autoplay playsinline muted style="display:none;width:100%;max-width:360px;margin-top:10px;background:#111;border-radius:8px"></video>
+    <canvas id="regStudentCanvas" hidden></canvas>
+    <div class="grid"><button type="button" id="regCapturePhotoBtn" disabled>CAPTURE PHOTO</button><button type="button" class="secondary" id="regRetakePhotoBtn" disabled>RETAKE PHOTO</button></div>
+    <img id="regStudentPhotoPreview" alt="Student photo preview" style="display:none;max-width:180px;max-height:220px;object-fit:cover;border-radius:8px;margin-top:10px">
+    <p id="regCameraMessage" class="small">Camera access requires HTTPS and permission from the device.</p>
+   </div>
+   <div class="panel" style="margin-top:12px;background:#f8fafc">
+    <h3>STUDENT ACADEMIC EQUIPMENT</h3>
+    <p class="small">Choose YES if the student brought the item, or NO if not brought.</p>
+    <div class="module-grid" id="regEquipmentGrid"></div>
+    <div><label for="regOtherEquipment">Other equipment / vifaa vingine</label><input id="regOtherEquipment" placeholder="Add other items and details"></div>
+   </div>
+   <div class="panel" style="margin-top:12px;background:#f8fafc">
+    <h3>STUDENT HEALTH INFORMATION</h3>
+    <label for="regHasHealthIssue">Does the student have a known health condition?</label>
+    <select id="regHasHealthIssue"><option value="no">NO</option><option value="yes">YES</option></select>
+    <div id="regHealthDetails" class="hidden">
+     <label for="regHealthConditions">Select condition(s) reported by parent/guardian or documented by a clinician</label>
+     <select id="regHealthConditions" multiple size="7"><option>Asthma</option><option>Diabetes</option><option>Epilepsy</option><option>Heart condition</option><option>Sickle Cell Disease</option><option>Allergy</option><option>Vision condition</option><option>Hearing condition</option><option>Other / Mengineyo</option></select>
+     <label for="regHealthNotes">Additional health information</label><textarea id="regHealthNotes" rows="3" placeholder="Record information provided by parent/guardian or clinician"></textarea>
+     <label for="regDoctorForm">Upload Doctor's Form / Medical Report</label><input id="regDoctorForm" type="file" accept=".pdf,.jpg,.jpeg,.png">
+     <p class="small">Medical documents are sensitive. They must be stored in private Supabase Storage with restricted access, not a public bucket.</p>
+    </div>
+   </div>
+   <div id="regStudentStatus" class="message">Registration form is ready for configuration. Student saving and automatic ID generation require the matching database migration and private storage policies.</div>
+   <button type="button" disabled>SUBMIT STUDENT REGISTRATION</button>
+  </section>
+
+  <section class="panel no-print" id="liveExamMonitoringAdminPanel">
+   <h2>LIVE EXAMINATION MARK-ENTRY MONITORING</h2>
+   <p class="small">For System Administrator. Monitor progress by school, class, subject, examination and teacher.</p>
+   <div class="module-grid"><div><label for="liveMonitorSchool">School</label><select id="liveMonitorSchool"><option value="">Select school</option></select></div><div><label for="liveMonitorYear">Academic Year</label><input id="liveMonitorYear" type="number" value="2027"></div><div><label for="liveMonitorExam">Examination</label><select id="liveMonitorExam"><option value="">Select examination</option><option>Weekly Test</option><option>Monthly Test</option><option>Mid-Term Examination</option><option>Terminal Examination</option><option>Annual Examination</option><option>Mock Examination</option><option>Pre-National Examination</option></select></div></div>
+   <div id="liveExamMonitorOutput" class="module-notice">Live monitoring will display marked count (for example 45 out of 300), percentage, remaining students and teacher progress after the exam-marks table and realtime permissions are configured.</div>
+  </section>
   <section class="panel no-print" id="paymentAdminPanel">
    <h2>UTHIBITISHAJI WA MALIPO YA RATIBA</h2>
    <p class="small">Baada ya Admin kuingia, hapa ndipo atakapokagua malipo na kubonyeza AFTER PAYMENT – UNLOCK. Kitendo hiki hufungua VIEW, DOWNLOAD na PRINT kwa Mtaaluma na walimu wa shule husika tu.</p>
@@ -1635,6 +1692,26 @@ $('printScope').addEventListener('change',updatePrintTargets);
  $('downloadTimetableBtn').addEventListener('click',downloadTimetable);
  updatePrintTargets();
 (async()=>{try{const {data,error}=await db.auth.getSession();if(error)throw error;if(data.session){await enterAfterLogin(data.session.user);}}catch(e){console.error('SESSION RESTORE / DASHBOARD ERROR:',e);$('loginBox').classList.remove('hidden');$('logoutBtn').classList.add('hidden');message('loginMsg','Session could not be restored: '+(e.message||'Please sign in again.'),'err');}})();
+
+// Student registration UI helpers. Database writes intentionally remain disabled until
+// the dedicated registration/health/equipment migration and private-storage policies are applied.
+const REG_EQUIPMENT=['RIMU','JEMBE','FAGIO','NDOO','KWANJA','NOTEBOOKS','TEXTBOOKS','PENS','MATHEMATICAL SET','DICTIONARY'];
+const regGrid=$('regEquipmentGrid');
+if(regGrid)regGrid.innerHTML=REG_EQUIPMENT.map((item,i)=>`<div><label for="regEquip${i}">${item}</label><select id="regEquip${i}" data-reg-equipment="${item}"><option value="">Select</option><option value="YES">YES</option><option value="NO">NO</option></select></div>`).join('');
+$('regHasHealthIssue')?.addEventListener('change',()=>{$('regHealthDetails')?.classList.toggle('hidden',$('regHasHealthIssue').value!=='yes');});
+let regCameraStream=null,regCameraFacing='environment',regPhotoBlob=null;
+async function regStartCamera(){
+ try{if(!navigator.mediaDevices?.getUserMedia)throw new Error('Camera is not supported by this browser.');if(regCameraStream)regCameraStream.getTracks().forEach(t=>t.stop());regCameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:regCameraFacing,width:{ideal:1280},height:{ideal:960}},audio:false});const v=$('regStudentVideo');v.srcObject=regCameraStream;v.style.display='block';$('regCapturePhotoBtn').disabled=false;$('regCloseCameraBtn').disabled=false;$('regSwitchCameraBtn').disabled=false;$('regCameraMessage').textContent='Camera is ready. Capture the student photo.';
+ }catch(e){$('regCameraMessage').textContent='Camera could not open: '+e.message;}
+}
+function regStopCamera(){if(regCameraStream)regCameraStream.getTracks().forEach(t=>t.stop());regCameraStream=null;$('regStudentVideo').srcObject=null;$('regStudentVideo').style.display='none';$('regCapturePhotoBtn').disabled=true;$('regCloseCameraBtn').disabled=true;$('regSwitchCameraBtn').disabled=true;}
+$('regOpenCameraBtn')?.addEventListener('click',regStartCamera);
+$('regCloseCameraBtn')?.addEventListener('click',regStopCamera);
+$('regSwitchCameraBtn')?.addEventListener('click',()=>{regCameraFacing=regCameraFacing==='environment'?'user':'environment';regStartCamera();});
+$('regCapturePhotoBtn')?.addEventListener('click',()=>{const v=$('regStudentVideo'),c=$('regStudentCanvas');if(!v.videoWidth)return;$('regStudentCanvas').width=v.videoWidth;$('regStudentCanvas').height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);c.toBlob(blob=>{if(!blob)return;regPhotoBlob=blob;$('regStudentPhotoPreview').src=URL.createObjectURL(blob);$('regStudentPhotoPreview').style.display='block';$('regRetakePhotoBtn').disabled=false;$('regCameraMessage').textContent='Photo captured. It will be uploaded after secure storage is configured.';},'image/jpeg',.88);});
+$('regRetakePhotoBtn')?.addEventListener('click',()=>{regPhotoBlob=null;$('regStudentPhotoPreview').removeAttribute('src');$('regStudentPhotoPreview').style.display='none';regStartCamera();});
+window.addEventListener('beforeunload',()=>{if(regCameraStream)regCameraStream.getTracks().forEach(t=>t.stop());});
+
 })();
 </script>
 </body>
