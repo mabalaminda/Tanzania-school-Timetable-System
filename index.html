@@ -53,23 +53,23 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
 </head>
 <body>
 <header>
- <div><h1>SECONDARY SCHOOL TIMETABLE MANAGEMENT SYSTEM</h1><p>Usimamizi wa shule nyingi kwa taarifa na ratiba zinazojitegemea</p></div>
+ <div><h1>SECONDARY SCHOOL TIMETABLE MANAGEMENT SYSTEM</h1><p>Manage multiple schools with separate records and timetables</p></div>
  <button id="logoutBtn" class="secondary hidden">Toka (Logout)</button>
 </header>
 <main>
  <section id="loginBox" class="panel">
-  <h2>Ingia kwenye Mfumo</h2>
-  <p class="small">Admin, Mtaaluma au Mwalimu: tumia email na password ya akaunti yako.</p>
+  <h2>Log In to the System</h2>
+  <p class="small">Admin, Academic Officer or Teacher: use your registered email and password.</p>
   <label>Email</label><input id="loginEmail" type="email" autocomplete="username">
   <label>Password</label><input id="loginPassword" type="password" autocomplete="current-password">
-  <button id="loginBtn">Ingia</button>
-  <button id="forgotPasswordBtn" type="button" class="secondary">Reset Password / Umesahau Password?</button>
+  <button id="loginBtn">Log In</button>
+  <button id="forgotPasswordBtn" type="button" class="secondary">Forgot Password?</button>
   <div id="loginMsg" class="message"></div>
   <section id="passwordRecoveryPanel" class="hidden" style="border-top:1px solid var(--line);margin-top:14px;padding-top:12px">
-   <h3>Weka Password Mpya</h3>
-   <label>Password mpya</label><input id="recoveryNewPassword" type="password" autocomplete="new-password">
-   <label>Rudia password mpya</label><input id="recoveryConfirmPassword" type="password" autocomplete="new-password">
-   <button id="saveRecoveryPasswordBtn" type="button">Hifadhi Password Mpya</button>
+   <h3>Set a New Password</h3>
+   <label>New Password</label><input id="recoveryNewPassword" type="password" autocomplete="new-password">
+   <label>Confirm New Password</label><input id="recoveryConfirmPassword" type="password" autocomplete="new-password">
+   <button id="saveRecoveryPasswordBtn" type="button">Save New Password</button>
    <div id="recoveryMsg" class="message"></div>
   </section>
  </section>
@@ -483,14 +483,10 @@ async function enterAfterLogin(user){
  // Academic accounts take priority when one Auth user is linked to both
  // school_academic_accounts and teacher_accounts. This prevents an academic
  // reviewer from being routed into the Teacher Portal.
- let academic=null,academicError=null;
- const academicTables=['school_academic_accounts','school_accounts'];
- for(const tableName of academicTables){
-  const result=await db.from(tableName).select('id,user_id,school_id,is_active').eq('user_id',user.id).eq('is_active',true).maybeSingle();
-  if(!result.error){academic=result.data; if(academic)break;}
-  else academicError=result.error;
- }
- if(!academic && academicError)throw new Error('Imeshindikana kuthibitisha akaunti ya Mtaaluma. Hakikisha jedwali school_accounts/school_academic_accounts limewekwa kwenye Supabase: '+academicError.message);
+ let academic=null;
+ const academicResult=await db.from('school_academic_accounts').select('id,user_id,school_id,is_active').eq('user_id',user.id).eq('is_active',true).maybeSingle();
+ if(academicResult.error)throw new Error('Could not verify the Academic Office account in school_academic_accounts: '+academicResult.error.message);
+ academic=academicResult.data;
  if(academic){
   state.role='academic';academicAccount=academic;
   $('app').classList.add('hidden');$('teacherPortal').classList.add('hidden');$('academicPortal').classList.remove('hidden');
@@ -731,7 +727,20 @@ $('loginBtn').addEventListener('click',async()=>{
   if(!email||!password)throw new Error('Jaza email na password.');
   const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;
   await enterAfterLogin(data.user);
- }catch(e){message('loginMsg',e.message||'Imeshindikana kuingia. Hakikisha taarifa za akaunti ni sahihi.','err');}
+ }catch(e){
+  console.error('LOGIN / DASHBOARD ERROR:',e);
+  const detail=e?.message||String(e);
+  // Never leave users on an empty screen when post-login dashboard loading fails.
+  $('loginBox').classList.remove('hidden');
+  $('logoutBtn').classList.add('hidden');
+  $('app').classList.add('hidden');
+  $('teacherPortal').classList.add('hidden');
+  $('academicPortal').classList.add('hidden');
+  const friendly=detail==='Failed to fetch'
+    ?'Unable to reach Supabase. Check your internet connection and confirm that the Supabase project is online. Then try again.'
+    :detail;
+  message('loginMsg','Dashboard could not be opened: '+friendly,'err');
+ }
  finally{$('loginBtn').disabled=false;}
 });
 $('forgotPasswordBtn').addEventListener('click',async()=>{
