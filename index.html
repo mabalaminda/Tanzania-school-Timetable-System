@@ -479,7 +479,10 @@ async function openSchoolFile(id){
 }
 async function enterAfterLogin(user){
  state.user=user;
- $('loginBox').classList.add('hidden');$('logoutBtn').classList.remove('hidden');
+ // Keep the login panel visible until the role and dashboard data have loaded.
+ // This prevents a blank page if a Supabase request is slow or fails.
+ $('loginBox').classList.remove('hidden');$('logoutBtn').classList.add('hidden');
+ message('loginMsg','Signing in... Loading your dashboard.','ok');
  // Academic accounts take priority when one Auth user is linked to both
  // school_academic_accounts and teacher_accounts. This prevents an academic
  // reviewer from being routed into the Teacher Portal.
@@ -491,6 +494,8 @@ async function enterAfterLogin(user){
   state.role='academic';academicAccount=academic;
   $('app').classList.add('hidden');$('teacherPortal').classList.add('hidden');$('academicPortal').classList.remove('hidden');
   await loadAcademicPortal(academic);
+  $('loginBox').classList.add('hidden');$('logoutBtn').classList.remove('hidden');
+  clearMessage('loginMsg');
   return;
  }
  const {data:teacherAccount,error:teacherError}=await db.from('teacher_accounts').select('*').eq('user_id',user.id).eq('is_active',true).maybeSingle();
@@ -503,6 +508,8 @@ async function enterAfterLogin(user){
   if(teacherPaymentRealtimeChannel){try{await db.removeChannel(teacherPaymentRealtimeChannel);}catch(_){}}
   teacherPaymentRealtimeChannel=db.channel('teacher-payment-'+teacherAccount.school_id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'school_timetable_payments',filter:'school_id=eq.'+teacherAccount.school_id},()=>{refreshTeacherPaymentStatus().catch(()=>{});}).subscribe();
   await loadTeacherPortal(teacherAccount);await refreshTeacherPaymentStatus();
+  $('loginBox').classList.add('hidden');$('logoutBtn').classList.remove('hidden');
+  clearMessage('loginMsg');
   return;
  }
  const {data:profile,error:profileError}=await db.from('profiles').select('role').eq('id',user.id).maybeSingle();
@@ -526,6 +533,8 @@ async function enterAfterLogin(user){
   const schoolTab=document.querySelector('.tabs button[data-tab="schools"]');if(schoolTab)schoolTab.click();
   populateSchoolEditForm(school);
  }
+ $('loginBox').classList.add('hidden');$('logoutBtn').classList.remove('hidden');
+ clearMessage('loginMsg');
 }
 let teacherPortalContext=null;
 let teacherPaymentRealtimeChannel=null;
@@ -604,7 +613,7 @@ async function loadTeacherPortal(account){
  const approved=(timetableRows||[]).find(x=>['admin_corrected','academic_corrected','ready_for_payment','approved'].includes(String(x.settings?.approval_status||'').toLowerCase()) && (String(x.settings?.approval_status||'').toLowerCase()!=='approved' || x.settings?.published===true))||null;
  $('teacherWelcome').textContent=`Karibu ${teacher?.full_name||account.email}.`;
  $('teacherSchoolYear').textContent=school?.school_name||'';
- if(!approved){$('teacherPublishedBanner').classList.remove('show');$('teacherPaymentMarquee').classList.add('hidden');$('teacherScheduleControls').classList.add('hidden');$('teacherScheduleActions').classList.add('hidden');$('teacherPaymentPanel').classList.add('hidden');teacherPortalContext={school,teacher,entries:[],timetable:null};$('teacherScheduleOutput').innerHTML='<p class="small">Ratiba bado haijaidhinishwa na Admin na Mtaaluma.</p>';message('teacherScheduleMessage','RATIBA BADO IPO KWENYE DRAFT. SUBIRI ADMIN NA MTAALUMA WOTE WABONYEZE CORRECT.','err');return;}
+ if(!approved){$('teacherPublishedBanner').classList.remove('show');$('teacherPaymentMarquee').classList.add('hidden');$('teacherScheduleControls').classList.add('hidden');$('teacherScheduleActions').classList.add('hidden');$('teacherPaymentPanel').classList.add('hidden');teacherPortalContext={school,teacher,entries:[],timetable:null};$('teacherScheduleOutput').innerHTML='<p class="small">The timetable has not yet been approved by the Administrator and Academic Officer.</p>';message('teacherScheduleMessage','THE TIMETABLE IS STILL A DRAFT. PLEASE WAIT UNTIL BOTH THE ADMINISTRATOR AND ACADEMIC OFFICER CLICK CORRECT.','err');return;}
  teacherPortalContext={school,teacher,timetable:approved,entries:Array.isArray(approved.entries)?approved.entries:[]};
  // Rebuild period-time labels from the approved timetable's own settings.
  const cfg=approved.settings||{};$('daysPerWeek').value=String(cfg.days_per_week||5);$('periodsPerDay').value=String(cfg.periods_per_day||9);$('dayStartTime').value=cfg.start_time||'08:00';$('periodDuration').value=String(cfg.period_duration||40);
@@ -628,14 +637,14 @@ async function loadTeacherPortal(account){
  $('teacherPaymentMarquee').classList.toggle('hidden',isPaid);
  if(!isPaid){
   teacherPortalContext={school,teacher,entries:[],timetable:null};
-  $('teacherScheduleOutput').innerHTML='<p class="small">Ratiba bado imefungwa. Itaonekana hapa tu baada ya Admin kuthibitisha malipo kwa kubonyeza AFTER PAID.</p>';
-  message('teacherScheduleMessage','RATIBA HAIONEKANI KWA WALIMU MPAKA ADMIN ATHIBITISHE MALIPO.','err');
+  $('teacherScheduleOutput').innerHTML='<p class="small">The timetable is still locked. It will appear here only after the Administrator confirms payment by clicking AFTER PAID.</p>';
+  message('teacherScheduleMessage','THE TIMETABLE WILL NOT BE AVAILABLE TO TEACHERS UNTIL THE ADMINISTRATOR CONFIRMS PAYMENT.','err');
   return;
  }
  teacherPortalOptions();renderTeacherSelectedTimetable();
 }
-$('teacherTimetableType').addEventListener('change',async()=>{if(!(await teacherHasPaidAccess())){ $('teacherScheduleOutput').innerHTML='<p class="small">Ratiba imefungwa mpaka Admin athibitishe malipo.</p>';return;}teacherPortalOptions();if($('teacherTimetableType').value==='school')renderTeacherSelectedTimetable();else $('teacherScheduleOutput').innerHTML='<p class="small">Chagua darasa/mkondo kisha bonyeza VIEW.</p>';});
-$('teacherViewBtn').addEventListener('click',async()=>{if(!(await teacherHasPaidAccess())){ $('teacherScheduleOutput').innerHTML='<p class="small">Ratiba imefungwa mpaka Admin athibitishe malipo.</p>';return;}renderTeacherSelectedTimetable();});
+$('teacherTimetableType').addEventListener('change',async()=>{if(!(await teacherHasPaidAccess())){ $('teacherScheduleOutput').innerHTML='<p class="small">The timetable is locked until the Administrator confirms payment.</p>';return;}teacherPortalOptions();if($('teacherTimetableType').value==='school')renderTeacherSelectedTimetable();else $('teacherScheduleOutput').innerHTML='<p class="small">Chagua darasa/mkondo kisha bonyeza VIEW.</p>';});
+$('teacherViewBtn').addEventListener('click',async()=>{if(!(await teacherHasPaidAccess())){ $('teacherScheduleOutput').innerHTML='<p class="small">The timetable is locked until the Administrator confirms payment.</p>';return;}renderTeacherSelectedTimetable();});
 $('teacherPrintBtn').addEventListener('click',async()=>{if(!(await teacherHasPaidAccess())){showTeacherPaymentPrompt('PRINT');return;}window.print();});
 $('teacherDownloadBtn').addEventListener('click',async()=>{
  if(!(await teacherHasPaidAccess())){showTeacherPaymentPrompt('DOWNLOAD');return;}
@@ -721,7 +730,7 @@ $('refreshPaymentsBtn').addEventListener('click',loadPaymentRequests);
 $('paymentRequestsTable').addEventListener('click',async e=>{const a=e.target.closest('[data-approve-payment]'),r=e.target.closest('[data-reject-payment]');if(!a&&!r)return;try{if(a){if(!confirm('Umethibitisha muamala huu? Bonyeza OK kufungua VIEW, DOWNLOAD na PRINT kwa Mtaaluma na walimu wa shule hii, ikiwa Admin na Mtaaluma wote wamebonyeza CORRECT.'))return;const {data,error}=await db.rpc('admin_confirm_timetable_payment',{p_payment_id:a.dataset.approvePayment});if(error)throw error;message('paymentAdminMsg','AFTER PAYMENT: Malipo yamethibitishwa na VIEW, DOWNLOAD na PRINT zimefunguliwa kwa Mtaaluma na walimu wa shule husika.');}else{const {error}=await db.from('school_timetable_payments').update({status:'rejected',verified_by:state.user.id,verified_at:new Date().toISOString()}).eq('id',r.dataset.rejectPayment).eq('status','pending');if(error)throw error;message('paymentAdminMsg','Malipo yamekataliwa.');}await loadPaymentRequests();}catch(err){message('paymentAdminMsg',err.message,'err');}});
 
 $('loginBtn').addEventListener('click',async()=>{
- clearMessage('loginMsg');$('loginBtn').disabled=true;
+ clearMessage('loginMsg');$('loginBtn').disabled=true;message('loginMsg','Signing in... Loading your dashboard.','ok');
  try{
   const email=$('loginEmail').value.trim(),password=$('loginPassword').value;
   if(!email||!password)throw new Error('Jaza email na password.');
@@ -1473,7 +1482,7 @@ $('printScope').addEventListener('change',updatePrintTargets);
  $('printBtn').addEventListener('click',printTimetable);
  $('downloadTimetableBtn').addEventListener('click',downloadTimetable);
  updatePrintTargets();
-(async()=>{const {data}=await db.auth.getSession();if(data.session){try{await enterAfterLogin(data.session.user);}catch(e){$('loginBox').classList.remove('hidden');message('loginMsg',e.message||'Imeshindikana kufungua akaunti.','err');}}})();
+(async()=>{try{const {data,error}=await db.auth.getSession();if(error)throw error;if(data.session){await enterAfterLogin(data.session.user);}}catch(e){console.error('SESSION RESTORE / DASHBOARD ERROR:',e);$('loginBox').classList.remove('hidden');$('logoutBtn').classList.add('hidden');message('loginMsg','Session could not be restored: '+(e.message||'Please sign in again.'),'err');}})();
 })();
 </script>
 </body>
