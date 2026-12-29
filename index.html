@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Multi-School Timetable Management System</title>
+<title>Multi-School Timetable Management System - Secure Login</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--navy:#12345a;--blue:#1769aa;--bg:#f3f6fa;--line:#dbe3ec;--green:#16834a;--red:#b42318}
@@ -616,7 +616,7 @@ async function openSchoolFile(id){
  try{
   const filePassword=await askSchoolFilePassword(school.school_name);
   if(filePassword===null)return;
-  const gate=await db.rpc('verify_school_file_password',{p_school_id:id,p_password:filePassword.trim()});
+  const gate=await db.rpc('verify_school_access_password',{p_school_id:id,p_password:filePassword.trim()});
   if(gate.error)throw new Error('Hitilafu ya Supabase RPC: '+gate.error.message);
   if(gate.data!==true)throw new Error('Password si sahihi. Hakiki password ya shule.');
   // Open the selected school's dashboard in-place. Do not reload a local HTML
@@ -1030,19 +1030,14 @@ $('loginBtn').addEventListener('click',async()=>{
 });
 $('forgotPasswordBtn').addEventListener('click',async()=>{
  clearMessage('loginMsg');
- const email=$('loginEmail').value.trim().toLowerCase();
- if(!email){message('loginMsg','Andika email ya Admin Mkuu kwanza, kisha bonyeza Forgot Password.','err');$('loginEmail').focus();return;}
- // This recovery entry point is intentionally restricted to the System Super Admin email.
- if(email!=='mabalaminda97@gmail.com'){
-  message('loginMsg','Password Recovery hapa imewekewa Admin Mkuu pekee. Tumia email mabalaminda97@gmail.com.','err');
-  return;
- }
+ const email=$('loginEmail').value.trim();
+ if(!email){message('loginMsg','Andika email ya akaunti yako kwanza, kisha bonyeza Reset Password.','err');$('loginEmail').focus();return;}
  const btn=$('forgotPasswordBtn');btn.disabled=true;
  try{
   const redirectTo=APP_PUBLIC_URL;
   const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo});
   if(error)throw error;
-  message('loginMsg','Kiungo cha kuweka password mpya ya Admin Mkuu kimetumwa kwa mabalaminda97@gmail.com. Fungua email hiyo, kisha fuata kiungo. Angalia pia Spam/Junk.','ok');
+  message('loginMsg','Kiungo cha kuweka password mpya kimetumwa kwenye email yako. Fungua email hiyo na ufuate kiungo. Angalia pia Spam/Junk.','ok');
  }catch(e){message('loginMsg','Imeshindikana kutuma kiungo cha reset password: '+(e.message||'Jaribu tena.'),'err');}
  finally{btn.disabled=false;}
 });
@@ -1064,12 +1059,6 @@ $('saveRecoveryPasswordBtn').addEventListener('click',async()=>{
 });
 db.auth.onAuthStateChange((event, session)=>{
  if(event==='PASSWORD_RECOVERY'){
-  const recoveryEmail=(session?.user?.email||'').toLowerCase();
-  if(recoveryEmail!=='mabalaminda97@gmail.com'){
-   $('passwordRecoveryPanel').classList.add('hidden');
-   message('loginMsg','Kiungo hiki cha recovery hakijaidhinishwa kwa akaunti hii.','err');
-   return;
-  }
   $('loginBox').classList.remove('hidden');
   $('passwordRecoveryPanel').classList.remove('hidden');
   $('loginMsg').className='message';
@@ -1770,7 +1759,31 @@ $('printScope').addEventListener('change',updatePrintTargets);
  $('printBtn').addEventListener('click',printTimetable);
  $('downloadTimetableBtn').addEventListener('click',downloadTimetable);
  updatePrintTargets();
-(async()=>{try{const {data,error}=await db.auth.getSession();if(error)throw error;if(data.session){await enterAfterLogin(data.session.user);}}catch(e){console.error('SESSION RESTORE / DASHBOARD ERROR:',e);$('loginBox').classList.remove('hidden');$('logoutBtn').classList.add('hidden');message('loginMsg','Session could not be restored: '+(e.message||'Please sign in again.'),'err');}})();
+// SECURITY: do not silently reopen an old authenticated session on page load.
+// Require a fresh email/password login on normal visits. Preserve the temporary
+// Supabase session only when the URL is an explicit password-recovery callback.
+(async()=>{
+ try{
+  const hash=new URLSearchParams((location.hash||'').replace(/^#/,'').replace(/^\//,''));
+  const query=new URLSearchParams(location.search||'');
+  const isRecovery=hash.get('type')==='recovery'||query.get('type')==='recovery';
+  const {data,error}=await db.auth.getSession();
+  if(error)throw error;
+  if(data.session&&!isRecovery){
+   await db.auth.signOut();
+  }
+  $('loginBox').classList.remove('hidden');
+  $('logoutBtn').classList.add('hidden');
+  if(isRecovery){
+   $('passwordRecoveryPanel').classList.remove('hidden');
+  }
+ }catch(e){
+  console.error('SECURE LOGIN INITIALIZATION ERROR:',e);
+  $('loginBox').classList.remove('hidden');
+  $('logoutBtn').classList.add('hidden');
+  message('loginMsg','Imeshindikana kuanzisha ukurasa salama wa kuingia: '+(e.message||'Tafadhali jaribu tena.'),'err');
+ }
+})();
 
 // Student registration module: school-scoped registration and register display.
 const REG_EQUIPMENT=['RIMU','JEMBE','FAGIO','NDOO','KWANJA','NOTEBOOKS','TEXTBOOKS','PENS','MATHEMATICAL SET','DICTIONARY'];
