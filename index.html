@@ -158,8 +158,8 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
      <div><label for="teacherExamSubject">Subject</label><select id="teacherExamSubject"><option value="">Select assigned subject</option></select></div>
      <div><label for="teacherExamType">Select Examination</label><select id="teacherExamType"><option value="">Select examination</option><option>Weekly Test</option><option>Monthly Test</option><option>Mid-Term Examination (March or April)</option><option>Terminal Examination</option><option>Mid Examination (August or September)</option><option>Annual Examination</option><option>Mock Examination</option><option>Pre-National Examination</option><option>Joint Examination</option></select></div>
     </div>
-    <button id="teacherOpenMarkSheetBtn" type="button">CHECK CLASS STUDENTS</button><button id="teacherGenerateResultsBtn" type="button" class="secondary" disabled>GENERATE RESULTS</button><button id="teacherViewResultsBtn" type="button" class="secondary" disabled>VIEW RESULTS</button><button id="teacherPrintReportBtn" type="button" class="secondary" disabled>PRINT REPORT</button>
-    <div id="teacherExamMsg" class="module-notice">Choose an assigned class, subject, year and examination to check your school's class register. Mark entry will become available after students are registered in your school.</div>
+    <button id="teacherOpenMarkSheetBtn" type="button" class="secondary">REFRESH STUDENT SHEET</button><button id="teacherGenerateResultsBtn" type="button" class="secondary" disabled>GENERATE RESULTS</button><button id="teacherViewResultsBtn" type="button" class="secondary" disabled>VIEW RESULTS</button><button id="teacherPrintReportBtn" type="button" class="secondary" disabled>PRINT REPORT</button>
+    <div id="teacherExamMsg" class="module-notice">Select academic year, class, subject and examination. The registered student sheet will open automatically and marks will save as you enter them.</div>
     <div id="teacherExamOutput"></div>
    </section>
    <section id="teacherModule-materials" class="teacher-module">
@@ -647,9 +647,31 @@ async function enterAfterLogin(user){
  // This prevents a blank page if a Supabase request is slow or fails.
  $('loginBox').classList.remove('hidden');$('logoutBtn').classList.add('hidden');
  message('loginMsg','Signing in... Loading your dashboard.','ok');
- // Academic accounts take priority when one Auth user is linked to both
- // school_academic_accounts and teacher_accounts. This prevents an academic
- // reviewer from being routed into the Teacher Portal.
+ // Resolve the System Admin role FIRST. An Admin account may also have a
+ // teacher or academic mapping; those mappings must never override Admin access.
+ const {data:adminProfile,error:adminProfileError}=await db.from('profiles').select('role').eq('id',user.id).maybeSingle();
+ if(adminProfileError)throw new Error('Could not verify the Admin role in profiles: '+adminProfileError.message);
+ const adminRole=String(adminProfile?.role||'').trim().toLowerCase();
+ if(['admin','administrator'].includes(adminRole)){
+  state.role='admin';
+  $('app').appendChild($('studentRegistrationAdminPanel'));
+  $('studentRegistrationAdminPanel').classList.remove('hidden');
+  $('teacherPortal').classList.add('hidden');$('academicPortal').classList.add('hidden');$('app').classList.remove('hidden');
+  await loadSchools();await loadPaymentRequests();applySchoolLanguage();
+  if(SCHOOL_FILE_ID){
+   const school=state.schools.find(x=>String(x.id)===String(SCHOOL_FILE_ID));
+   if(!school){await db.auth.signOut();throw new Error('Faili hili limefungwa kwa shule ambayo haipatikani.');}
+   $('schoolFoldersPanel').classList.add('hidden');$('paymentAdminPanel').classList.add('hidden');$('adminSecurityPanel').classList.add('hidden');
+   $('schoolSelect').value=String(SCHOOL_FILE_ID);await loadSchoolData();$('schoolSelect').disabled=true;
+   const schoolTab=document.querySelector('.tabs button[data-tab="schools"]');if(schoolTab)schoolTab.click();
+   populateSchoolEditForm(school);
+  }
+  await refreshStudentRegistrationPanel();
+  $('loginBox').classList.add('hidden');$('logoutBtn').classList.remove('hidden');clearMessage('loginMsg');
+  return;
+ }
+ // Academic accounts take priority over ordinary teacher accounts when a user
+ // has both mappings, but never override the System Admin role above.
  let academic=null;
  const academicResult=await db.from('school_academic_accounts').select('id,user_id,school_id,is_active').eq('user_id',user.id).eq('is_active',true).maybeSingle();
  if(academicResult.error)throw new Error('Could not verify the Academic Office account in school_academic_accounts: '+academicResult.error.message);
@@ -679,32 +701,8 @@ async function enterAfterLogin(user){
   clearMessage('loginMsg');
   return;
  }
- const {data:profile,error:profileError}=await db.from('profiles').select('role').eq('id',user.id).maybeSingle();
- if(profileError)throw profileError;
- const role=String(profile?.role||'').toLowerCase();
- if(!['admin','administrator'].includes(role)){
-  await db.auth.signOut();
-  throw new Error('Akaunti hii haijatambuliwa kama Admin au Mwalimu aliyewezeshwa. Wasiliana na Admin wa shule.');
- }
- state.role='admin';$('app').appendChild($('studentRegistrationAdminPanel'));
- $('studentRegistrationAdminPanel').classList.remove('hidden');
- $('teacherPortal').classList.add('hidden');$('academicPortal').classList.add('hidden');$('app').classList.remove('hidden');
- // Load the registered schools directly. The previous refresh() call was undefined,
- // so execution stopped here before the school dashboard could finish opening.
- await loadSchools();await loadPaymentRequests();applySchoolLanguage();
- if(SCHOOL_FILE_ID){
-  const school=state.schools.find(x=>String(x.id)===String(SCHOOL_FILE_ID));
-  if(!school){await db.auth.signOut();throw new Error('Faili hili limefungwa kwa shule ambayo haipatikani.');}
-  $('schoolFoldersPanel').classList.add('hidden');$('paymentAdminPanel').classList.add('hidden');$('adminSecurityPanel').classList.add('hidden');
-  // The school-file password was verified before the signed HTML file was opened.
-  // Keep this school-specific dashboard locked to its own school after Admin login.
-  $('schoolSelect').value=String(SCHOOL_FILE_ID);await loadSchoolData();$('schoolSelect').disabled=true;
-  const schoolTab=document.querySelector('.tabs button[data-tab="schools"]');if(schoolTab)schoolTab.click();
-  populateSchoolEditForm(school);
- }
- await refreshStudentRegistrationPanel();
- $('loginBox').classList.add('hidden');$('logoutBtn').classList.remove('hidden');
- clearMessage('loginMsg');
+ await db.auth.signOut();
+ throw new Error('Akaunti hii haijatambuliwa kama Admin, Mtaaluma au Mwalimu aliyewezeshwa. Hakiki role na uhusiano wa akaunti kwenye database.');
 }
 let teacherPortalContext=null;
 let teacherPaymentRealtimeChannel=null;
@@ -843,20 +841,78 @@ async function submitKikandaLeaveRequest(){
   message('teacherLeaveMsg','Leave request submitted successfully. Status: PENDING.');$('teacherLeaveReason').value='';$('teacherLeaveAddress').value='';$('teacherLeaveContact').value='';$('teacherLeaveAttachment').value='';$('teacherLeaveSignatureFile').value='';if(canvas)canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);await loadKikandaLeaveHistory(account);
  }catch(e){message('teacherLeaveMsg','Could not submit leave request: '+e.message,'err');}finally{btn.disabled=false;}
 }
-async function checkKikandaClassStudents(){
- const account=state.teacherAccount,classId=$('teacherExamClass').value,subjectId=$('teacherExamSubject').value,year=$('teacherExamYear').value,exam=$('teacherExamType').value;
- if(!account||!classId||!subjectId||!year||!exam){message('teacherExamMsg','Choose academic year, assigned class, assigned subject and examination first.','err');return;}
+let teacherExamLoadKey='';
+let teacherExamSaveTimers=new Map();
+let teacherExamSheetRows=[];
+function teacherExamSelection(){
+ const account=state.teacherAccount;
+ return {account,classId:$('teacherExamClass')?.value,subjectId:$('teacherExamSubject')?.value,year:$('teacherExamYear')?.value,exam:$('teacherExamType')?.value};
+}
+function teacherExamProgress(){
+ const total=teacherExamSheetRows.length;
+ const done=teacherExamSheetRows.filter(x=>x.saved===true).length;
+ const pct=total?Math.round(done/total*100):0;
+ const host=$('teacherExamProgress');if(!host)return;
+ host.innerHTML=`<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><strong>MARK-ENTRY PROGRESS</strong><strong>${done} / ${total} (${pct}%)</strong></div><div style="height:12px;background:#e5e7eb;border-radius:20px;overflow:hidden;margin:8px 0"><div style="height:100%;width:${pct}%;background:#16a34a;transition:width .2s"></div></div><div class="small">Saved: ${done} · Remaining: ${Math.max(0,total-done)} · Completion: ${pct}%</div>`;
+}
+function renderTeacherExamSheet(){
+ const host=$('teacherExamOutput');if(!host)return;
+ host.innerHTML=`<div id="teacherExamProgress" class="module-notice"></div><div class="table-wrap"><table><thead><tr><th>No.</th><th>Admission Number</th><th>Student Name</th><th>Marks</th><th>Out of</th><th>Save Status</th></tr></thead><tbody>${teacherExamSheetRows.map((r,i)=>`<tr data-exam-student="${esc(r.id)}"><td>${i+1}</td><td>${esc(r.admission_number||'')}</td><td>${esc(r.full_name||'')}</td><td><input aria-label="Marks for ${esc(r.full_name||'student')}" type="number" min="0" max="${Number(r.out_of)||100}" step="0.01" value="${r.marks===null||r.marks===undefined?'':esc(r.marks)}" data-exam-mark="${esc(r.id)}" style="width:90px"></td><td><input aria-label="Maximum marks" type="number" min="1" step="0.01" value="${Number(r.out_of)||100}" data-exam-outof="${esc(r.id)}" style="width:80px"></td><td id="exam-save-${esc(r.id)}">${r.saved?'SAVED':'NOT ENTERED'}</td></tr>`).join('')}</tbody></table></div><p class="small">Marks are saved automatically when you finish editing a field. The percentage above measures the number of students whose marks have been saved, not the students' exam scores.</p>`;
+ teacherExamProgress();
+ host.querySelectorAll('[data-exam-mark],[data-exam-outof]').forEach(el=>el.addEventListener('input',()=>{
+  const id=el.dataset.examMark||el.dataset.examOutof;
+  const old=teacherExamSaveTimers.get(id);if(old)clearTimeout(old);
+  const row=teacherExamSheetRows.find(x=>x.id===id);if(row){row.saved=false;const status=$(`exam-save-${id}`);if(status)status.textContent='PENDING...';teacherExamProgress();}
+  teacherExamSaveTimers.set(id,setTimeout(()=>saveTeacherExamMark(id),650));
+ }));
+}
+async function saveTeacherExamMark(studentId){
+ const {account,classId,subjectId,year,exam}=teacherExamSelection();
+ const row=teacherExamSheetRows.find(x=>x.id===studentId);if(!row||!account)return;
+ const markInput=document.querySelector(`[data-exam-mark="${studentId}"]`),outInput=document.querySelector(`[data-exam-outof="${studentId}"]`);
+ const raw=markInput?.value, outOf=Number(outInput?.value||100);
+ if(raw===''||!Number.isFinite(Number(raw))||!Number.isFinite(outOf)||outOf<=0){row.saved=false;const status=$(`exam-save-${studentId}`);if(status)status.textContent='ENTER VALID MARK';teacherExamProgress();return;}
+ const marks=Number(raw);if(marks<0||marks>outOf){row.saved=false;const status=$(`exam-save-${studentId}`);if(status)status.textContent=`MARK MUST BE 0–${outOf}`;teacherExamProgress();return;}
+ const assignment=kikandaTeacherAssignments.find(a=>a.class_id===classId&&a.subject_id===subjectId);if(!assignment)return;
+ const status=$(`exam-save-${studentId}`);if(status)status.textContent='SAVING...';
+ try{
+  const {data:existing,error:readError}=await db.from('kikanda_exam_marks').select('id,status').eq('school_id',account.school_id).eq('teacher_id',account.teacher_id).eq('assignment_id',assignment.id).eq('student_id',studentId).eq('exam_name',exam).eq('academic_year',Number(year)).order('updated_at',{ascending:false}).limit(1);
+  if(readError)throw readError;
+  if(existing?.length){
+   if(String(existing[0].status||'').toLowerCase()!=='draft')throw new Error('This mark has already been submitted/approved and is locked.');
+   const {error}=await db.from('kikanda_exam_marks').update({marks,out_of:outOf,updated_at:new Date().toISOString()}).eq('id',existing[0].id).eq('school_id',account.school_id);if(error)throw error;
+  }else{
+   const {error}=await db.from('kikanda_exam_marks').insert({school_id:account.school_id,teacher_id:account.teacher_id,assignment_id:assignment.id,student_id:studentId,exam_name:exam,academic_year:Number(year),marks,out_of:outOf,status:'draft'});if(error)throw error;
+  }
+  row.marks=marks;row.out_of=outOf;row.saved=true;if(status)status.textContent='SAVED';
+ }catch(e){row.saved=false;if(status)status.textContent='ERROR: '+e.message;}
+ teacherExamProgress();
+}
+async function checkKikandaClassStudents(force=false){
+ const {account,classId,subjectId,year,exam}=teacherExamSelection();
+ if(!account||!classId||!subjectId||!year||!exam){if(force)message('teacherExamMsg','Choose academic year, assigned class, assigned subject and examination first.','err');return;}
+ const key=[account.school_id,account.teacher_id,classId,subjectId,year,exam].join('|');if(!force&&key===teacherExamLoadKey)return;teacherExamLoadKey=key;
  const assignment=kikandaTeacherAssignments.find(a=>a.class_id===classId&&a.subject_id===subjectId);
  if(!assignment){message('teacherExamMsg','This class and subject are not assigned to your teacher account.','err');return;}
+ message('teacherExamMsg','Loading registered students and existing marks...');$('teacherExamOutput').innerHTML='<div class="module-notice">Loading student sheet...</div>';
  const {data:students,error}=await db.from('students').select('id,admission_number,full_name').eq('school_id',account.school_id).eq('class_id',classId).order('full_name');
  if(error){message('teacherExamMsg','Could not read this class register: '+error.message,'err');return;}
- if(!students?.length){$('teacherExamOutput').innerHTML='';const schoolName=window.teacherSchoolName||'your school';message('teacherExamMsg',`No students are registered in this ${schoolName} class yet. Register students in this school before opening the mark sheet. No students from another school will be shown.`,'err');return;}
- $('teacherExamOutput').innerHTML=`<p class="small">${students.length} student(s) found. Mark-entry saving is the next stage; this view currently verifies the class register only.</p><div class="table-wrap"><table><thead><tr><th>Admission Number</th><th>Student Name</th></tr></thead><tbody>${students.map(x=>`<tr><td>${esc(x.admission_number)}</td><td>${esc(x.full_name)}</td></tr>`).join('')}</tbody></table></div>`;
- message('teacherExamMsg','Class register loaded. Mark entry is not yet enabled in this version.');
+ if(!students?.length){teacherExamSheetRows=[];$('teacherExamOutput').innerHTML='';const schoolName=window.teacherSchoolName||'your school';message('teacherExamMsg',`No students are registered in this ${schoolName} class yet. No students from another school will be shown.`,'err');return;}
+ const {data:marks,error:marksError}=await db.from('kikanda_exam_marks').select('id,student_id,marks,out_of,status,updated_at').eq('school_id',account.school_id).eq('teacher_id',account.teacher_id).eq('assignment_id',assignment.id).eq('exam_name',exam).eq('academic_year',Number(year));
+ if(marksError){message('teacherExamMsg','Students loaded, but existing marks could not be read: '+marksError.message,'err');return;}
+ const byStudent=new Map();(marks||[]).forEach(m=>{const prev=byStudent.get(m.student_id);if(!prev||String(m.updated_at||'')>String(prev.updated_at||''))byStudent.set(m.student_id,m);});
+ teacherExamSheetRows=students.map(st=>{const m=byStudent.get(st.id);return {...st,marks:m?.marks??null,out_of:m?.out_of??100,saved:!!m};});
+ renderTeacherExamSheet();
+ message('teacherExamMsg',`${students.length} registered students loaded. Enter marks; each mark saves automatically.`);
 }
+function autoLoadTeacherExamSheet(){const {classId,subjectId,year,exam}=teacherExamSelection();if(classId&&subjectId&&year&&exam)checkKikandaClassStudents(false);}
+$('teacherExamYear')?.addEventListener('change',autoLoadTeacherExamSheet);
+$('teacherExamClass')?.addEventListener('change',()=>{teacherExamLoadKey='';updateKikandaExamSubjects();autoLoadTeacherExamSheet();});
+$('teacherExamSubject')?.addEventListener('change',()=>{teacherExamLoadKey='';autoLoadTeacherExamSheet();});
+$('teacherExamType')?.addEventListener('change',()=>{teacherExamLoadKey='';autoLoadTeacherExamSheet();});
+$('teacherOpenMarkSheetBtn')?.addEventListener('click',()=>checkKikandaClassStudents(true));
 $('teacherLeaveSubmitBtn')?.addEventListener('click',submitKikandaLeaveRequest);
-$('teacherExamClass')?.addEventListener('change',updateKikandaExamSubjects);
-$('teacherOpenMarkSheetBtn')?.addEventListener('click',checkKikandaClassStudents);
+
 
 // Automatic teacher period voice reminder: starts 10 minutes before each assigned period.
 // Browser speech/notification works while this portal is open; push while fully closed requires server push integration.
