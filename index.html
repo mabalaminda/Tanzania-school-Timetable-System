@@ -141,9 +141,11 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
     <label for="teacherLeaveReason">Reason and Supporting Details</label><textarea id="teacherLeaveReason" placeholder="Provide the reason and any important supporting details"></textarea>
     <label for="teacherLeaveAddress">Address During Leave</label><textarea id="teacherLeaveAddress" placeholder="Where can the school reach you during leave?"></textarea>
     <label for="teacherLeaveAttachment">Supporting Document (if applicable)</label><input id="teacherLeaveAttachment" type="file" accept=".pdf,.jpg,.jpeg,.png">
+    <label for="teacherLeaveSignatureFile">Upload Signature Image (optional)</label><input id="teacherLeaveSignatureFile" type="file" accept="image/png,image/jpeg,image/webp">
+    <div class="module-notice"><strong>OR SIGN DIRECTLY</strong><p class="small">Use your finger on a phone or mouse on a computer to sign below.</p><canvas id="teacherLeaveSignatureCanvas" width="700" height="180" style="width:100%;max-width:700px;height:180px;border:1px solid #9aa4b2;border-radius:8px;background:#fff;touch-action:none"></canvas><button id="teacherClearSignatureBtn" type="button" class="secondary">CLEAR SIGNATURE</button></div>
     <button id="teacherLeaveSubmitBtn" type="button">SUBMIT LEAVE REQUEST</button>
     <div id="teacherLeaveMsg" class="message" role="status"></div>
-    <div class="module-notice">Requests are saved to the KIKANDA leave register. Supporting-document upload is not enabled yet; do not select a file until the private storage bucket is configured.</div>
+    <div class="module-notice">Leave requests are saved to the Kikanda school register. You may attach a supporting document and provide your signature by image upload or direct drawing.</div>
     <h4>MY LEAVE REQUEST HISTORY</h4><div id="teacherLeaveHistory"><p class="small">Loading your requests...</p></div>
    </section>
    <section id="teacherModule-exams" class="teacher-module">
@@ -156,7 +158,7 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
      <div><label for="teacherExamType">Select Examination</label><select id="teacherExamType"><option value="">Select examination</option><option>Weekly Test</option><option>Monthly Test</option><option>Mid-Term Examination (March or April)</option><option>Terminal Examination</option><option>Mid Examination (August or September)</option><option>Annual Examination</option><option>Mock Examination</option><option>Pre-National Examination</option><option>Joint Examination</option></select></div>
     </div>
     <button id="teacherOpenMarkSheetBtn" type="button">CHECK CLASS STUDENTS</button><button id="teacherGenerateResultsBtn" type="button" class="secondary" disabled>GENERATE RESULTS</button><button id="teacherViewResultsBtn" type="button" class="secondary" disabled>VIEW RESULTS</button><button id="teacherPrintReportBtn" type="button" class="secondary" disabled>PRINT REPORT</button>
-    <div id="teacherExamMsg" class="module-notice">Choose an assigned class, subject, year and examination to check the class register. Mark entry will become available after KIKANDA students are registered.</div>
+    <div id="teacherExamMsg" class="module-notice">Choose an assigned class, subject, year and examination to check your school's class register. Mark entry will become available after students are registered in your school.</div>
     <div id="teacherExamOutput"></div>
    </section>
    <section id="teacherModule-materials" class="teacher-module">
@@ -167,12 +169,12 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
     </div>
     <label for="teacherMaterialTitle">Document Title</label><input id="teacherMaterialTitle" placeholder="Enter document title">
     <label for="teacherMaterialFile">Choose File</label><input id="teacherMaterialFile" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx">
-    <button type="button" disabled>UPLOAD TEACHING MATERIAL</button>
-    <div class="module-notice">File upload and review are not connected yet. The correct Supabase storage bucket, materials table, and Academic Officer review workflow must be verified before enabling uploads.</div>
-    <div id="teacherMaterialsList"><p class="small">Your uploaded teaching materials and review comments will appear here after the database connection is configured.</p></div>
+    <button id="teacherMaterialUploadBtn" type="button">UPLOAD TEACHING MATERIAL</button>
+    <div id="teacherMaterialMsg" class="message" role="status"></div>
+    <div id="teacherMaterialsList"><p class="small">Loading your teaching materials...</p></div>
    </section>
    <section id="teacherModule-profile" class="teacher-module">
-    <h3>MY PROFILE</h3><p id="teacherProfileSummary" class="small">Your registered teacher details will appear here after your account is loaded.</p>
+    <h3>MY PROFILE</h3><div id="teacherProfileSummary" class="small">Your registered teacher details will appear here after your account is loaded.</div>
    </section>
   </div>
  </section>
@@ -224,7 +226,7 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
   </div>
   <section class="panel no-print" id="studentRegistrationAdminPanel">
    <h2>STUDENT REGISTRATION</h2>
-   <p class="small">Register students for the currently selected school. Camera capture, equipment checklist and health-document fields are provided below.</p>
+   <p class="small">The Academic Office registers students for its linked school. The System Admin can inspect the register for the selected school.</p>
    <div class="module-grid">
     <div><label for="regStudentAdmission">Student ID / Admission Number</label><input id="regStudentAdmission" readonly placeholder="Generated after database registration is connected"></div>
     <div><label for="regStudentYear">Academic Year</label><input id="regStudentYear" type="number" value="2027" min="2020" max="2100"></div>
@@ -235,7 +237,19 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
     <div><label for="regStudentDob">Date of Birth</label><input id="regStudentDob" type="date"></div>
     <div><label for="regStudentClass">Class / Stream *</label><select id="regStudentClass"><option value="">Select class after school loads</option></select></div>
     <div><label for="regStudentGuardian">Parent / Guardian Name</label><input id="regStudentGuardian"></div>
-    <div><label for="regStudentGuardianPhone">Parent / Guardian Phone</label><input id="regStudentGuardianPhone" type="tel"></div>
+    <div><label for="regStudentGuardianPhone">Guardian Phone</label><input id="regStudentGuardianPhone" type="tel"></div>
+    <div><label for="regStudentParentPhone">Parent Phone (if different)</label><input id="regStudentParentPhone" type="tel"></div>
+   </div>
+   <div class="panel" style="margin-top:12px;background:#f8fafc">
+    <h3>STUDENT RESIDENTIAL LOCATION</h3>
+    <p class="small">Select in order: Region → District → Ward → Village / Street. Options are loaded from the Tanzania locations register.</p>
+    <div class="module-grid">
+     <div><label for="regStudentRegion">Region / Mkoa</label><select id="regStudentRegion"><option value="">Loading regions...</option></select></div>
+     <div><label for="regStudentDistrict">District / Wilaya</label><select id="regStudentDistrict" disabled><option value="">Select region first</option></select></div>
+     <div><label for="regStudentWard">Ward / Kata</label><select id="regStudentWard" disabled><option value="">Select district first</option></select></div>
+     <div><label for="regStudentVillage">Village / Street / Kijiji au Mtaa</label><select id="regStudentVillage" disabled><option value="">Select ward first</option></select></div>
+    </div>
+    <p id="regLocationMessage" class="small">Location list will appear here when the Tanzania locations register has been populated.</p>
    </div>
    <div class="panel" style="margin-top:12px;background:#f8fafc">
     <h3>STUDENT PHOTO – CAMERA CAPTURE</h3>
@@ -264,8 +278,15 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
      <p class="small">Medical documents are sensitive. They must be stored in private Supabase Storage with restricted access, not a public bucket.</p>
     </div>
    </div>
-   <div id="regStudentStatus" class="message">Registration form is ready for configuration. Student saving and automatic ID generation require the matching database migration and private storage policies.</div>
-   <button type="button" disabled>SUBMIT STUDENT REGISTRATION</button>
+   <p class="small">Student photos and medical reports are not uploaded by this version. Configure private Supabase Storage buckets and access policies before enabling sensitive document uploads.</p>
+   <div id="regStudentStatus" class="message">Ready. Select a class and complete the required student details.</div>
+   <button type="button" id="regSubmitStudentBtn">SUBMIT STUDENT REGISTRATION</button>
+   <button type="button" id="regResetStudentBtn" class="secondary">CLEAR FORM</button>
+   <hr>
+   <h3>REGISTERED STUDENTS – SELECTED SCHOOL</h3>
+   <div><label for="regStudentSearch">Search by name or admission number</label><input id="regStudentSearch" type="search" placeholder="Search students..."></div>
+   <div id="regStudentListStatus" class="small">Loading student register...</div>
+   <div class="table-wrap"><table><thead><tr><th>Admission Number</th><th>Student Name</th><th>Class</th><th>Gender</th><th>Guardian</th><th>Region / District</th><th>Full Details</th></tr></thead><tbody id="regStudentList"></tbody></table></div>
   </section>
 
   <section class="panel no-print" id="liveExamMonitoringAdminPanel">
@@ -634,8 +655,11 @@ async function enterAfterLogin(user){
  academic=academicResult.data;
  if(academic){
   state.role='academic';academicAccount=academic;
+  $('academicPortal').appendChild($('studentRegistrationAdminPanel'));
+  $('studentRegistrationAdminPanel').classList.remove('hidden');
   $('app').classList.add('hidden');$('teacherPortal').classList.add('hidden');$('academicPortal').classList.remove('hidden');
   await loadAcademicPortal(academic);
+  await refreshStudentRegistrationPanel();
   $('loginBox').classList.add('hidden');$('logoutBtn').classList.remove('hidden');
   clearMessage('loginMsg');
   return;
@@ -661,7 +685,9 @@ async function enterAfterLogin(user){
   await db.auth.signOut();
   throw new Error('Akaunti hii haijatambuliwa kama Admin au Mwalimu aliyewezeshwa. Wasiliana na Admin wa shule.');
  }
- state.role='admin';$('teacherPortal').classList.add('hidden');$('app').classList.remove('hidden');
+ state.role='admin';$('app').appendChild($('studentRegistrationAdminPanel'));
+ $('studentRegistrationAdminPanel').classList.remove('hidden');
+ $('teacherPortal').classList.add('hidden');$('academicPortal').classList.add('hidden');$('app').classList.remove('hidden');
  // Load the registered schools directly. The previous refresh() call was undefined,
  // so execution stopped here before the school dashboard could finish opening.
  await loadSchools();await loadPaymentRequests();applySchoolLanguage();
@@ -675,6 +701,7 @@ async function enterAfterLogin(user){
   const schoolTab=document.querySelector('.tabs button[data-tab="schools"]');if(schoolTab)schoolTab.click();
   populateSchoolEditForm(school);
  }
+ await refreshStudentRegistrationPanel();
  $('loginBox').classList.add('hidden');$('logoutBtn').classList.remove('hidden');
  clearMessage('loginMsg');
 }
@@ -768,6 +795,35 @@ function updateKikandaExamSubjects(){
  const ids=new Set(kikandaTeacherAssignments.filter(a=>!classId||a.class_id===classId).map(a=>a.subject_id));
  sel.innerHTML='<option value="">Select assigned subject</option>'+(window.kikandaExamSubjects||[]).filter(s=>ids.has(s.id)).map(s=>`<option value="${esc(s.id)}">${esc(s.subject_name)} (${esc(s.education_level)})</option>`).join('');
 }
+let teacherSignaturePointerDown=false;
+function setupTeacherSignature(){
+ const canvas=$('teacherLeaveSignatureCanvas');if(!canvas||canvas.dataset.bound)return;const ctx=canvas.getContext('2d');ctx.lineWidth=2.4;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#172033';
+ const point=e=>{const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height};};
+ canvas.addEventListener('pointerdown',e=>{teacherSignaturePointerDown=true;canvas.setPointerCapture(e.pointerId);const q=point(e);ctx.beginPath();ctx.moveTo(q.x,q.y);});
+ canvas.addEventListener('pointermove',e=>{if(!teacherSignaturePointerDown)return;const q=point(e);ctx.lineTo(q.x,q.y);ctx.stroke();});
+ const stop=()=>{teacherSignaturePointerDown=false;};canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);canvas.dataset.bound='1';
+ $('teacherClearSignatureBtn')?.addEventListener('click',()=>ctx.clearRect(0,0,canvas.width,canvas.height));
+}
+function teacherCanvasHasInk(){const c=$('teacherLeaveSignatureCanvas');if(!c)return false;const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;for(let i=3;i<d.length;i+=4)if(d[i]>0)return true;return false;}
+async function uploadKikandaTeacherFile(file,account,folder){
+ if(!file)return null;const safe=file.name.replace(/[^a-zA-Z0-9._-]/g,'_');const path=`${account.school_id}/${account.teacher_id}/${folder}/${crypto.randomUUID()}_${safe}`;
+ const {data,error}=await db.storage.from('kikanda-teacher-files').upload(path,file,{upsert:false,contentType:file.type||'application/octet-stream'});if(error)throw error;return data.path;
+}
+async function loadKikandaTeachingMaterials(account){
+ const host=$('teacherMaterialsList');if(!host)return;const {data,error}=await db.from('kikanda_teaching_materials').select('id,material_type,title,academic_year,file_path,status,academic_comment,created_at').eq('school_id',account.school_id).eq('teacher_id',account.teacher_id).order('created_at',{ascending:false});
+ if(error){host.innerHTML=`<p class="small">Could not load teaching materials: ${esc(error.message)}</p>`;return;}
+ if(!data?.length){host.innerHTML='<p class="small">No teaching materials uploaded yet.</p>';return;}
+ const cards=await Promise.all(data.map(async r=>{let url=null;const signed=await db.storage.from('kikanda-teacher-files').createSignedUrl(r.file_path,3600);if(!signed.error)url=signed.data.signedUrl;return `<tr><td>${esc(r.material_type)}</td><td>${esc(r.title)}</td><td>${esc(r.academic_year)}</td><td>${esc(r.status)}</td><td>${esc(r.academic_comment||'—')}</td><td>${url?`<a href="${esc(url)}" target="_blank" rel="noopener">VIEW / DOWNLOAD</a>`:'File unavailable'}</td></tr>`;}));
+ host.innerHTML=`<div class="table-wrap"><table><thead><tr><th>Category</th><th>Title</th><th>Year</th><th>Status</th><th>Academic Comment</th><th>File</th></tr></thead><tbody>${cards.join('')}</tbody></table></div>`;
+}
+async function submitKikandaTeachingMaterial(){
+ const account=state.teacherAccount;if(!account||!state.user){message('teacherMaterialMsg','Please sign in again.','err');return;}
+ const file=$('teacherMaterialFile').files?.[0],type=$('teacherMaterialCategory').value,title=$('teacherMaterialTitle').value.trim(),year=Number($('teacherMaterialYear').value);if(!file||!type||!title||!year){message('teacherMaterialMsg','Choose category, year, title and file.','err');return;}
+ if(file.size>20*1024*1024){message('teacherMaterialMsg','File must not exceed 20 MB.','err');return;}
+ const btn=$('teacherMaterialUploadBtn');btn.disabled=true;try{const path=await uploadKikandaTeacherFile(file,account,'materials');const {error}=await db.from('kikanda_teaching_materials').insert({school_id:account.school_id,teacher_id:account.teacher_id,user_id:state.user.id,material_type:type,title,academic_year:year,file_path:path});if(error){await db.storage.from('kikanda-teacher-files').remove([path]);throw error;}message('teacherMaterialMsg','Material uploaded and sent to the Academic Office for review.','ok');$('teacherMaterialTitle').value='';$('teacherMaterialFile').value='';await loadKikandaTeachingMaterials(account);}catch(e){message('teacherMaterialMsg','Upload failed: '+e.message,'err');}finally{btn.disabled=false;}
+}
+$('teacherMaterialUploadBtn')?.addEventListener('click',submitKikandaTeachingMaterial);
+
 async function loadKikandaLeaveHistory(account){
  const host=$('teacherLeaveHistory');if(!host)return;
  const {data,error}=await db.from('kikanda_leave_requests').select('id,leave_type,start_date,end_date,leave_days,status,review_comment,created_at').eq('school_id',account.school_id).eq('teacher_id',account.teacher_id).order('created_at',{ascending:false});
@@ -777,18 +833,14 @@ async function loadKikandaLeaveHistory(account){
 async function submitKikandaLeaveRequest(){
  const account=state.teacherAccount;if(!account||!state.user){message('teacherLeaveMsg','Teacher account session is missing. Please sign in again.','err');return;}
  const start=$('teacherLeaveStart').value,end=$('teacherLeaveEnd').value,days=Number($('teacherLeaveDays').value),reason=$('teacherLeaveReason').value.trim();
- if(!$('teacherLeaveType').value||!start||!end||!days||!reason){message('teacherLeaveMsg','Please complete leave type, start date, end date and reason.','err');return;}
- if(end<start){message('teacherLeaveMsg','End date cannot be earlier than start date.','err');return;}
- if($('teacherLeaveAttachment')?.files?.length){message('teacherLeaveMsg','The leave database is ready, but secure attachment storage is not configured. Remove the selected file and submit the request without an attachment for now.','err');return;}
- const btn=$('teacherLeaveSubmitBtn');btn.disabled=true;
- try{
-  const {error}=await db.from('kikanda_leave_requests').insert({school_id:account.school_id,teacher_id:account.teacher_id,user_id:state.user.id,leave_type:$('teacherLeaveType').value,start_date:start,end_date:end,leave_days:days,contact_during_leave:$('teacherLeaveContact').value.trim()||null,reason,address_during_leave:$('teacherLeaveAddress').value.trim()||null});
-  if(error)throw error;
-  message('teacherLeaveMsg','Leave request submitted successfully. Status: PENDING.');
-  $('teacherLeaveReason').value='';$('teacherLeaveAddress').value='';$('teacherLeaveContact').value='';$('teacherLeaveAttachment').value='';
-  await loadKikandaLeaveHistory(account);
- }catch(e){message('teacherLeaveMsg','Could not submit leave request: '+e.message,'err');}
- finally{btn.disabled=false;}
+ if(!$('teacherLeaveType').value||!start||!end||!days||!reason){message('teacherLeaveMsg','Please complete leave type, start date, end date and reason.','err');return;}if(end<start){message('teacherLeaveMsg','End date cannot be earlier than start date.','err');return;}
+ const signatureFile=$('teacherLeaveSignatureFile')?.files?.[0],canvas=$('teacherLeaveSignatureCanvas');if(!signatureFile&&!teacherCanvasHasInk()){message('teacherLeaveMsg','Please upload a signature image or sign in the signature box.','err');return;}
+ const btn=$('teacherLeaveSubmitBtn');btn.disabled=true;let attachmentPath=null,signaturePath=null;try{
+  const attachment=$('teacherLeaveAttachment')?.files?.[0];if(attachment)attachmentPath=await uploadKikandaTeacherFile(attachment,account,'leave-documents');
+  if(signatureFile)signaturePath=await uploadKikandaTeacherFile(signatureFile,account,'signatures');else{const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));signaturePath=await uploadKikandaTeacherFile(new File([blob],'teacher-signature.png',{type:'image/png'}),account,'signatures');}
+  const {error}=await db.from('kikanda_leave_requests').insert({school_id:account.school_id,teacher_id:account.teacher_id,user_id:state.user.id,leave_type:$('teacherLeaveType').value,start_date:start,end_date:end,leave_days:days,contact_during_leave:$('teacherLeaveContact').value.trim()||null,reason,address_during_leave:$('teacherLeaveAddress').value.trim()||null,attachment_path:attachmentPath,signature_image_path:signaturePath,signature_method:signatureFile?'uploaded_image':'drawn'});if(error)throw error;
+  message('teacherLeaveMsg','Leave request submitted successfully. Status: PENDING.');$('teacherLeaveReason').value='';$('teacherLeaveAddress').value='';$('teacherLeaveContact').value='';$('teacherLeaveAttachment').value='';$('teacherLeaveSignatureFile').value='';if(canvas)canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);await loadKikandaLeaveHistory(account);
+ }catch(e){message('teacherLeaveMsg','Could not submit leave request: '+e.message,'err');}finally{btn.disabled=false;}
 }
 async function checkKikandaClassStudents(){
  const account=state.teacherAccount,classId=$('teacherExamClass').value,subjectId=$('teacherExamSubject').value,year=$('teacherExamYear').value,exam=$('teacherExamType').value;
@@ -797,7 +849,7 @@ async function checkKikandaClassStudents(){
  if(!assignment){message('teacherExamMsg','This class and subject are not assigned to your teacher account.','err');return;}
  const {data:students,error}=await db.from('students').select('id,admission_number,full_name').eq('school_id',account.school_id).eq('class_id',classId).order('full_name');
  if(error){message('teacherExamMsg','Could not read this class register: '+error.message,'err');return;}
- if(!students?.length){$('teacherExamOutput').innerHTML='';message('teacherExamMsg','No students registered in this KIKANDA class yet. Register students in this school before opening the mark sheet. No students from another school will be shown.','err');return;}
+ if(!students?.length){$('teacherExamOutput').innerHTML='';const schoolName=window.teacherSchoolName||'your school';message('teacherExamMsg',`No students are registered in this ${schoolName} class yet. Register students in this school before opening the mark sheet. No students from another school will be shown.`,'err');return;}
  $('teacherExamOutput').innerHTML=`<p class="small">${students.length} student(s) found. Mark-entry saving is the next stage; this view currently verifies the class register only.</p><div class="table-wrap"><table><thead><tr><th>Admission Number</th><th>Student Name</th></tr></thead><tbody>${students.map(x=>`<tr><td>${esc(x.admission_number)}</td><td>${esc(x.full_name)}</td></tr>`).join('')}</tbody></table></div>`;
  message('teacherExamMsg','Class register loaded. Mark entry is not yet enabled in this version.');
 }
@@ -815,8 +867,10 @@ async function loadTeacherPortal(account){
  if(schoolError)throw new Error('Imeshindikana kusoma shule: '+schoolError.message);
  if(timetableError)throw new Error('Akaunti ya mwalimu haina ruhusa ya kusoma ratiba iliyochapishwa. Admin akague RLS ya school_timetables: '+timetableError.message);
  const approved=(timetableRows||[]).find(x=>['admin_corrected','academic_corrected','ready_for_payment','approved'].includes(String(x.settings?.approval_status||'').toLowerCase()) && (String(x.settings?.approval_status||'').toLowerCase()!=='approved' || x.settings?.published===true))||null;
+ window.teacherSchoolName=school?.school_name||'your school';
+ $('teacherExamMsg').textContent=`Choose an assigned class, subject, year and examination to check the ${window.teacherSchoolName} class register. Mark entry will become available after students are registered in this school.`;
  $('teacherWelcome').textContent=`Welcome, ${teacher?.full_name||account.email}.`;
- $('teacherProfileSummary').textContent=`Teacher: ${teacher?.full_name||'Not available'} | Email: ${teacher?.email||account.email} | School: ${school?.school_name||'Not available'}`;
+ $('teacherProfileSummary').innerHTML=`<div class="table-wrap"><table><tbody><tr><th>Full Name</th><td>${esc(teacher?.full_name||'Not available')}</td></tr><tr><th>Staff Number</th><td>${esc(teacher?.staff_id||'Not available')}</td></tr><tr><th>Gender</th><td>${esc(teacher?.gender||'Not available')}</td></tr><tr><th>Phone</th><td>${esc(teacher?.phone||'Not available')}</td></tr><tr><th>Email</th><td>${esc(teacher?.email||account.email||'Not available')}</td></tr><tr><th>Qualification</th><td>${esc(teacher?.qualification||'Not available')}</td></tr><tr><th>School</th><td>${esc(school?.school_name||'Not available')}</td></tr><tr><th>Subjects / Classes</th><td id="teacherProfileAssignments">Loading...</td></tr></tbody></table></div>`;
  const leaveFields={teacherLeaveName:teacher?.full_name,teacherLeaveStaffNo:teacher?.staff_id,teacherLeaveGender:teacher?.gender,teacherLeavePhone:teacher?.phone,teacherLeaveEmail:teacher?.email||account.email,teacherLeaveQualification:teacher?.qualification,teacherLeaveSchool:school?.school_name,teacherExamTeacherName:teacher?.full_name};
  Object.entries(leaveFields).forEach(([id,value])=>{if($(id))$(id).value=value||'';});
  const yearSelect=$('teacherExamYear');if(yearSelect){yearSelect.innerHTML='<option value="">Select academic year</option>'+Array.from({length:25},(_,i)=>2026+i).map(y=>`<option value="${y}">${y}</option>`).join('');}
@@ -826,6 +880,9 @@ async function loadTeacherPortal(account){
  $('teacherSchoolYear').textContent=school?.school_name||'';
  // Leave and examination data are independent of timetable approval/payment.
  await loadKikandaTeacherAssignments(account);
+ const profileAssignments=(kikandaTeacherAssignments||[]).map(a=>{const sub=(window.kikandaExamSubjects||[]).find(x=>x.id===a.subject_id),cl=(window.kikandaExamClasses||[]).find(x=>x.id===a.class_id);return sub?`${sub.subject_name}${cl?' — '+(cl.form_level||cl.education_level)+(cl.stream?' '+cl.stream:''):''}`:null;}).filter(Boolean);const profileCell=$('teacherProfileAssignments');if(profileCell)profileCell.textContent=profileAssignments.length?[...new Set(profileAssignments)].join('; '):'No subjects assigned yet';
+ setupTeacherSignature();
+ await loadKikandaTeachingMaterials(account);
  await loadKikandaLeaveHistory(account);
  if(!approved){$('teacherPublishedBanner').classList.remove('show');$('teacherPaymentMarquee').classList.add('hidden');$('teacherScheduleControls').classList.add('hidden');$('teacherScheduleActions').classList.add('hidden');$('teacherPaymentPanel').classList.add('hidden');teacherPortalContext={school,teacher,entries:[],timetable:null};$('teacherScheduleOutput').innerHTML='<p class="small">The timetable has not yet been approved by the Administrator and Academic Officer.</p>';message('teacherScheduleMessage','THE TIMETABLE IS STILL A DRAFT. PLEASE WAIT UNTIL BOTH THE ADMINISTRATOR AND ACADEMIC OFFICER CLICK CORRECT.','err');return;}
  teacherPortalContext={school,teacher,timetable:approved,entries:Array.isArray(approved.entries)?approved.entries:[]};
@@ -1262,7 +1319,7 @@ $('cancelTeacherEdit').addEventListener('click',resetTeacherForm);
 $('teachersTable').addEventListener('click',async e=>{const edit=e.target.closest('[data-edit-teacher]');const del=e.target.closest('[data-delete-teacher]');if(edit){const t=state.teachers.find(x=>x.id===edit.dataset.editTeacher);if(!t)return;editingTeacherId=t.id;$('teacherName').value=t.full_name||'';$('teacherStaff').value=t.staff_id||'';$('teacherPhone').value=t.phone||'';$('teacherEmail').value=t.email||'';$('teacherQualification').value=t.qualification||'';$('teacherGender').value=t.gender||'';$('saveTeacher').textContent='Update Teacher';$('cancelTeacherEdit').style.display='inline-block';$('teacherName').focus();return;}if(del){const id=del.dataset.deleteTeacher;const t=state.teachers.find(x=>x.id===id);if(!t||!confirm(`Delete teacher ${t.full_name}? Related teacher assignments will also be deleted.`))return;try{const {error:a}=await db.from('teacher_subject_assignments').delete().eq('teacher_id',id);if(a)throw a;const {error:b}=await db.from('school_teachers').delete().eq('id',id).eq('school_id',schoolId());if(b)throw b;if(editingTeacherId===id)resetTeacherForm();message('teacherMsg','Teacher deleted successfully.');await loadSchoolData();}catch(err){message('teacherMsg',err.message||'Unable to delete teacher. Check database permissions.','err');}}});
 $('schoolType').addEventListener('change',applySchoolLanguage);
 applySchoolLanguage();
-$('schoolSelect').addEventListener('change',async()=>{clearMessage('globalMsg');try{await loadSchoolData();renderSchoolFolders();applySchoolLanguage();}catch(e){message('globalMsg',e.message,'err');}});
+$('schoolSelect').addEventListener('change',async()=>{clearMessage('globalMsg');try{await loadSchoolData();renderSchoolFolders();applySchoolLanguage();await refreshStudentRegistrationPanel();}catch(e){message('globalMsg',e.message,'err');}});
 function resetSubjectForm(){editingSubjectId=null;$('subjectName').value='';$('subjectLevel').value='O-Level';$('saveSubject').textContent='Save Subject';$('cancelSubjectEdit').style.display='none';}
 $('cancelSubjectEdit').addEventListener('click',resetSubjectForm);
 $('subjectsTable').addEventListener('click',async e=>{
@@ -1704,12 +1761,12 @@ $('printScope').addEventListener('change',updatePrintTargets);
  updatePrintTargets();
 (async()=>{try{const {data,error}=await db.auth.getSession();if(error)throw error;if(data.session){await enterAfterLogin(data.session.user);}}catch(e){console.error('SESSION RESTORE / DASHBOARD ERROR:',e);$('loginBox').classList.remove('hidden');$('logoutBtn').classList.add('hidden');message('loginMsg','Session could not be restored: '+(e.message||'Please sign in again.'),'err');}})();
 
-// Student registration UI helpers. Database writes intentionally remain disabled until
-// the dedicated registration/health/equipment migration and private-storage policies are applied.
+// Student registration module: school-scoped registration and register display.
 const REG_EQUIPMENT=['RIMU','JEMBE','FAGIO','NDOO','KWANJA','NOTEBOOKS','TEXTBOOKS','PENS','MATHEMATICAL SET','DICTIONARY'];
 const regGrid=$('regEquipmentGrid');
 if(regGrid)regGrid.innerHTML=REG_EQUIPMENT.map((item,i)=>`<div><label for="regEquip${i}">${item}</label><select id="regEquip${i}" data-reg-equipment="${item}"><option value="">Select</option><option value="YES">YES</option><option value="NO">NO</option></select></div>`).join('');
 $('regHasHealthIssue')?.addEventListener('change',()=>{$('regHealthDetails')?.classList.toggle('hidden',$('regHasHealthIssue').value!=='yes');});
+
 let regCameraStream=null,regCameraFacing='environment',regPhotoBlob=null;
 async function regStartCamera(){
  try{if(!navigator.mediaDevices?.getUserMedia)throw new Error('Camera is not supported by this browser.');if(regCameraStream)regCameraStream.getTracks().forEach(t=>t.stop());regCameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:regCameraFacing,width:{ideal:1280},height:{ideal:960}},audio:false});const v=$('regStudentVideo');v.srcObject=regCameraStream;v.style.display='block';$('regCapturePhotoBtn').disabled=false;$('regCloseCameraBtn').disabled=false;$('regSwitchCameraBtn').disabled=false;$('regCameraMessage').textContent='Camera is ready. Capture the student photo.';
@@ -1719,9 +1776,148 @@ function regStopCamera(){if(regCameraStream)regCameraStream.getTracks().forEach(
 $('regOpenCameraBtn')?.addEventListener('click',regStartCamera);
 $('regCloseCameraBtn')?.addEventListener('click',regStopCamera);
 $('regSwitchCameraBtn')?.addEventListener('click',()=>{regCameraFacing=regCameraFacing==='environment'?'user':'environment';regStartCamera();});
-$('regCapturePhotoBtn')?.addEventListener('click',()=>{const v=$('regStudentVideo'),c=$('regStudentCanvas');if(!v.videoWidth)return;$('regStudentCanvas').width=v.videoWidth;$('regStudentCanvas').height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);c.toBlob(blob=>{if(!blob)return;regPhotoBlob=blob;$('regStudentPhotoPreview').src=URL.createObjectURL(blob);$('regStudentPhotoPreview').style.display='block';$('regRetakePhotoBtn').disabled=false;$('regCameraMessage').textContent='Photo captured. It will be uploaded after secure storage is configured.';},'image/jpeg',.88);});
+$('regCapturePhotoBtn')?.addEventListener('click',()=>{const v=$('regStudentVideo'),c=$('regStudentCanvas');if(!v.videoWidth)return;c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);c.toBlob(blob=>{if(!blob)return;regPhotoBlob=blob;$('regStudentPhotoPreview').src=URL.createObjectURL(blob);$('regStudentPhotoPreview').style.display='block';$('regRetakePhotoBtn').disabled=false;$('regCameraMessage').textContent='Photo captured locally. It is not uploaded until private photo storage is configured.';},'image/jpeg',.88);});
 $('regRetakePhotoBtn')?.addEventListener('click',()=>{regPhotoBlob=null;$('regStudentPhotoPreview').removeAttribute('src');$('regStudentPhotoPreview').style.display='none';regStartCamera();});
 window.addEventListener('beforeunload',()=>{if(regCameraStream)regCameraStream.getTracks().forEach(t=>t.stop());});
+
+function studentActiveSchoolId(){
+ if(state.role==='academic')return academicAccount?.school_id||null;
+ if(state.role==='admin')return schoolId()||null;
+ return null;
+}
+function studentSetOptions(id,rows,placeholder){
+ const el=$(id);if(!el)return;
+ el.innerHTML=`<option value="">${esc(placeholder)}</option>`+(rows||[]).map(x=>`<option value="${esc(x.id)}">${esc(x.location_name)}</option>`).join('');
+ el.disabled=!(rows||[]).length;
+}
+async function loadStudentLocationLevel(type,parentId,targetId,placeholder){
+ let q=db.from('tanzania_locations').select('id,location_name').eq('location_type',type).eq('is_active',true).order('location_name');
+ q=parentId?q.eq('parent_id',parentId):q.is('parent_id',null);
+ const {data,error}=await q;
+ if(error){message('regLocationMessage','Could not load '+type+' list: '+error.message,'err');studentSetOptions(targetId,[],'Unable to load');return [];}
+ studentSetOptions(targetId,data||[],(data||[]).length?placeholder:'No locations loaded');
+ return data||[];
+}
+async function loadStudentLocations(){
+ if(!$('regStudentRegion'))return;
+ await loadStudentLocationLevel('region',null,'regStudentRegion','Select region');
+ $('regStudentDistrict').innerHTML='<option value="">Select region first</option>';$('regStudentDistrict').disabled=true;
+ $('regStudentWard').innerHTML='<option value="">Select district first</option>';$('regStudentWard').disabled=true;
+ $('regStudentVillage').innerHTML='<option value="">Select ward first</option>';$('regStudentVillage').disabled=true;
+ const {count,error}=await db.from('tanzania_locations').select('id',{count:'exact',head:true}).eq('is_active',true);
+ $('regLocationMessage').textContent=error?'Location register could not be checked.':(count?`${count} active location records are available. Choose a region to continue.`:'The location register is empty. Add Tanzania regions, districts, wards and villages to tanzania_locations before these dropdowns can be used.');
+}
+$('regStudentRegion')?.addEventListener('change',async()=>{
+ const regionId=$('regStudentRegion').value;
+ $('regStudentWard').innerHTML='<option value="">Select district first</option>';$('regStudentWard').disabled=true;
+ $('regStudentVillage').innerHTML='<option value="">Select ward first</option>';$('regStudentVillage').disabled=true;
+ await loadStudentLocationLevel('district',regionId,'regStudentDistrict','Select district');
+});
+$('regStudentDistrict')?.addEventListener('change',async()=>{
+ $('regStudentVillage').innerHTML='<option value="">Select ward first</option>';$('regStudentVillage').disabled=true;
+ await loadStudentLocationLevel('ward',$('regStudentDistrict').value,'regStudentWard','Select ward');
+});
+$('regStudentWard')?.addEventListener('change',async()=>{
+ await loadStudentLocationLevel('village',$('regStudentWard').value,'regStudentVillage','Select village / street');
+});
+
+function studentClassLabel(c){return `${c.form_level||''}${c.stream?' – '+c.stream:''} (${c.education_level||''})`;}
+async function refreshStudentRegistrationPanel(){
+ const sid=studentActiveSchoolId();
+ if(!sid){$('regStudentListStatus').textContent='Select a school in the Admin dashboard, or sign in using the Academic Office account.';return;}
+ try{
+  const [{data:classes,error:classError},{data:students,error:studentError}]=await Promise.all([
+   db.from('school_classes').select('id,school_id,education_level,form_level,stream').eq('school_id',sid).order('form_level').order('stream'),
+   db.from('students').select('id,admission_number,full_name,first_name,middle_name,last_name,gender,date_of_birth,class_id,guardian_name,guardian_phone,parent_phone,region,district,division,ward,village_or_street,has_medical_condition,medical_condition_type,medical_condition_details,equipment_status,photo_path,created_at').eq('school_id',sid).order('created_at',{ascending:false})
+  ]);
+  if(classError)throw classError;if(studentError)throw studentError;
+  state.classes=classes||[];
+  const classSel=$('regStudentClass'),oldValue=classSel.value;
+  classSel.innerHTML='<option value="">Select class / stream</option>'+(classes||[]).map(c=>`<option value="${esc(c.id)}">${esc(studentClassLabel(c))}</option>`).join('');
+  if((classes||[]).some(c=>String(c.id)===oldValue))classSel.value=oldValue;
+  window.currentStudentRegister=students||[];
+  renderStudentRegister();
+  $('regStudentListStatus').textContent=`${(students||[]).length} student(s) registered in this school.`;
+  await loadStudentLocations();
+ }catch(e){
+  $('regStudentListStatus').textContent='Could not load student register: '+e.message;
+  message('regStudentStatus','Student module error: '+e.message,'err');
+ }
+}
+function renderStudentRegister(){
+ const rows=window.currentStudentRegister||[],q=String($('regStudentSearch')?.value||'').trim().toLowerCase();
+ const filtered=rows.filter(x=>[x.admission_number,x.full_name,x.region,x.district].some(v=>String(v||'').toLowerCase().includes(q)));
+ const classes=state.classes||[];
+ $('regStudentList').innerHTML=filtered.map(x=>{
+  const c=classes.find(z=>String(z.id)===String(x.class_id));
+  const equipment=esc(JSON.stringify(x.equipment_status||{}));
+  const health=x.has_medical_condition?`${esc(x.medical_condition_type||'Condition reported')} — ${esc(x.medical_condition_details||'')}`:'No condition reported';
+  const full=`<strong>Full name:</strong> ${esc(x.full_name||'')}<br><strong>Date of birth:</strong> ${esc(x.date_of_birth||'')}<br><strong>Guardian:</strong> ${esc(x.guardian_name||'')}<br><strong>Guardian phone:</strong> ${esc(x.guardian_phone||'')}<br><strong>Parent phone:</strong> ${esc(x.parent_phone||'')}<br><strong>Region:</strong> ${esc(x.region||'')}<br><strong>District:</strong> ${esc(x.district||'')}<br><strong>Division:</strong> ${esc(x.division||'')}<br><strong>Ward:</strong> ${esc(x.ward||'')}<br><strong>Village / Street:</strong> ${esc(x.village_or_street||'')}<br><strong>Health:</strong> ${health}<br><strong>Equipment:</strong> ${equipment}<br><strong>Photo path:</strong> ${esc(x.photo_path||'Not uploaded')}<br><strong>Registered:</strong> ${esc(x.created_at||'')}`;
+  return `<tr><td>${esc(x.admission_number||'')}</td><td>${esc(x.full_name||'')}</td><td>${esc(c?studentClassLabel(c):'')}</td><td>${esc(x.gender||'')}</td><td>${esc(x.guardian_name||'')}<br>${esc(x.guardian_phone||x.parent_phone||'')}</td><td>${esc([x.region,x.district,x.ward].filter(Boolean).join(' / '))}</td><td><details><summary>VIEW DETAILS</summary><div style="min-width:250px;line-height:1.7;padding:8px">${full}</div></details></td></tr>`;
+ }).join('')||'<tr><td colspan="7">No matching students found.</td></tr>';
+}
+$('regStudentSearch')?.addEventListener('input',renderStudentRegister);
+
+function resetStudentRegistrationForm(){
+ ['regStudentAdmission','regStudentFirst','regStudentMiddle','regStudentLast','regStudentDob','regStudentGuardian','regStudentGuardianPhone','regStudentParentPhone','regOtherEquipment','regHealthNotes'].forEach(id=>{if($(id))$(id).value='';});
+ ['regStudentGender','regStudentClass','regStudentRegion','regStudentDistrict','regStudentWard','regStudentVillage'].forEach(id=>{if($(id))$(id).value='';});
+ REG_EQUIPMENT.forEach((_,i)=>{const el=$('regEquip'+i);if(el)el.value='';});
+ $('regHasHealthIssue').value='no';$('regHealthConditions').selectedIndex=-1;$('regHealthDetails').classList.add('hidden');
+ $('regStudentPhotoPreview').removeAttribute('src');$('regStudentPhotoPreview').style.display='none';regPhotoBlob=null;
+ $('regStudentStatus').textContent='Form cleared. Ready for the next student.';
+}
+$('regResetStudentBtn')?.addEventListener('click',resetStudentRegistrationForm);
+
+$('regSubmitStudentBtn')?.addEventListener('click',async()=>{
+ const btn=$('regSubmitStudentBtn');if(btn.disabled)return;
+ const sid=studentActiveSchoolId();
+ if(!sid){message('regStudentStatus','No school is selected or linked to this account.','err');return;}
+ if(state.role!=='academic'){message('regStudentStatus','Student registration is reserved for the Academic Office account. Admin can inspect the register.','err');return;}
+ const classId=$('regStudentClass').value,first=$('regStudentFirst').value.trim(),last=$('regStudentLast').value.trim();
+ if(!classId||!first||!last){message('regStudentStatus','First name, last name and class / stream are required.','err');return;}
+ const classRow=(state.classes||[]).find(c=>String(c.id)===String(classId));
+ if(!classRow||String(classRow.school_id)!==String(sid)){message('regStudentStatus','Selected class does not belong to this school.','err');return;}
+ const health=$('regHasHealthIssue').value==='yes',equipment={};
+ document.querySelectorAll('[data-reg-equipment]').forEach(el=>{equipment[el.dataset.regEquipment]=el.value;});
+ if($('regOtherEquipment').value.trim())equipment.OTHER=$('regOtherEquipment').value.trim();
+ const conditions=[...$('regHealthConditions').selectedOptions].map(o=>o.value);
+ const args={
+  p_class_id:classId,p_first_name:first,p_last_name:last,
+  p_middle_name:$('regStudentMiddle').value.trim()||null,
+  p_gender:$('regStudentGender').value||null,
+  p_date_of_birth:$('regStudentDob').value||null,
+  p_guardian_name:$('regStudentGuardian').value.trim()||null,
+  p_guardian_phone:$('regStudentGuardianPhone').value.trim()||null,
+  p_parent_phone:$('regStudentParentPhone').value.trim()||null,
+  p_region:$('regStudentRegion').selectedOptions[0]?.textContent||null,
+  p_district:$('regStudentDistrict').selectedOptions[0]?.textContent||null,
+  p_division:null,
+  p_ward:$('regStudentWard').selectedOptions[0]?.textContent||null,
+  p_village_or_street:$('regStudentVillage').selectedOptions[0]?.textContent||null,
+  p_form_one_start_year:null,p_form_four_end_year:null,
+  p_has_medical_condition:health,
+  p_medical_condition_type:health?conditions.join(', '):null,
+  p_medical_condition_details:health?$('regHealthNotes').value.trim()||null:null,
+  p_medical_report_path:null,p_photo_path:null,
+  p_student_signature_path:null,p_head_signature_path:null
+ };
+ btn.disabled=true;btn.textContent='SAVING...';
+ try{
+  const {data,error}=await db.rpc('academic_register_student',args);
+  if(error)throw error;
+  const student=Array.isArray(data)?data[0]:data;
+  if(student?.id){
+   const {error:equipmentError}=await db.from('students').update({equipment_status:equipment}).eq('id',student.id).eq('school_id',sid);
+   if(equipmentError)throw new Error('Student was registered, but equipment checklist could not be saved: '+equipmentError.message);
+  }
+  $('regStudentAdmission').value=student?.admission_number||'';
+  message('regStudentStatus',`Student registered successfully. Admission number: ${student?.admission_number||'created'}.`,'ok');
+  await refreshStudentRegistrationPanel();
+  resetStudentRegistrationForm();
+  $('regStudentAdmission').value=student?.admission_number||'';
+ }catch(e){message('regStudentStatus','Registration failed: '+(e.message||String(e)),'err');}
+ finally{btn.disabled=false;btn.textContent='SUBMIT STUDENT REGISTRATION';}
+});
 
 })();
 </script>
