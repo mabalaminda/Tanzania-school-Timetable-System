@@ -90,6 +90,12 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
  <section id="teacherPortal" class="hidden">
   <div class="panel">
    <h2>TEACHER DASHBOARD</h2>
+   <section class="panel" id="teacherTimetableProgressPanel" style="margin:12px 0;border:1px solid #cbd5e1;border-radius:10px;padding:14px">
+    <h3>TIMETABLE APPROVAL PROGRESS</h3>
+    <p id="teacherTimetableProgressSummary" class="small">Loading your school's timetable progress...</p>
+    <div id="teacherTimetableProgressSteps" class="table-wrap"></div>
+    <p id="teacherTimetableAccessState" class="small" style="font-weight:700"></p>
+   </section>
    <p id="teacherWelcome" class="small"></p>
    <p id="teacherSchoolYear" class="print-subtitle"></p>
    <div id="teacherPublishedBanner" class="published-banner" role="status">NOW TIME TABLE FOR 2027 CREATED AND PUBLISHED<div class="published-sub">FINAL TIMETABLE • PUBLISHED</div></div>
@@ -187,14 +193,10 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
    <div id="academicStatus" class="message"></div>
    <div class="panel" style="background:#f8fafc">
     <h3>SCHOOL TIMETABLE REVIEW</h3>
-    <p class="small">Review your school timetable. If it is correct, click CORRECT to send it to the System Administrator for final review. Academic Office access to VIEW, DOWNLOAD and PRINT does not require payment verification. Teachers will continue to wait for final Administrator approval and payment confirmation.</p>
-    <button id="academicCorrectBtn" class="green" type="button" disabled>CORRECT – MTAALUMA</button>
-    <div id="academicActions" class="grid no-print hidden" style="margin:12px 0;grid-template-columns:repeat(3,minmax(0,1fr))">
-     <button id="academicViewBtn" type="button" disabled>VIEW</button>
-     <button id="academicDownloadBtn" class="secondary" type="button" disabled>DOWNLOAD</button>
-     <button id="academicPrintBtn" class="secondary" type="button" disabled>PRINT</button>
-    </div>
-    <div id="academicScheduleOutput" class="table-wrap"><p class="small">The timetable will appear here after the Administrator clicks CORRECT.</p></div>
+    <p class="small">Review the timetable displayed below. The Academic Office cannot download or print this review copy. When it is correct, submit it directly to the System Administrator for final review. Teachers will only receive access after the Administrator completes final approval and verifies payment.</p>
+    <button id="academicCorrectBtn" class="green" type="button" disabled>SUBMIT TIMETABLE TO ADMIN</button>
+    <button id="academicFinalPublishBtn" class="green" type="button" style="display:none;margin-top:8px">ACADEMIC FINAL PUBLISH</button>
+    <div id="academicScheduleOutput" class="table-wrap"><p class="small">The timetable will appear here when the Administrator sends it for Academic Office review.</p></div>
    <div class="panel" style="margin-top:16px;background:#f8fafc" id="academicLiveExamMonitor">
     <h3>LIVE EXAMINATION MARK-ENTRY MONITORING</h3>
     <p class="small">Track marks entered by teachers in your school. The count and percentage will update live after database realtime configuration.</p>
@@ -467,7 +469,13 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
    <div class="panel no-print" style="margin-top:14px">
     <h3>DRAFT REVIEW – CORRECT / NOT CORRECT</h3>
     <p class="small">ZERO DRAFT 1, 2 na 3 pamoja na ratiba zinazofuata zinaonekana hapa. Mfumo unaruhusu ratiba tano tu kwa siku. ZERO DRAFT hutengeneza rasimu tatu za kwanza. Kisha NEXT GENERATE TIMETABLE huruhusu rasimu mbili tu za ziada. Jumla ni ratiba tano kwa shule kwa siku. Baada ya Admin CORRECT na Mtaaluma CORRECT, ratiba huonekana kwa walimu ikiwa imefungwa mpaka Admin abonyeze AFTER PAYMENT.</p>
-    <div id="draftReviewList"><p class="small">Bado hakuna rasimu iliyotengenezwa.</p></div>
+    <div class="panel" id="adminFinalPublishPanel" style="margin:12px 0;padding:12px;border:1px solid #cbd5e1;border-radius:8px">
+<strong>FINAL WORKFLOW CONTROL</strong>
+<p class="small">After the Academic Office clicks CORRECT, select the relevant timetable and send it for Academic Office final publication.</p>
+<button id="adminPublishForAcademicBtn" class="green" type="button">PUBLISH TIMETABLE TO ACADEMIC OFFICE</button>
+<div id="adminPublishForAcademicMsg" class="message"></div>
+</div>
+<div id="draftReviewList"><p class="small">Bado hakuna rasimu iliyotengenezwa.</p></div>
    </div>
       <div><label>Select Class, Stream or Teacher</label><select id="printTarget"></select></div>
      </div><button id="printBtn" class="secondary">PRINT TIMETABLE</button>
@@ -801,17 +809,16 @@ async function loadAcademicPortal(account){
  if(schoolError)throw schoolError;if(rowsError)throw new Error('Imeshindikana kupakia ratiba ya shule: '+rowsError.message);
  $('academicWelcome').textContent='Welcome to the Academic Office account.';if($('academicSchoolYear'))$('academicSchoolYear').textContent='';
  academicPortalTimetable=(rows||[]).find(x=>['admin_corrected','academic_corrected','approved'].includes(String(x.settings?.approval_status||'').toLowerCase()))||null;
- if(!academicPortalTimetable){$('academicCorrectBtn').disabled=true;$('academicActions').classList.remove('hidden');setAcademicButtons(false);message('academicStatus','The timetable is not yet ready for Academic Office review. It will appear here after the Administrator clicks CORRECT.','err');$('academicScheduleOutput').innerHTML='<p class="small">No timetable is currently ready for review.</p>';return;}
+ if(!academicPortalTimetable){$('academicCorrectBtn').disabled=true;message('academicStatus','The timetable is not yet ready for Academic Office review. It will appear here after the Administrator submits it for review.','err');$('academicScheduleOutput').innerHTML='<p class="small">No timetable is currently ready for review.</p>';return;}
  const status=String(academicPortalTimetable.settings?.approval_status||'').toLowerCase();
  const academicUnlocked=!!academicPortalTimetable;
  const accepted=['academic_corrected','approved'].includes(status);
  $('academicCorrectBtn').disabled=accepted;
- $('academicCorrectBtn').textContent=accepted?'CORRECT – IMETHIBITISHWA':'CORRECT – MTAALUMA';
- $('academicActions').classList.remove('hidden');setAcademicButtons(academicUnlocked);
- message('academicStatus',accepted?'The Academic Office has confirmed the timetable. It has been sent to the System Administrator for final review. VIEW, DOWNLOAD and PRINT are available without payment verification in this account.':'The Administrator has submitted a timetable for review. Check it and click CORRECT to return it to the System Administrator.','ok');
+ $('academicCorrectBtn').textContent=accepted?'SUBMITTED TO SYSTEM ADMIN':'SUBMIT TIMETABLE TO ADMIN';
+ $('academicCorrectBtn').disabled=accepted;
+ message('academicStatus',accepted?'The timetable has been submitted to the System Administrator for final review. Download and print are not available to the Academic Office.':'The Administrator has submitted a timetable for review. Check it and click SUBMIT TIMETABLE TO ADMIN to send it for final review.','ok');
  renderAcademicPreview(academicUnlocked);
 }
-function setAcademicButtons(unlocked){['academicViewBtn','academicDownloadBtn','academicPrintBtn'].forEach(id=>$(id).disabled=!unlocked);}
 function renderAcademicPreview(unlocked){
  const d=academicPortalTimetable;if(!d)return;
  const entries=Array.isArray(d.entries)?d.entries:[];
@@ -827,9 +834,6 @@ async function academicCorrectTimetable(){
  await loadAcademicPortal(academicAccount);
 }
 $('academicCorrectBtn').addEventListener('click',async()=>{try{await academicCorrectTimetable();}catch(e){message('academicStatus',e.message||'Unable to save the CORRECT decision.','err');}});
-$('academicViewBtn').addEventListener('click',()=>{if(!academicPortalTimetable)return;renderAcademicPreview(true);});
-$('academicDownloadBtn').addEventListener('click',()=>{if($('academicDownloadBtn').disabled)return;const blob=new Blob([$('academicScheduleOutput').innerHTML],{type:'text/html;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='Ratiba_ya_Shule.html';a.click();URL.revokeObjectURL(url);});
-$('academicPrintBtn').addEventListener('click',()=>{if($('academicPrintBtn').disabled)return;window.print();});
 
 async function loadStaffLeave(role,account){
  const prefix=role==='academic'?'academic':'head';const host=$(prefix+'LeaveHistory');if(!host)return;
@@ -954,7 +958,7 @@ async function loadTeacherPortal(account){
  if(teacherError)throw new Error('Imeshindikana kusoma taarifa za mwalimu: '+teacherError.message);
  if(schoolError)throw new Error('Unable to load school details: '+schoolError.message);
  if(timetableError)throw new Error('This teacher account cannot read the published timetable. The Administrator should review the school_timetables RLS policy: '+timetableError.message);
- const approved=(timetableRows||[]).find(x=>['admin_corrected','academic_corrected','ready_for_payment','approved'].includes(String(x.settings?.approval_status||'').toLowerCase()) && (String(x.settings?.approval_status||'').toLowerCase()!=='approved' || x.settings?.published===true))||null;
+ const approved=(timetableRows||[]).find(x=>x.workflow_status==='published' && x.is_selected===true && !!x.payment_id && !!x.payment_verified_at && String(x.settings?.approval_status||'').toLowerCase()==='approved' && x.settings?.published===true)||null;
  window.teacherSchoolName=fullSchoolName(school)||'your school';
  $('teacherExamMsg').textContent=`Choose an assigned class, subject, year and examination to check the ${window.teacherSchoolName} class register. Mark entry will become available after students are registered in this school.`;
  $('teacherWelcome').textContent=`Welcome, ${teacher?.full_name||account.email}.`;
@@ -966,6 +970,7 @@ async function loadTeacherPortal(account){
  const updateLeaveDays=()=>{if(leaveStart?.value&&leaveEnd?.value){const a=new Date(leaveStart.value+'T00:00:00'),b=new Date(leaveEnd.value+'T00:00:00');leaveDays.value=b>=a?Math.floor((b-a)/86400000)+1:'';}else if(leaveDays)leaveDays.value='';};
  if(leaveStart&&!leaveStart.dataset.bound){leaveStart.addEventListener('change',updateLeaveDays);leaveEnd.addEventListener('change',updateLeaveDays);leaveStart.dataset.bound='1';}
  $('teacherSchoolYear').textContent=fullSchoolName(school);
+ await loadTeacherTimetableProgress(account).catch(err=>console.warn('Timetable progress:',err));
  // Leave and examination data are independent of timetable approval/payment.
  await loadKikandaTeacherAssignments(account);
  const profileAssignments=(kikandaTeacherAssignments||[]).map(a=>{const sub=(window.kikandaExamSubjects||[]).find(x=>x.id===a.subject_id),cl=(window.kikandaExamClasses||[]).find(x=>x.id===a.class_id);return sub?`${sub.subject_name}${cl?' — '+(cl.form_level||cl.education_level)+(cl.stream?' '+cl.stream:''):''}`:null;}).filter(Boolean);const profileCell=$('teacherProfileAssignments');if(profileCell)profileCell.textContent=profileAssignments.length?[...new Set(profileAssignments)].join('; '):'No subjects assigned yet';
@@ -978,7 +983,7 @@ async function loadTeacherPortal(account){
  const cfg=approved.settings||{};$('daysPerWeek').value=String(cfg.days_per_week||5);$('periodsPerDay').value=String(cfg.periods_per_day||9);$('dayStartTime').value=cfg.start_time||'08:00';$('periodDuration').value=String(cfg.period_duration||40);
  if(cfg.breaks){$('shortBreakStart').value=cfg.breaks.short_break_start||$('shortBreakStart').value;$('shortBreakEnd').value=cfg.breaks.short_break_end||$('shortBreakEnd').value;$('lunchBreakStart').value=cfg.breaks.lunch_break_start||$('lunchBreakStart').value;$('lunchBreakEnd').value=cfg.breaks.lunch_break_end||$('lunchBreakEnd').value;}
  const timetablePublished=String(approved.settings?.approval_status||'').toLowerCase()==='approved' && approved.settings?.published===true;
- const {data:paymentRow,error:paymentCheckError}=await db.from('school_timetable_payments').select('id').eq('school_id',account.school_id).eq('status','approved').maybeSingle();
+ const {data:paymentRow,error:paymentCheckError}=await db.from('school_timetable_payments').select('id,status,amount_tzs').eq('id',approved.payment_id).eq('school_id',account.school_id).eq('status','approved').eq('amount_tzs',20000).maybeSingle();
  if(paymentCheckError)console.warn('Payment status check:',paymentCheckError.message);
  const isPaid=!!paymentRow && timetablePublished;
  // STRICT PAYMENT GATE: a teacher sees no timetable, controls, or printable content until
@@ -2008,6 +2013,76 @@ $('regSubmitStudentBtn')?.addEventListener('click',async()=>{
 });
 
 })();
+
+// ===== TIMETABLE APPROVAL PROGRESS + FINAL PUBLICATION WORKFLOW =====
+async function loadTeacherTimetableProgress(account){
+ const host=$('teacherTimetableProgressSteps'); if(!host)return;
+ const {data,error}=await db.rpc('teacher_timetable_progress');
+ if(error){$('teacherTimetableProgressSummary').textContent='Timetable progress is temporarily unavailable. Please contact your School Academic Office.';host.innerHTML='';return;}
+ const row=Array.isArray(data)?data[0]:data;
+ if(!row||!row.workflow_status){$('teacherTimetableProgressSummary').textContent='Your school has not submitted a timetable yet.';host.innerHTML='<p class="small">Timetable preparation has not started or no timetable has been selected.</p>';$('teacherTimetableAccessState').textContent='TIMETABLE NOT YET AVAILABLE';return;}
+ const stages=[
+  ['Registration and timetable preparation',['submitted_to_admin','awaiting_payment','academic_review_1','returned_to_admin_1','awaiting_academic_final_publish','published']],
+  ['System Admin review and payment',['awaiting_payment','academic_review_1','returned_to_admin_1','awaiting_academic_final_publish','published']],
+  ['Academic Office review and CORRECT',['returned_to_admin_1','awaiting_academic_final_publish','published']],
+  ['System Admin PUBLISH',['awaiting_academic_final_publish','published']],
+  ['Academic Office FINAL PUBLISH',['published']]
+ ];
+ const order=['draft','submitted_to_admin','awaiting_payment','academic_review_1','returned_to_admin_1','awaiting_academic_final_publish','published'];
+ const current=order.indexOf(row.workflow_status); const labels=stages.map((x,i)=>{let done=false,active=false; if(i===0)done=current>=1; if(i===1)done=current>=3; if(i===2)done=current>=4; if(i===3)done=current>=5; if(i===4)done=current>=6; active=!done && ((i===0&&current<=1)||(i===1&&current>=2&&current<=3)||(i===2&&current===3)||(i===3&&current===4)||(i===4&&current===5)); return `<tr><td>${i+1}. ${x[0]}</td><td><strong>${done?'COMPLETED':active?'IN PROGRESS':'WAITING'}</strong></td></tr>`;}).join('');
+ host.innerHTML=`<table><tbody>${labels}</tbody></table>`;
+ $('teacherTimetableProgressSummary').textContent=row.message||'The timetable approval process is being updated.';
+ const final=row.workflow_status==='published' && row.is_selected===true && row.payment_verified===true;
+ $('teacherTimetableAccessState').textContent=final?'TIMETABLE PUBLISHED — VIEW, DOWNLOAD AND PRINT ARE AVAILABLE.':'TIMETABLE NOT YET AVAILABLE — WAIT FOR ACADEMIC FINAL PUBLISH.';
+}
+async function publishTimetableForAcademic(){
+ const id=state.currentDraftId||state.approvedDraftId;
+ if(!id)throw new Error('Select the timetable that has been corrected by the Academic Office.');
+ const {error}=await db.rpc('admin_publish_school_timetable',{p_timetable_id:id}); if(error)throw error;
+ message('adminPublishForAcademicMsg','Timetable sent to the School Academic Office for final publication.','ok');
+ await loadSchoolData();
+}
+$('adminPublishForAcademicBtn')?.addEventListener('click',async()=>{try{await publishTimetableForAcademic();}catch(e){message('adminPublishForAcademicMsg',e.message||'Unable to publish timetable.','err');}});
+$('academicFinalPublishBtn')?.addEventListener('click',async()=>{try{
+ if(!academicPortalTimetable?.id)throw new Error('No timetable is ready for final publication.');
+ if(!confirm('Publish this timetable as the final school timetable? Teachers will gain access after this action.'))return;
+ const {error}=await db.rpc('academic_final_publish_timetable',{p_timetable_id:academicPortalTimetable.id});if(error)throw error;
+ message('academicStatus','TIMETABLE FINALLY PUBLISHED. Teachers can now view, download and print.','ok');
+ await loadAcademicPortal(academicAccount);
+ }catch(e){message('academicStatus',e.message||'Final publication failed.','err');}});
+
+
+// New Academic Office workflow: review after payment, CORRECT, then final publish after Admin publication.
+async function loadAcademicPortal(account){
+ const [{data:school,error:schoolError},{data:rows,error:rowsError}]=await Promise.all([
+  db.from('schools').select('school_name').eq('id',account.school_id).maybeSingle(),
+  db.from('school_timetables').select('*').eq('school_id',account.school_id).order('created_at',{ascending:false}).limit(30)
+ ]);
+ if(schoolError)throw schoolError;if(rowsError)throw rowsError;
+ $('academicWelcome').textContent='Welcome to the Academic Office account.';
+ academicPortalTimetable=(rows||[]).find(x=>x.is_selected===true && ['draft','submitted_to_admin','academic_review_1','returned_to_admin_1','awaiting_academic_final_publish','published'].includes(x.workflow_status))||null;
+ const correct=$('academicCorrectBtn'),finalBtn=$('academicFinalPublishBtn');
+ if(!academicPortalTimetable){correct.disabled=true;correct.textContent='CORRECT';finalBtn.style.display='none';message('academicStatus','No timetable has been sent for Academic Office review yet.','err');$('academicScheduleOutput').innerHTML='<p class="small">The timetable will appear here after payment confirmation and submission for Academic Office review.</p>';return;}
+ const st=academicPortalTimetable.workflow_status;
+ correct.style.display='';
+ correct.textContent=st==='draft'?'SUBMIT TIMETABLE TO ADMIN':st==='academic_review_1'?'CORRECT':'WAITING FOR SYSTEM ADMIN';
+ correct.disabled=!['draft','academic_review_1'].includes(st);
+ finalBtn.style.display=st==='awaiting_academic_final_publish'?'inline-block':'none';
+ message('academicStatus',st==='draft'?'Check that teacher, subject, class and weekly-period registration is complete, then submit this timetable to System Administration.':st==='submitted_to_admin'?'Timetable submitted. Waiting for System Administration payment confirmation.':st==='academic_review_1'?'Payment confirmed. Review the timetable and click CORRECT to return it to System Administration.':st==='returned_to_admin_1'?'CORRECT completed. Waiting for System Admin to publish the timetable.':st==='awaiting_academic_final_publish'?'System Admin has published the timetable. Click ACADEMIC FINAL PUBLISH to release it to teachers.':'This timetable has been finally published.','ok');
+ renderAcademicPreview(true);
+}
+async function academicCorrectTimetable(){
+ const d=academicPortalTimetable;if(!d)throw new Error('There is no timetable available for review.');
+ if(d.workflow_status==='draft'){
+  if(!confirm('Submit this selected timetable to System Administration for payment and review?'))return;
+  const {error}=await db.rpc('submit_timetable_to_admin',{p_timetable_id:d.id});if(error)throw error;
+ }else if(d.workflow_status==='academic_review_1'){
+  if(!confirm('Confirm that the timetable is CORRECT and return it to System Administration?'))return;
+  const {error}=await db.rpc('academic_correct_timetable',{p_timetable_id:d.id});if(error)throw error;
+ }else throw new Error('This timetable is not currently awaiting an Academic Office action.');
+ await loadAcademicPortal(academicAccount);
+}
+
 </script>
 </body>
 </html>
