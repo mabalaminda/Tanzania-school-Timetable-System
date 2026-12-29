@@ -26,7 +26,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:15px}
 .stat{text-align:center;margin:0;padding:13px}.stat strong{display:block;font-size:25px;color:var(--blue)}
 .small{font-size:12px;color:#607080}.message{padding:10px;border-radius:7px;margin:10px 0;display:none;white-space:pre-wrap}
-.message.ok{display:block;background:#e8f7ee;color:#12643a}.published-banner{display:none;background:#e8f7ee;border:2px solid #16a34a;color:#12643a;border-radius:10px;padding:14px;margin:12px 0;font-weight:800;text-align:center}.published-banner.show{display:block}.published-banner .published-sub{font-size:12px;font-weight:700;margin-top:5px}
+.message.ok{display:block;background:#e8f7ee;color:#12643a}.published-banner{display:none;background:transparent;border:0;color:#00a83b;border-radius:10px;padding:14px;margin:12px 0;font-weight:900;text-align:center}.published-banner.show{display:block}.published-banner .published-sub{font-size:12px;font-weight:700;margin-top:5px}
 .payment-marquee{display:block;overflow:hidden;white-space:nowrap;background:#fff4d6;border:2px solid #d69b32;color:#754500;border-radius:10px;padding:12px 0;margin:12px 0;font-weight:800}
 .payment-marquee-track{display:inline-block;padding-left:100%;animation:payment-scroll 24s linear infinite}
 .payment-marquee:hover .payment-marquee-track{animation-play-state:paused}
@@ -93,6 +93,7 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
    <p id="teacherWelcome" class="small"></p>
    <p id="teacherSchoolYear" class="print-subtitle"></p>
    <div id="teacherPublishedBanner" class="published-banner" role="status">NOW TIME TABLE FOR 2027 CREATED AND PUBLISHED<div class="published-sub">FINAL TIMETABLE • PUBLISHED</div></div>
+   <div id="teacherPeriodAlarmStatus" class="small" role="status" aria-live="polite">Period voice reminders: ready when your published timetable is available.</div>
    <div id="teacherPaymentMarquee" class="payment-marquee hidden" role="status"><span class="payment-marquee-track">YOUR SCHOOL TIMETABLE HAS BEEN APPROVED. COMPLETE AND CONFIRM YOUR PAYMENT TO UNLOCK VIEW, DOWNLOAD AND PRINT. • &nbsp;</span></div>
    <div id="teacherScheduleMessage" class="message"></div>
    <section id="teacherPaymentPanel" class="panel no-print hidden" style="background:#f8fafc">
@@ -857,6 +858,63 @@ $('teacherLeaveSubmitBtn')?.addEventListener('click',submitKikandaLeaveRequest);
 $('teacherExamClass')?.addEventListener('change',updateKikandaExamSubjects);
 $('teacherOpenMarkSheetBtn')?.addEventListener('click',checkKikandaClassStudents);
 
+// Automatic teacher period voice reminder: starts 10 minutes before each assigned period.
+// Browser speech/notification works while this portal is open; push while fully closed requires server push integration.
+let teacherAlarmTimer=null;
+const teacherAlarmFired=new Set();
+function teacherAlarmDayIndex(date){return (date.getDay()+6)%7;}
+function teacherAlarmStartMinutes(period){
+ const range=periodTimeRange(Number(period));
+ if(!range)return null;
+ const first=String(range).split(/[–-]/)[0].trim();
+ const m=first.match(/^(\d{1,2}):(\d{2})/);
+ return m?Number(m[1])*60+Number(m[2]):null;
+}
+function teacherSpeakPeriodReminder(row,teacher,school){
+ if(!('speechSynthesis' in window)){const el=$('teacherPeriodAlarmStatus');if(el)el.textContent='Kifaa hiki hakitumii sauti ya matangazo. Tafadhali ruhusu sauti kwenye kivinjari.';return;}
+ const subject=String(row.subject_name||row.subject||'somo lako');
+ const className=String(row.class_name||row.class||row.stream||'darasa lako');
+ const period=String(row.period||'');
+ const time=period?periodTimeRange(Number(period))||'':String(row.time||row.period_time||'');
+ const name=String(teacher?.full_name||'Mwalimu');
+ const schoolName=String(school?.school_name||'shule');
+ const sw=`Taarifa kwa mwalimu ${name}. Tunakukumbusha kuwa baada ya dakika kumi utaanza kipindi chako cha ${subject}, katika ${className}, kwenye ${schoolName}. Kipindi hiki kimepangwa kuanza saa ${time}. Tafadhali jiandae mapema, hakikisha una vifaa na maandalizi ya somo, na ufike darasani kwa wakati. Huu ni ukumbusho wa ratiba yako ya leo. Asante kwa kuzingatia muda na majukumu yako ya ufundishaji. Tunakutakia kipindi chema na mafanikio katika ufundishaji wako.`;
+ const en=`Attention teacher ${name}. This is a reminder that your ${subject} lesson for ${className} at ${schoolName} is scheduled to begin in ten minutes, at ${time}. Please prepare your lesson materials, make sure the classroom is ready, and proceed to your class on time. This reminder is based on your assigned school timetable for today. Kindly check your timetable if you need to confirm the class or lesson details. Thank you for your commitment to teaching and for observing the school timetable. We wish you a successful lesson.`;
+ window.speechSynthesis.cancel();
+ const first=new SpeechSynthesisUtterance(sw);first.lang='sw-TZ';first.rate=0.92;first.pitch=1;
+ const second=new SpeechSynthesisUtterance(en);second.lang='en-GB';second.rate=0.92;second.pitch=1;
+ first.onend=()=>window.speechSynthesis.speak(second);
+ window.speechSynthesis.speak(first);
+ if('Notification' in window && Notification.permission==='granted')new Notification('Kikumbusho cha kipindi / Lesson reminder',{body:`${subject} — ${className}. Inaanza baada ya dakika 10 / Starts in 10 minutes.`});
+ const status=$('teacherPeriodAlarmStatus');if(status)status.textContent=`Kikumbusho kimetolewa: ${subject} — ${className} (${time}).`;
+}
+function checkTeacherUpcomingPeriods(){
+ const ctx=teacherPortalContext;if(!ctx?.timetable||!ctx?.teacher||!Array.isArray(ctx.entries))return;
+ const now=new Date(),day=teacherAlarmDayIndex(now),nowMinutes=now.getHours()*60+now.getMinutes();
+ const teacherName=String(ctx.teacher.full_name||'').trim().toLowerCase();
+ for(const row of ctx.entries){
+  const rowTeacher=String(row.teacher_name||row.teacher||'').trim().toLowerCase();
+  if(rowTeacher!==teacherName||Number(row.day)!==day)continue;
+  const start=teacherAlarmStartMinutes(row.period);if(start===null)continue;
+  if(nowMinutes===start-10){
+   const key=`${now.getFullYear()}-${now.getMonth()+1}-${now.getDate()}-${row.day}-${row.period}-${row.subject_id||row.subject_name||''}`;
+   if(teacherAlarmFired.has(key))continue;
+   teacherAlarmFired.add(key);
+   teacherSpeakPeriodReminder(row,ctx.teacher,ctx.school);
+  }
+ }
+}
+function startTeacherPeriodAlarm(){
+ if(teacherAlarmTimer)clearInterval(teacherAlarmTimer);
+ teacherAlarmTimer=setInterval(checkTeacherUpcomingPeriods,15000);
+ checkTeacherUpcomingPeriods();
+ const status=$('teacherPeriodAlarmStatus');
+ if(status && 'Notification' in window && Notification.permission==='default'){
+  status.textContent='Kikumbusho cha sauti kiko tayari. Ruhusu notifications kwenye kivinjari ili upokee taarifa ya skrini.';
+  // Do not request notification permission automatically; browser permission must be user-initiated.
+ }
+}
+
 async function loadTeacherPortal(account){
  const [{data:teacher,error:teacherError},{data:school,error:schoolError},{data:timetableRows,error:timetableError}]=await Promise.all([
   db.from('school_teachers').select('full_name,email,staff_id,gender,phone,qualification').eq('id',account.teacher_id).eq('school_id',account.school_id).maybeSingle(),
@@ -884,7 +942,7 @@ async function loadTeacherPortal(account){
  setupTeacherSignature();
  await loadKikandaTeachingMaterials(account);
  await loadKikandaLeaveHistory(account);
- if(!approved){$('teacherPublishedBanner').classList.remove('show');$('teacherPaymentMarquee').classList.add('hidden');$('teacherScheduleControls').classList.add('hidden');$('teacherScheduleActions').classList.add('hidden');$('teacherPaymentPanel').classList.add('hidden');teacherPortalContext={school,teacher,entries:[],timetable:null};$('teacherScheduleOutput').innerHTML='<p class="small">The timetable has not yet been approved by the Administrator and Academic Officer.</p>';message('teacherScheduleMessage','THE TIMETABLE IS STILL A DRAFT. PLEASE WAIT UNTIL BOTH THE ADMINISTRATOR AND ACADEMIC OFFICER CLICK CORRECT.','err');return;}
+ if(!approved){$('teacherPublishedBanner').innerHTML='Be patient. Your school timetable will be published soon by the System Admin and your Academic Office.';$('teacherPublishedBanner').classList.add('show');$('teacherPeriodAlarmStatus').textContent='Voice reminders will activate after timetable publication.';$('teacherPaymentMarquee').classList.add('hidden');$('teacherScheduleControls').classList.add('hidden');$('teacherScheduleActions').classList.add('hidden');$('teacherPaymentPanel').classList.add('hidden');teacherPortalContext={school,teacher,entries:[],timetable:null};$('teacherScheduleOutput').innerHTML='<p class="small">The timetable has not yet been approved by the Administrator and Academic Officer.</p>';message('teacherScheduleMessage','THE TIMETABLE IS STILL A DRAFT. PLEASE WAIT UNTIL BOTH THE ADMINISTRATOR AND ACADEMIC OFFICER CLICK CORRECT.','err');return;}
  teacherPortalContext={school,teacher,timetable:approved,entries:Array.isArray(approved.entries)?approved.entries:[]};
  // Rebuild period-time labels from the approved timetable's own settings.
  const cfg=approved.settings||{};$('daysPerWeek').value=String(cfg.days_per_week||5);$('periodsPerDay').value=String(cfg.periods_per_day||9);$('dayStartTime').value=cfg.start_time||'08:00';$('periodDuration').value=String(cfg.period_duration||40);
@@ -903,16 +961,18 @@ async function loadTeacherPortal(account){
  $('teacherPrintBtn').title=isPaid?'Print timetable':'Ratiba itafunguliwa baada ya Admin kuthibitisha malipo';
  const publishedYear=approved.academic_year||2027;
  $('teacherSchoolYear').textContent=`${school?.school_name||''} • ACADEMIC YEAR: ${publishedYear}`;
- $('teacherPublishedBanner').innerHTML=isPaid?`PAYMENT CONFIRMED<div class="published-sub">TIMETABLE PUBLISHED • VIEW / DOWNLOAD / PRINT UNLOCKED</div>`:`TIMETABLE APPROVED – PAYMENT NOT YET CONFIRMED<div class="published-sub">ALL TEACHER TIMETABLE ACCESS IS LOCKED UNTIL ADMIN CONFIRMS PAYMENT</div>`;
+ $('teacherPublishedBanner').innerHTML=isPaid?`CONGRATULATION!!!! 🤪😝 YOUR TIMETABLE IS READY!<div class="published-sub">You can view, download and print your timetable here.</div>`:`Be patient. Your school timetable will be published soon by the System Admin and your Academic Office.`;
  $('teacherPublishedBanner').classList.add('show');
  $('teacherPaymentMarquee').classList.toggle('hidden',isPaid);
  if(!isPaid){
+  if(teacherAlarmTimer){clearInterval(teacherAlarmTimer);teacherAlarmTimer=null;}
+  $('teacherPeriodAlarmStatus').textContent='Voice reminders will activate after timetable publication.';
   teacherPortalContext={school,teacher,entries:[],timetable:null};
   $('teacherScheduleOutput').innerHTML='<p class="small">The timetable is still locked. It will appear here only after the Administrator confirms payment by clicking AFTER PAID.</p>';
   message('teacherScheduleMessage','THE TIMETABLE WILL NOT BE AVAILABLE TO TEACHERS UNTIL THE ADMINISTRATOR CONFIRMS PAYMENT.','err');
   return;
  }
- teacherPortalOptions();renderTeacherSelectedTimetable();
+ teacherPortalOptions();renderTeacherSelectedTimetable();startTeacherPeriodAlarm();
 }
 $('teacherTimetableType').addEventListener('change',async()=>{if(!(await teacherHasPaidAccess())){ $('teacherScheduleOutput').innerHTML='<p class="small">The timetable is locked until the Administrator confirms payment.</p>';return;}teacherPortalOptions();if($('teacherTimetableType').value==='school')renderTeacherSelectedTimetable();else $('teacherScheduleOutput').innerHTML='<p class="small">Chagua darasa/mkondo kisha bonyeza VIEW.</p>';});
 $('teacherViewBtn').addEventListener('click',async()=>{if(!(await teacherHasPaidAccess())){ $('teacherScheduleOutput').innerHTML='<p class="small">The timetable is locked until the Administrator confirms payment.</p>';return;}renderTeacherSelectedTimetable();});
