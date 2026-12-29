@@ -733,9 +733,16 @@ async function enterAfterLogin(user){
   $('app').classList.add('hidden');$('teacherPortal').classList.add('hidden');$('academicPortal').classList.add('hidden');$('headmasterPortal').classList.remove('hidden');
   await loadStaffLeave('headmaster',headmasterAccount);$('loginBox').classList.add('hidden');$('logoutBtn').classList.remove('hidden');clearMessage('loginMsg');return;
  }
+ // Resolve the global Admin role before checking teacher_accounts.
+ // A System Admin may also have a teacher record for a school; that record
+ // must never override the higher-priority System Admin dashboard.
+ const {data:profile,error:profileError}=await db.from('profiles').select('role').eq('id',user.id).maybeSingle();
+ if(profileError)throw profileError;
+ const role=String(profile?.role||'').trim().toLowerCase();
+ const isSystemAdmin=['admin','administrator'].includes(role);
  const {data:teacherAccount,error:teacherError}=await db.from('teacher_accounts').select('*').eq('user_id',user.id).eq('is_active',true).maybeSingle();
  if(teacherError)throw teacherError;
- if(teacherAccount){
+ if(teacherAccount && !isSystemAdmin){
   // Teachers authenticate only with their own Supabase username/email and password.
   // The school-file password is checked separately in openSchoolFile() for Admin use.
   state.role='teacher';state.teacherAccount=teacherAccount;
@@ -747,10 +754,7 @@ async function enterAfterLogin(user){
   clearMessage('loginMsg');
   return;
  }
- const {data:profile,error:profileError}=await db.from('profiles').select('role').eq('id',user.id).maybeSingle();
- if(profileError)throw profileError;
- const role=String(profile?.role||'').toLowerCase();
- if(!['admin','administrator'].includes(role)){
+ if(!isSystemAdmin){
   await db.auth.signOut();
   throw new Error('Akaunti hii haijatambuliwa kama Admin au Mwalimu aliyewezeshwa. Wasiliana na Admin wa shule.');
  }
