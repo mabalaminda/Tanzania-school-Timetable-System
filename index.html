@@ -844,23 +844,13 @@ async function submitKikandaLeaveRequest(){
 }
 async function checkKikandaClassStudents(){
  const account=state.teacherAccount,classId=$('teacherExamClass').value,subjectId=$('teacherExamSubject').value,year=$('teacherExamYear').value,exam=$('teacherExamType').value;
- if(!account||!account.school_id||!classId||!subjectId||!year||!exam){message('teacherExamMsg','Choose academic year, assigned class, assigned subject and examination first.','err');return;}
+ if(!account||!classId||!subjectId||!year||!exam){message('teacherExamMsg','Choose academic year, assigned class, assigned subject and examination first.','err');return;}
  const assignment=kikandaTeacherAssignments.find(a=>a.class_id===classId&&a.subject_id===subjectId);
  if(!assignment){message('teacherExamMsg','This class and subject are not assigned to your teacher account.','err');return;}
- // Resolve the school and class afresh on every click; do not rely on a possibly stale global school label.
- const [{data:school,error:schoolError},{data:classRow,error:classError}]=await Promise.all([
-  db.from('schools').select('id,school_name').eq('id',account.school_id).maybeSingle(),
-  db.from('school_classes').select('id,school_id,form_level,stream').eq('id',classId).eq('school_id',account.school_id).maybeSingle()
- ]);
- if(schoolError){message('teacherExamMsg','Could not verify your school: '+schoolError.message,'err');return;}
- if(!school){message('teacherExamMsg','Your teacher account is not linked to an available school. Please ask the Administrator to check the account-school link.','err');return;}
- window.teacherSchoolName=school.school_name||'your school';
- if(classError){message('teacherExamMsg','Could not verify the selected class: '+classError.message,'err');return;}
- if(!classRow){$('teacherExamOutput').innerHTML='';message('teacherExamMsg','The selected class does not belong to '+window.teacherSchoolName+'. Please reload your assigned classes.','err');return;}
- const {data:students,error}=await db.from('students').select('id,admission_number,full_name').eq('school_id',school.id).eq('class_id',classRow.id).order('full_name');
- if(error){message('teacherExamMsg','Could not read the '+window.teacherSchoolName+' class register: '+error.message,'err');return;}
- if(!students?.length){$('teacherExamOutput').innerHTML='';message('teacherExamMsg',`No students are registered in this ${window.teacherSchoolName} class yet. Register students in ${window.teacherSchoolName} before opening the mark sheet. No students from another school will be shown.`,'err');return;}
- $('teacherExamOutput').innerHTML=`<p class="small">${students.length} student(s) found in ${esc(window.teacherSchoolName)}. Mark-entry saving is the next stage; this view currently verifies the class register only.</p><div class="table-wrap"><table><thead><tr><th>Admission Number</th><th>Student Name</th></tr></thead><tbody>${students.map(x=>`<tr><td>${esc(x.admission_number)}</td><td>${esc(x.full_name)}</td></tr>`).join('')}</tbody></table></div>`;
+ const {data:students,error}=await db.from('students').select('id,admission_number,full_name').eq('school_id',account.school_id).eq('class_id',classId).order('full_name');
+ if(error){message('teacherExamMsg','Could not read this class register: '+error.message,'err');return;}
+ if(!students?.length){$('teacherExamOutput').innerHTML='';const schoolName=window.teacherSchoolName||'your school';message('teacherExamMsg',`No students are registered in this ${schoolName} class yet. Register students in this school before opening the mark sheet. No students from another school will be shown.`,'err');return;}
+ $('teacherExamOutput').innerHTML=`<p class="small">${students.length} student(s) found. Mark-entry saving is the next stage; this view currently verifies the class register only.</p><div class="table-wrap"><table><thead><tr><th>Admission Number</th><th>Student Name</th></tr></thead><tbody>${students.map(x=>`<tr><td>${esc(x.admission_number)}</td><td>${esc(x.full_name)}</td></tr>`).join('')}</tbody></table></div>`;
  message('teacherExamMsg','Class register loaded. Mark entry is not yet enabled in this version.');
 }
 $('teacherLeaveSubmitBtn')?.addEventListener('click',submitKikandaLeaveRequest);
@@ -1040,14 +1030,19 @@ $('loginBtn').addEventListener('click',async()=>{
 });
 $('forgotPasswordBtn').addEventListener('click',async()=>{
  clearMessage('loginMsg');
- const email=$('loginEmail').value.trim();
- if(!email){message('loginMsg','Andika email ya akaunti yako kwanza, kisha bonyeza Reset Password.','err');$('loginEmail').focus();return;}
+ const email=$('loginEmail').value.trim().toLowerCase();
+ if(!email){message('loginMsg','Andika email ya Admin Mkuu kwanza, kisha bonyeza Forgot Password.','err');$('loginEmail').focus();return;}
+ // This recovery entry point is intentionally restricted to the System Super Admin email.
+ if(email!=='mabalaminda97@gmail.com'){
+  message('loginMsg','Password Recovery hapa imewekewa Admin Mkuu pekee. Tumia email mabalaminda97@gmail.com.','err');
+  return;
+ }
  const btn=$('forgotPasswordBtn');btn.disabled=true;
  try{
   const redirectTo=APP_PUBLIC_URL;
   const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo});
   if(error)throw error;
-  message('loginMsg','Kiungo cha kuweka password mpya kimetumwa kwenye email yako. Fungua email hiyo na ufuate kiungo. Angalia pia Spam/Junk.','ok');
+  message('loginMsg','Kiungo cha kuweka password mpya ya Admin Mkuu kimetumwa kwa mabalaminda97@gmail.com. Fungua email hiyo, kisha fuata kiungo. Angalia pia Spam/Junk.','ok');
  }catch(e){message('loginMsg','Imeshindikana kutuma kiungo cha reset password: '+(e.message||'Jaribu tena.'),'err');}
  finally{btn.disabled=false;}
 });
@@ -1069,6 +1064,12 @@ $('saveRecoveryPasswordBtn').addEventListener('click',async()=>{
 });
 db.auth.onAuthStateChange((event, session)=>{
  if(event==='PASSWORD_RECOVERY'){
+  const recoveryEmail=(session?.user?.email||'').toLowerCase();
+  if(recoveryEmail!=='mabalaminda97@gmail.com'){
+   $('passwordRecoveryPanel').classList.add('hidden');
+   message('loginMsg','Kiungo hiki cha recovery hakijaidhinishwa kwa akaunti hii.','err');
+   return;
+  }
   $('loginBox').classList.remove('hidden');
   $('passwordRecoveryPanel').classList.remove('hidden');
   $('loginMsg').className='message';
