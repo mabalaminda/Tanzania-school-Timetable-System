@@ -677,9 +677,14 @@ async function loadSchools(){
  $('schoolSelect').innerHTML=state.schools.length
   ? '<option value="">-- Select shule --</option>'+state.schools.map(s=>`<option value="${s.id}">${esc(s.school_name)}</option>`).join('')
   : '<option value="">-- Hakuna shule iliyosajiliwa bado --</option>';
- if($('adminStaffSchool'))$('adminStaffSchool').innerHTML='<option value="">Select school</option>'+state.schools.map(s=>`<option value="${esc(s.id)}">${esc(s.school_name)}</option>`).join('');
- if($('adminStaffSchool')?.value&&$('adminStaffMode')?.value==='existing')await loadAdminExistingStaff();
+ const staffSchool=$('adminStaffSchool');
+ const previousStaffSchoolId=staffSchool?.value||previousSchoolId||'';
+ if(staffSchool){
+  staffSchool.innerHTML='<option value="">Select school</option>'+state.schools.map(s=>`<option value="${esc(s.id)}">${esc(s.school_name)}</option>`).join('');
+  if(previousStaffSchoolId&&state.schools.some(s=>String(s.id)===String(previousStaffSchoolId)))staffSchool.value=previousStaffSchoolId;
+ }
  if(previousSchoolId&&state.schools.some(s=>String(s.id)===String(previousSchoolId)))$('schoolSelect').value=previousSchoolId;
+ if(staffSchool?.value&&$('adminStaffMode')?.value==='existing')await loadAdminExistingStaff();
  $('schoolsTable').innerHTML=state.schools.map(s=>`<tr><td>${esc(s.school_name)}</td><td>${esc(s.school_type)}</td><td>${esc(s.region)}</td><td><button type="button" class="secondary" data-edit-school="${esc(s.id)}">EDIT</button> ${SCHOOL_FILE_ID?'':`<button type="button" class="danger" data-delete-school="${esc(s.id)}">FUTA SHULE</button>`}</td></tr>`).join('');
  renderSchoolFolders();
  $('schoolCount').textContent=state.schools.length;
@@ -2177,7 +2182,11 @@ $('academicRegisterTeacherBtn')?.addEventListener('click',async()=>{
 });
 let adminStaffCache=[];
 async function loadAdminExistingStaff(){
- const school_id=$('adminStaffSchool')?.value,sel=$('adminExistingStaff');if(!sel)return;
+ const staffSchool=$('adminStaffSchool'),mainSchool=$('schoolSelect');
+ // Use the staff-management selection first; fall back to the main Active School.
+ let school_id=staffSchool?.value||mainSchool?.value||'';
+ if(staffSchool&&school_id&&staffSchool.value!==school_id)staffSchool.value=school_id;
+ const sel=$('adminExistingStaff');if(!sel)return;
  adminStaffCache=[];
  $('adminStaffName').value='';$('adminStaffEmail').value='';$('adminStaffPhone').value='';
  if(!school_id){sel.innerHTML='<option value="">Select school first</option>';return;}
@@ -2209,6 +2218,9 @@ function setAdminStaffMode(){
 }
 $('adminStaffMode')?.addEventListener('change',()=>{setAdminStaffMode();if($('adminStaffMode').value==='existing')loadAdminExistingStaff();});
 $('adminStaffSchool')?.addEventListener('change',loadAdminExistingStaff);
+// Some browsers/pages restore the school selector without firing change; reload on opening the list too.
+$('adminExistingStaff')?.addEventListener('focus',()=>{if(!$('adminStaffCacheLoading')&&$('adminStaffSchool')?.value)loadAdminExistingStaff();});
+$('adminStaffSchool')?.addEventListener('focus',()=>{if(!$('adminStaffSchool').value&&$('schoolSelect')?.value){$('adminStaffSchool').value=$('schoolSelect').value;loadAdminExistingStaff();}});
 $('adminExistingStaff')?.addEventListener('change',()=>{
  const t=adminStaffCache.find(x=>String(x.id)===String($('adminExistingStaff').value));
  $('adminStaffName').value=t?.full_name||'';
