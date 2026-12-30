@@ -685,6 +685,9 @@ async function loadSchools(){
  }
  if(previousSchoolId&&state.schools.some(s=>String(s.id)===String(previousSchoolId)))$('schoolSelect').value=previousSchoolId;
  if(staffSchool?.value&&$('adminStaffMode')?.value==='existing')await loadAdminExistingStaff();
+ // Prepare the requested Pande Academic Office assignment for the System Admin.
+ // The secure assignment is NOT executed automatically: Admin must enter the initial password and confirm.
+ if(!SCHOOL_FILE_ID&&state.role==='admin')await preparePandeNjileAcademicAssignment();
  $('schoolsTable').innerHTML=state.schools.map(s=>`<tr><td>${esc(s.school_name)}</td><td>${esc(s.school_type)}</td><td>${esc(s.region)}</td><td><button type="button" class="secondary" data-edit-school="${esc(s.id)}">EDIT</button> ${SCHOOL_FILE_ID?'':`<button type="button" class="danger" data-delete-school="${esc(s.id)}">FUTA SHULE</button>`}</td></tr>`).join('');
  renderSchoolFolders();
  $('schoolCount').textContent=state.schools.length;
@@ -2185,11 +2188,20 @@ let adminStaffLoadToken=0;
 function clearAdminStaffDetails(){
  ['adminStaffName','adminStaffEmail','adminStaffPhone'].forEach(id=>{const el=$(id);if(el)el.value='';});
 }
+function adminStaffField(t,keys){
+ const nested=[t,t?.teacher,t?.profile,t?.staff].filter(Boolean);
+ for(const obj of nested){for(const key of keys){const value=obj?.[key];if(value!==undefined&&value!==null&&String(value).trim()!=='')return String(value).trim();}}
+ return '';
+}
 function fillAdminStaffDetails(t){
  const name=$('adminStaffName'),email=$('adminStaffEmail'),phone=$('adminStaffPhone');
- if(name)name.value=String(t?.full_name||t?.name||'');
- if(email)email.value=String(t?.email||t?.email_address||'');
- if(phone)phone.value=String(t?.phone||t?.phone_number||'');
+ if(!t){clearAdminStaffDetails();return;}
+ const fullName=adminStaffField(t,['full_name','teacher_full_name','staff_full_name','name','fullName']);
+ const staffEmail=adminStaffField(t,['email','email_address','teacher_email','staff_email']);
+ const staffPhone=adminStaffField(t,['phone','phone_number','mobile','mobile_number','telephone','teacher_phone','staff_phone']);
+ if(name)name.value=fullName;
+ if(email)email.value=staffEmail;
+ if(phone)phone.value=staffPhone;
 }
 async function loadAdminExistingStaff(){
  const staffSchool=$('adminStaffSchool'),mainSchool=$('schoolSelect'),sel=$('adminExistingStaff');
@@ -2222,8 +2234,9 @@ async function loadAdminExistingStaff(){
   }
   if(token!==adminStaffLoadToken)return;
   // Accept rows without school_id only from the already school-scoped Edge Function.
-  adminStaffCache=rows.filter(t=>t&&(t.id||t.teacher_id)&&String(t.school_id||school_id)===school_id&&String(t.full_name||t.name||'').trim())
-   .map(t=>({...t,id:String(t.id||t.teacher_id),school_id:String(t.school_id||school_id),full_name:String(t.full_name||t.name||''),email:String(t.email||t.email_address||''),phone:String(t.phone||t.phone_number||'')}));
+  adminStaffCache=rows.filter(t=>t&&(t.id||t.teacher_id||t.staff_id))
+   .map(t=>({...t,id:String(t.id||t.teacher_id||t.staff_id),school_id:String(t.school_id||school_id),full_name:adminStaffField(t,['full_name','teacher_full_name','staff_full_name','name','fullName']),email:adminStaffField(t,['email','email_address','teacher_email','staff_email']),phone:adminStaffField(t,['phone','phone_number','mobile','mobile_number','telephone','teacher_phone','staff_phone']),user_id:t.user_id||t.auth_user_id||t.authUserId||t.profile?.user_id||null}))
+   .filter(t=>t.full_name&&t.school_id===school_id);
   if(!adminStaffCache.length){
    sel.innerHTML='<option value="">No registered staff found for this school</option>';
    message('adminStaffMsg','Hakuna majina ya watumishi yaliyopatikana kwa shule uliyochagua. Hakiki usajili wa walimu na school_id.','err');return;
@@ -2237,6 +2250,24 @@ async function loadAdminExistingStaff(){
   sel.innerHTML='<option value="">Unable to load staff names</option>';
   message('adminStaffMsg','Imeshindikana kupakia majina: '+(error.message||String(error)),'err');
  }finally{if(token===adminStaffLoadToken)sel.disabled=false;}
+}
+async function preparePandeNjileAcademicAssignment(){
+ const pandeId='033142db-aded-4c1f-8541-44a2c6a993f7';
+ const pande=state.schools.find(s=>String(s.id)===pandeId);
+ if(!pande)return;
+ const schoolSel=$('adminStaffSchool');
+ if(schoolSel){schoolSel.value=pandeId;}
+ if($('adminStaffMode'))$('adminStaffMode').value='existing';
+ setAdminStaffMode();
+ await loadAdminExistingStaff();
+ const njile=adminStaffCache.find(t=>String(t.email||'').trim().toLowerCase()==='njilesule@gmail.com')
+   ||adminStaffCache.find(t=>String(t.full_name||'').toLowerCase().includes('njile'));
+ if(!njile)return;
+ $('adminExistingStaff').value=njile.id;
+ fillAdminStaffDetails(njile);
+ $('adminStaffRole').value='academic';
+ if(!njile.user_id){message('adminStaffMsg','Njile amepatikana kwenye Pande, lakini rekodi yake haina Auth user_id. Unganisha/fungua akaunti yake ya mwalimu kwanza; role haijabadilishwa.','err');return;}
+ message('adminStaffMsg','Pande Secondary School na Njile (njilesule@gmail.com) vimechaguliwa. Role imewekwa Academic Office. Weka initial password kisha bonyeza ASSIGN ROLE & SET PASSWORD kuthibitisha. Regan hataathiriwa.','ok');
 }
 function setAdminStaffMode(){
  const existing=$('adminStaffMode')?.value!=='new';
@@ -2255,7 +2286,8 @@ $('adminExistingStaff')?.addEventListener('change',()=>{
  const t=adminStaffCache.find(x=>x.id===selectedId);
  if(!t){clearAdminStaffDetails();return;}
  fillAdminStaffDetails(t);
- if(!t.user_id)message('adminStaffMsg','Taarifa zimejazwa, lakini mwalimu huyu hana user_id ya akaunti ya kuingia. Fungua/unganisha akaunti ya mwalimu kwanza kabla ya kumpa jukumu.','err');
+ if(!t.email)message('adminStaffMsg','Jina limechaguliwa lakini rekodi ya mwalimu haina email. Hakiki email kwenye usajili wa walimu wa shule hii.','err');
+ else if(!t.user_id)message('adminStaffMsg','Jina, email na simu zimejazwa pale zilipo kwenye usajili. Mwalimu huyu hana user_id ya akaunti ya kuingia; unganisha/fungua akaunti kwanza.','err');
  else message('adminStaffMsg','Jina, email na namba ya simu zimejazwa. Chagua jukumu na weka nenosiri la mwanzo.','ok');
 });
 $('schoolSelect')?.addEventListener('change',async()=>{
