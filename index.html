@@ -361,16 +361,16 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
    <div class="module-grid">
     <div><label for="adminStaffSchool">School</label><select id="adminStaffSchool"><option value="">Select school</option></select></div>
     <div><label for="adminStaffMode">Staff source *</label><select id="adminStaffMode"><option value="existing">Choose an already registered teacher</option><option value="new">Register a new staff member</option></select></div>
-    <div id="adminExistingStaffWrap"><label for="adminExistingStaff">Existing staff in selected school *</label><select id="adminExistingStaff"><option value="">Select school first</option></select></div>
-    <div><label for="adminStaffName">Full Name *</label><input id="adminStaffName" autocomplete="name"></div>
+    <div id="adminExistingStaffWrap"><label for="adminExistingStaff">Full Name * (all staff in selected school)</label><select id="adminExistingStaff"><option value="">Select school first</option></select></div>
+    <div id="adminStaffNameWrap"><label for="adminStaffName">Full Name *</label><input id="adminStaffName" autocomplete="name"></div>
     <div><label for="adminStaffEmail">Email *</label><input id="adminStaffEmail" type="email" autocomplete="email"></div>
     <div><label for="adminStaffPhone">Phone Number</label><input id="adminStaffPhone" type="tel"></div>
     <div><label for="adminStaffRole">Role *</label><select id="adminStaffRole"><option value="academic">Academic Office</option><option value="school_admin">School Administrator</option></select></div>
-    <div id="adminStaffPasswordWrap"><label for="adminStaffPassword">Initial Password (at least 8 characters) *</label><input id="adminStaffPassword" type="password" minlength="8" autocomplete="new-password"></div>
+    <div id="adminStaffPasswordWrap"><label for="adminStaffPassword">Set Password (at least 8 characters) *</label><input id="adminStaffPassword" type="password" minlength="8" autocomplete="new-password"></div>
    </div>
    <button id="adminRegisterStaffBtn" type="button">ASSIGN ROLE TO SELECTED STAFF</button>
    <div id="adminStaffMsg" class="message" role="status"></div>
-   <p class="small">For existing staff, choose a person already registered under the selected school. The existing account must be linked to an Auth user. For new staff, enter their details and initial password. The secure Edge Function must verify the System Admin role and school ownership.</p>
+   <p class="small">Chagua shule, kisha chagua jina la mtumishi aliyesajiliwa katika shule hiyo. Email na simu vitajazwa moja kwa moja; wewe utaweka password. Mtumishi lazima awe na akaunti iliyounganishwa na Auth user. Mfumo wa server lazima uthibitishe System Admin na umiliki wa shule.</p>
   </section>
   <section class="panel no-print" id="schoolFoldersPanel">
     <h2>MAJALADA YA SHULE – SCHOOL HTML FILES</h2>
@@ -2186,9 +2186,9 @@ async function loadAdminExistingStaff(){
 function setAdminStaffMode(){
  const existing=$('adminStaffMode')?.value!=='new';
  $('adminExistingStaffWrap').style.display=existing?'':'none';
- $('adminStaffPasswordWrap').style.display=existing?'none':'';
- $('adminStaffName').readOnly=existing;$('adminStaffEmail').readOnly=existing;$('adminStaffPhone').readOnly=existing;
- $('adminRegisterStaffBtn').textContent=existing?'ASSIGN ROLE TO SELECTED STAFF':'REGISTER NEW SCHOOL STAFF';
+ $('adminStaffNameWrap').style.display=existing?'none':'';
+ $('adminStaffEmail').readOnly=existing;$('adminStaffPhone').readOnly=existing;
+ $('adminRegisterStaffBtn').textContent=existing?'ASSIGN ROLE & SET PASSWORD':'REGISTER NEW SCHOOL STAFF';
 }
 $('adminStaffMode')?.addEventListener('change',setAdminStaffMode);
 $('adminStaffSchool')?.addEventListener('change',loadAdminExistingStaff);
@@ -2206,7 +2206,8 @@ $('adminRegisterStaffBtn')?.addEventListener('click',async()=>{
   if(mode==='existing'){
    const teacher=adminStaffCache.find(t=>t.id===$('adminExistingStaff').value);if(!teacher)throw new Error('Choose an existing staff member.');
    if(!teacher.user_id)throw new Error('This staff record is not linked to a login account. Create or link its teacher account first; no duplicate account will be created.');
-   const {data,error}=await db.functions.invoke('admin-assign-existing-staff-role',{body:{school_id,teacher_id:teacher.id,user_id:teacher.user_id,role}});
+   if(initial_password.length<8)throw new Error('Password must contain at least 8 characters.');
+   const {data,error}=await db.functions.invoke('admin-assign-existing-staff-role',{body:{school_id,teacher_id:teacher.id,user_id:teacher.user_id,role,initial_password}});
    if(error)throw error;if(data?.error)throw new Error(data.error);
    message('adminStaffMsg','Role assigned to the existing staff member successfully.','ok');
   }else{
