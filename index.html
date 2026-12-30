@@ -361,7 +361,7 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
    <div class="module-grid">
     <div><label for="adminStaffSchool">School</label><select id="adminStaffSchool"><option value="">Select school</option></select></div>
     <div><label for="adminStaffMode">Staff source *</label><select id="adminStaffMode"><option value="existing">Choose an already registered teacher</option><option value="new">Register a new staff member</option></select></div>
-    <div id="adminExistingStaffWrap"><label for="adminExistingStaff">Full Name * (all staff in selected school)</label><select id="adminExistingStaff"><option value="">Select school first</option></select></div>
+    <div id="adminExistingStaffWrap"><label for="adminExistingStaff">Full Name * (all staff in selected school)</label><select id="adminExistingStaff"><option value="">Select school first</option></select><button id="adminLoadStaffBtn" type="button" class="secondary" style="margin-top:6px">LOAD STAFF NAMES</button></div>
     <div id="adminStaffNameWrap"><label for="adminStaffName">Full Name *</label><input id="adminStaffName" autocomplete="name"></div>
     <div><label for="adminStaffEmail">Email *</label><input id="adminStaffEmail" type="email" autocomplete="email"></div>
     <div><label for="adminStaffPhone">Phone Number</label><input id="adminStaffPhone" type="tel"></div>
@@ -2182,31 +2182,37 @@ $('academicRegisterTeacherBtn')?.addEventListener('click',async()=>{
 });
 let adminStaffCache=[];
 async function loadAdminExistingStaff(){
- const staffSchool=$('adminStaffSchool'),mainSchool=$('schoolSelect');
- // Use the staff-management selection first; fall back to the main Active School.
- let school_id=staffSchool?.value||mainSchool?.value||'';
- if(staffSchool&&school_id&&staffSchool.value!==school_id)staffSchool.value=school_id;
- const sel=$('adminExistingStaff');if(!sel)return;
- adminStaffCache=[];
+ const staffSchool=$('adminStaffSchool'),mainSchool=$('schoolSelect'),sel=$('adminExistingStaff');
+ if(!sel)return;
+ // Prefer the explicit Staff & Role Management school; use Active School only as fallback.
+ let school_id=String(staffSchool?.value||mainSchool?.value||'').trim();
+ if(!school_id){sel.innerHTML='<option value="">Select school first</option>';adminStaffCache=[];return;}
+ if(staffSchool&&staffSchool.value!==school_id)staffSchool.value=school_id;
+ sel.innerHTML='<option value="">Loading staff names...</option>';
  $('adminStaffName').value='';$('adminStaffEmail').value='';$('adminStaffPhone').value='';
- if(!school_id){sel.innerHTML='<option value="">Select school first</option>';return;}
- sel.innerHTML='<option value="">Loading all staff in selected school...</option>';
+ adminStaffCache=[];
  try{
-  // Fetch every teacher/staff record belonging only to the chosen school.
-  // Selecting * avoids the entire list failing if an optional column differs by schema version.
-  const {data,error}=await db.from('school_teachers').select('*').eq('school_id',school_id).order('full_name',{ascending:true});
+  // Query the same school_teachers table used by School Management.
+  const {data,error}=await db.from('school_teachers').select('id,school_id,full_name,email,phone,user_id,staff_id').eq('school_id',school_id).order('full_name',{ascending:true});
   if(error)throw error;
-  adminStaffCache=(data||[]).filter(t=>t.id&&String(t.school_id)===String(school_id)&&String(t.full_name||'').trim());
-  if(!adminStaffCache.length){
-   sel.innerHTML='<option value="">No staff registered in this school</option>';
-   message('adminStaffMsg','Hakuna watumishi waliopatikana kwenye shule hii. Hakikisha walimu wamesajiliwa kwenye school_teachers kwa school_id hii.','err');return;
+  adminStaffCache=(data||[]).filter(t=>t.id&&String(t.school_id)===school_id&&String(t.full_name||'').trim());
+  // If the main School Management panel has already loaded this school's teachers,
+  // use that verified in-page dataset as a fallback if the direct query returned none.
+  if(!adminStaffCache.length&&String(mainSchool?.value||'')===school_id&&Array.isArray(state.teachers)){
+   adminStaffCache=state.teachers.filter(t=>t.id&&String(t.full_name||'').trim()).map(t=>({...t,school_id}));
   }
+  if(!adminStaffCache.length){sel.innerHTML='<option value="">No staff found for this school</option>';message('adminStaffMsg','Hakuna majina yaliyopatikana kwa shule hii kwenye school_teachers. Hakiki kama walimu wamesajiliwa chini ya school_id hii.','err');return;}
   sel.innerHTML='<option value="">-- Select staff full name --</option>'+adminStaffCache.map(t=>`<option value="${esc(t.id)}">${esc(t.full_name)}</option>`).join('');
   clearMessage('adminStaffMsg');
  }catch(error){
-  console.error('loadAdminExistingStaff failed',error);
-  sel.innerHTML='<option value="">Failed to load staff — check database access</option>';
-  message('adminStaffMsg','Imeshindikana kuleta majina ya shule hii kutoka school_teachers: '+(error.message||'Unknown error'),'err');
+  console.error('loadAdminExistingStaff failed:',error);
+  // Use already-loaded teacher rows only when they belong to the selected Active School.
+  if(String(mainSchool?.value||'')===school_id&&Array.isArray(state.teachers)&&state.teachers.length){
+   adminStaffCache=state.teachers.filter(t=>t.id&&String(t.full_name||'').trim()).map(t=>({...t,school_id}));
+   if(adminStaffCache.length){sel.innerHTML='<option value="">-- Select staff full name --</option>'+adminStaffCache.map(t=>`<option value="${esc(t.id)}">${esc(t.full_name)}</option>`).join('');message('adminStaffMsg','Majina yameletwa kutoka kwenye orodha ya walimu iliyopakiwa tayari.','ok');return;}
+  }
+  sel.innerHTML='<option value="">Failed to load staff — see message below</option>';
+  message('adminStaffMsg','Imeshindikana kusoma majina kutoka school_teachers: '+(error.message||String(error)),'err');
  }
 }
 function setAdminStaffMode(){
@@ -2217,20 +2223,17 @@ function setAdminStaffMode(){
  $('adminRegisterStaffBtn').textContent=existing?'ASSIGN ROLE & SET PASSWORD':'REGISTER NEW SCHOOL STAFF';
 }
 $('adminStaffMode')?.addEventListener('change',()=>{setAdminStaffMode();if($('adminStaffMode').value==='existing')loadAdminExistingStaff();});
-$('adminStaffSchool')?.addEventListener('change',loadAdminExistingStaff);
-// Some browsers/pages restore the school selector without firing change; reload on opening the list too.
-$('adminExistingStaff')?.addEventListener('focus',()=>{if(!$('adminStaffCacheLoading')&&$('adminStaffSchool')?.value)loadAdminExistingStaff();});
-$('adminStaffSchool')?.addEventListener('focus',()=>{if(!$('adminStaffSchool').value&&$('schoolSelect')?.value){$('adminStaffSchool').value=$('schoolSelect').value;loadAdminExistingStaff();}});
+$('adminStaffSchool')?.addEventListener('change',()=>loadAdminExistingStaff());
+$('adminLoadStaffBtn')?.addEventListener('click',()=>loadAdminExistingStaff());
+$('adminExistingStaff')?.addEventListener('focus',()=>{if($('adminStaffSchool')?.value)loadAdminExistingStaff();});
 $('adminExistingStaff')?.addEventListener('change',()=>{
  const t=adminStaffCache.find(x=>String(x.id)===String($('adminExistingStaff').value));
- $('adminStaffName').value=t?.full_name||'';
- $('adminStaffEmail').value=t?.email||'';
- $('adminStaffPhone').value=t?.phone||'';
- if(t&&!t.user_id)message('adminStaffMsg','Jina limepatikana, lakini mtumishi huyu hana user_id iliyounganishwa na akaunti ya kuingia.','err');else if(t)clearMessage('adminStaffMsg');
+ $('adminStaffName').value=t?.full_name||'';$('adminStaffEmail').value=t?.email||'';$('adminStaffPhone').value=t?.phone||'';
+ if(t&&!t.user_id)message('adminStaffMsg','Jina limepatikana, lakini halijaunganishwa na akaunti ya kuingia (user_id).','err');else if(t)clearMessage('adminStaffMsg');
 });
-$('schoolSelect')?.addEventListener('change',()=>{
+$('schoolSelect')?.addEventListener('change',async()=>{
  const mainSchool=$('schoolSelect').value,staffSchool=$('adminStaffSchool');
- if(staffSchool&&mainSchool&&state.schools.some(s=>String(s.id)===String(mainSchool))){staffSchool.value=mainSchool;loadAdminExistingStaff();}
+ if(staffSchool&&mainSchool){staffSchool.value=mainSchool;if($('adminStaffMode')?.value==='existing')await loadAdminExistingStaff();}
 });
 setAdminStaffMode();
 $('adminRegisterStaffBtn')?.addEventListener('click',async()=>{
