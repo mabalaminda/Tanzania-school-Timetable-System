@@ -2187,23 +2187,34 @@ async function loadAdminExistingStaff(){
  const school_id=String(staffSchool?.value||mainSchool?.value||'').trim();
  if(!school_id){sel.innerHTML='<option value="">Select school first</option>';adminStaffCache=[];return;}
  if(staffSchool&&staffSchool.value!==school_id)staffSchool.value=school_id;
- sel.innerHTML='<option value="">Loading staff names...</option>';
+ sel.disabled=true;sel.innerHTML='<option value="">Loading staff names...</option>';
  $('adminStaffName').value='';$('adminStaffEmail').value='';$('adminStaffPhone').value='';
  adminStaffCache=[];
  try{
-  const {data,error}=await db.functions.invoke('admin-list-school-staff',{body:{school_id}});
-  if(error)throw new Error(error.message||'Edge Function request failed.');
-  if(data?.error)throw new Error(data.error);
-  if(data?.success!==true||!Array.isArray(data.staff))throw new Error('Edge Function returned an unexpected response.');
-  adminStaffCache=data.staff.filter(t=>t.id&&String(t.school_id)===school_id&&String(t.full_name||'').trim());
-  if(!adminStaffCache.length){sel.innerHTML='<option value="">No staff found for this school</option>';message('adminStaffMsg','Hakuna wafanyakazi wenye majina yaliyosajiliwa kwenye shule hii.','err');return;}
-  sel.innerHTML='<option value="">-- Select staff full name --</option>'+adminStaffCache.map(t=>`<option value="${esc(t.id)}">${esc(t.full_name)}</option>`).join('');
+  let rows=[], edgeError=null;
+  // First try the secured server function.
+  try{
+   const result=await db.functions.invoke('admin-list-school-staff',{body:{school_id}});
+   if(result.error)throw result.error;
+   if(result.data?.error)throw new Error(result.data.error);
+   if(result.data?.success===true&&Array.isArray(result.data.staff))rows=result.data.staff;
+   else throw new Error('Edge Function returned no staff list.');
+  }catch(e){edgeError=e;}
+  // Fallback to the authenticated Supabase table query, still restricted to this school.
+  if(!rows.length){
+   const {data,error}=await db.from('school_teachers').select('id,school_id,full_name,email,phone,user_id,staff_id').eq('school_id',school_id).order('full_name',{ascending:true});
+   if(error)throw new Error('Edge Function: '+(edgeError?.message||edgeError||'failed')+'; school_teachers: '+error.message);
+   rows=data||[];
+  }
+  adminStaffCache=rows.filter(t=>t.id&&String(t.school_id)===school_id&&String(t.full_name||'').trim());
+  if(!adminStaffCache.length){sel.innerHTML='<option value="">No staff names found for this school</option>';message('adminStaffMsg','Hakuna majina yaliyopatikana kwenye school_teachers kwa shule hii. Hakiki kuwa walimu wamesajiliwa kwa school_id hii.','err');return;}
+  sel.innerHTML='<option value="">-- Chagua jina la mtumishi --</option>'+adminStaffCache.map(t=>`<option value="${esc(t.id)}">${esc(t.full_name)}</option>`).join('');
   message('adminStaffMsg',`Majina ${adminStaffCache.length} yamepatikana. Chagua jina ili Email na Phone zijazwe.`, 'ok');
  }catch(error){
-  console.error('admin-list-school-staff failed:',error);
-  sel.innerHTML='<option value="">Failed to load staff names</option>';
-  message('adminStaffMsg','Imeshindikana kupakia majina kupitia Edge Function: '+(error.message||String(error))+' Hakiki deployment na ruhusa za Admin.','err');
- }
+  console.error('School staff loading failed:',error);
+  sel.innerHTML='<option value="">Imeshindikana kupakia majina</option>';
+  message('adminStaffMsg','Kosa la kupakia majina: '+(error.message||String(error)),'err');
+ }finally{sel.disabled=false;}
 }
 function setAdminStaffMode(){
  const existing=$('adminStaffMode')?.value!=='new';
