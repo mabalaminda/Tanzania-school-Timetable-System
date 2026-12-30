@@ -685,9 +685,8 @@ async function loadSchools(){
  }
  if(previousSchoolId&&state.schools.some(s=>String(s.id)===String(previousSchoolId)))$('schoolSelect').value=previousSchoolId;
  if(staffSchool?.value&&$('adminStaffMode')?.value==='existing')await loadAdminExistingStaff();
- // Prepare the requested Pande Academic Office assignment for the System Admin.
- // The secure assignment is NOT executed automatically: Admin must enter the initial password and confirm.
- if(!SCHOOL_FILE_ID&&state.role==='admin')await preparePandeNjileAcademicAssignment();
+ // Staff & Role Management remains school-neutral: the administrator selects
+ // any school and loads only staff registered under that school's school_id.
  $('schoolsTable').innerHTML=state.schools.map(s=>`<tr><td>${esc(s.school_name)}</td><td>${esc(s.school_type)}</td><td>${esc(s.region)}</td><td><button type="button" class="secondary" data-edit-school="${esc(s.id)}">EDIT</button> ${SCHOOL_FILE_ID?'':`<button type="button" class="danger" data-delete-school="${esc(s.id)}">FUTA SHULE</button>`}</td></tr>`).join('');
  renderSchoolFolders();
  $('schoolCount').textContent=state.schools.length;
@@ -2252,7 +2251,7 @@ async function loadAdminExistingStaff(){
    message('adminStaffMsg','Hakuna walimu waliopatikana kwenye school_teachers kwa shule hii. Hakiki school_id ya usajili wa Njile.','err');
    return;
   }
-  sel.innerHTML='<option value="">-- Select teacher full name --</option>'+adminStaffCache.map(t=>`<option value="${esc(t.id)}">${esc(t.full_name)}</option>`).join('');
+  sel.innerHTML='<option value="">-- Select teacher full name --</option>'+adminStaffCache.map(t=>`<option value="${esc(t.id)}">${esc(t.full_name)}${t.phone?' — '+esc(t.phone):''}</option>`).join('');
   sel.disabled=false;
   message('adminStaffMsg',`Majina ${adminStaffCache.length} yamepatikana kutoka ${source}. Chagua jina la mwalimu; Full Name, Email na Phone vitajazwa kutoka rekodi yake.`, 'ok');
  }catch(error){
@@ -2263,24 +2262,6 @@ async function loadAdminExistingStaff(){
  }finally{
   if(token===adminStaffLoadToken)sel.disabled=false;
  }
-}
-async function preparePandeNjileAcademicAssignment(){
- const pandeId='033142db-aded-4c1f-8541-44a2c6a993f7';
- const pande=state.schools.find(s=>String(s.id)===pandeId);
- if(!pande)return;
- const schoolSel=$('adminStaffSchool');
- if(schoolSel){schoolSel.value=pandeId;}
- if($('adminStaffMode'))$('adminStaffMode').value='existing';
- setAdminStaffMode();
- await loadAdminExistingStaff();
- const njile=adminStaffCache.find(t=>String(t.email||'').trim().toLowerCase()==='njilesule@gmail.com')
-   ||adminStaffCache.find(t=>String(t.full_name||'').toLowerCase().includes('njile'));
- if(!njile)return;
- $('adminExistingStaff').value=njile.id;
- fillAdminStaffDetails(njile);
- $('adminStaffRole').value='academic';
- if(!njile.user_id){message('adminStaffMsg','Njile amepatikana kwenye Pande, lakini rekodi yake haina Auth user_id. Unganisha/fungua akaunti yake ya mwalimu kwanza; role haijabadilishwa.','err');return;}
- message('adminStaffMsg','Pande Secondary School na Njile (njilesule@gmail.com) vimechaguliwa. Role imewekwa Academic Office. Weka initial password kisha bonyeza ASSIGN ROLE & SET PASSWORD kuthibitisha. Regan hataathiriwa.','ok');
 }
 function setAdminStaffMode(){
  const existing=$('adminStaffMode')?.value!=='new';
