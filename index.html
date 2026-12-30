@@ -370,7 +370,7 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
    </div>
    <button id="adminRegisterStaffBtn" type="button">ASSIGN ROLE TO SELECTED STAFF</button>
    <div id="adminStaffMsg" class="message" role="status"></div>
-   <p class="small">Chagua shule, kisha chagua jina la mtumishi aliyesajiliwa katika shule hiyo. Email na simu vitajazwa moja kwa moja; wewe utaweka password. Mtumishi lazima awe na akaunti iliyounganishwa na Auth user. Mfumo wa server lazima uthibitishe System Admin na umiliki wa shule.</p>
+   <p class="small">Chagua shule, kisha chagua jina la mtumishi aliyesajiliwa katika shule hiyo. Email na simu vitajazwa moja kwa moja; wewe utaweka password. Ikiwa mtumishi hana login, mfumo utaitengeneza kupitia create-teacher-account kisha utaunganisha role kupitia admin-assign-existing-staff-role. Mfumo wa server lazima uthibitishe System Admin na umiliki wa shule.</p>
   </section>
   <section class="panel no-print" id="schoolFoldersPanel">
     <h2>MAJALADA YA SHULE – SCHOOL HTML FILES</h2>
@@ -2285,7 +2285,7 @@ $('adminExistingStaff')?.addEventListener('change',()=>{
  if(!t.email)missing.push('email');
  if(!t.phone)missing.push('namba ya simu');
  if(missing.length)message('adminStaffMsg','Jina limechaguliwa, lakini '+missing.join(' na ')+' haipo kwenye rekodi ya school_teachers. Jaza/kagua taarifa za mwalimu kwenye usajili wa shule.','err');
- else if(!t.user_id)message('adminStaffMsg','Full Name, Email na Phone zimejazwa. Hata hivyo mwalimu hana user_id ya akaunti ya kuingia; fungua/unganisha akaunti yake kwanza.','err');
+ else if(!t.user_id)message('adminStaffMsg','Full Name, Email na Phone zimejazwa. Huyu hana login bado; bonyeza ASSIGN ROLE & SET PASSWORD ili mfumo utengeneze login kwanza.','ok');
  else message('adminStaffMsg','Full Name, Email na Phone zimejazwa kutoka rekodi ya mwalimu. Chagua Academic Office na weka password.','ok');
 });
 $('schoolSelect')?.addEventListener('change',async()=>{
@@ -2302,11 +2302,25 @@ $('adminRegisterStaffBtn')?.addEventListener('click',async()=>{
   if(!['academic','school_admin'].includes(role))throw new Error('Invalid school staff role.');
   if(mode==='existing'){
    const teacher=adminStaffCache.find(t=>t.id===String($('adminExistingStaff').value||''));if(!teacher)throw new Error('Choose an existing staff member.');
-   if(!teacher.user_id)throw new Error('This staff record is not linked to a login account. Create or link its teacher account first; no duplicate account will be created.');
+   if(!teacher.email)throw new Error('The selected staff member has no email address.');
    if(initial_password.length<8)throw new Error('Password must contain at least 8 characters.');
-   const {data,error}=await db.functions.invoke('admin-assign-existing-staff-role',{body:{school_id,teacher_id:teacher.id,user_id:teacher.user_id,role,initial_password}});
+   let linkedUserId=teacher.user_id||null;
+   // Create a normal Auth login first when the selected staff record is not linked.
+   if(!linkedUserId){
+    if(!confirm(`Create a login for ${teacher.full_name} (${teacher.email}) and then assign ${role==='academic'?'Academic Office':'School Administrator'}?`))return;
+    message('adminStaffMsg','Step 1/2: Creating staff login...','ok');
+    const created=await db.functions.invoke('create-teacher-account',{body:{teacher_id:teacher.id,initial_password}});
+    if(created.error)throw created.error;
+    if(created.data?.error)throw new Error(created.data.error);
+    const refreshed=await db.from('school_teachers').select('id,school_id,full_name,email,phone,user_id,role').eq('id',teacher.id).eq('school_id',school_id).single();
+    if(refreshed.error)throw refreshed.error;
+    linkedUserId=refreshed.data?.user_id||null;
+    if(!linkedUserId)throw new Error('Login creation returned, but school_teachers.user_id is still empty. Check create-teacher-account before retrying.');
+   }
+   message('adminStaffMsg','Step 2/2: Assigning the selected school role...','ok');
+   const {data,error}=await db.functions.invoke('admin-assign-existing-staff-role',{body:{school_id,teacher_id:teacher.id,user_id:linkedUserId,role,initial_password}});
    if(error)throw error;if(data?.error)throw new Error(data.error);
-   message('adminStaffMsg','Role assigned to the existing staff member successfully.','ok');
+   message('adminStaffMsg',`Login linked to ${teacher.full_name}; role assigned: ${role==='academic'?'Academic Office':'School Administrator'}. Email: ${teacher.email}.`,'ok');
   }else{
    if(!full_name)throw new Error('Enter the staff full name.');
    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error('Enter a valid email address.');
