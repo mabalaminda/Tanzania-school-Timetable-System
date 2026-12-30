@@ -2188,6 +2188,7 @@ async function loadAdminExistingStaff(){
  if(!school_id){sel.innerHTML='<option value="">Select school first</option>';adminStaffCache=[];return;}
  if(staffSchool&&staffSchool.value!==school_id)staffSchool.value=school_id;
  sel.disabled=true;sel.innerHTML='<option value="">Loading staff names...</option>';
+ // Keep the detail fields visible; clear them only when a new school list is being loaded.
  $('adminStaffName').value='';$('adminStaffEmail').value='';$('adminStaffPhone').value='';
  adminStaffCache=[];
  try{
@@ -2219,17 +2220,18 @@ async function loadAdminExistingStaff(){
 function setAdminStaffMode(){
  const existing=$('adminStaffMode')?.value!=='new';
  $('adminExistingStaffWrap').style.display=existing?'':'none';
- $('adminStaffNameWrap').style.display=existing?'none':'';
+ $('adminStaffNameWrap').style.display='';
+ $('adminStaffName').readOnly=existing;
  $('adminStaffEmail').readOnly=existing;$('adminStaffPhone').readOnly=existing;
  $('adminRegisterStaffBtn').textContent=existing?'ASSIGN ROLE & SET PASSWORD':'REGISTER NEW SCHOOL STAFF';
 }
 $('adminStaffMode')?.addEventListener('change',()=>{setAdminStaffMode();if($('adminStaffMode').value==='existing')loadAdminExistingStaff();});
 $('adminStaffSchool')?.addEventListener('change',()=>loadAdminExistingStaff());
 $('adminLoadStaffBtn')?.addEventListener('click',()=>loadAdminExistingStaff());
-$('adminExistingStaff')?.addEventListener('focus',()=>{if($('adminStaffSchool')?.value)loadAdminExistingStaff();});
 $('adminExistingStaff')?.addEventListener('change',()=>{
  const t=adminStaffCache.find(x=>String(x.id)===String($('adminExistingStaff').value));
  $('adminStaffName').value=t?.full_name||'';$('adminStaffEmail').value=t?.email||'';$('adminStaffPhone').value=t?.phone||'';
+ $('adminStaffName').readOnly=true;$('adminStaffEmail').readOnly=true;$('adminStaffPhone').readOnly=true;
  if(t&&!t.user_id)message('adminStaffMsg','Jina limepatikana, lakini halijaunganishwa na akaunti ya kuingia (user_id).','err');else if(t)clearMessage('adminStaffMsg');
 });
 $('schoolSelect')?.addEventListener('change',async()=>{
