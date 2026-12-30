@@ -360,15 +360,17 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
    <p class="small">Admin Mkuu pekee ndiye anayeruhusiwa kusajili Mtaaluma au Admin wa shule. Chagua shule kwanza. Roles zinazopatikana hapa ni Academic Office na School Administrator.</p>
    <div class="module-grid">
     <div><label for="adminStaffSchool">School</label><select id="adminStaffSchool"><option value="">Select school</option></select></div>
+    <div><label for="adminStaffMode">Staff source *</label><select id="adminStaffMode"><option value="existing">Choose an already registered teacher</option><option value="new">Register a new staff member</option></select></div>
+    <div id="adminExistingStaffWrap"><label for="adminExistingStaff">Existing staff in selected school *</label><select id="adminExistingStaff"><option value="">Select school first</option></select></div>
     <div><label for="adminStaffName">Full Name *</label><input id="adminStaffName" autocomplete="name"></div>
     <div><label for="adminStaffEmail">Email *</label><input id="adminStaffEmail" type="email" autocomplete="email"></div>
     <div><label for="adminStaffPhone">Phone Number</label><input id="adminStaffPhone" type="tel"></div>
     <div><label for="adminStaffRole">Role *</label><select id="adminStaffRole"><option value="academic">Academic Office</option><option value="school_admin">School Administrator</option></select></div>
-    <div><label for="adminStaffPassword">Initial Password (at least 8 characters) *</label><input id="adminStaffPassword" type="password" minlength="8" autocomplete="new-password"></div>
+    <div id="adminStaffPasswordWrap"><label for="adminStaffPassword">Initial Password (at least 8 characters) *</label><input id="adminStaffPassword" type="password" minlength="8" autocomplete="new-password"></div>
    </div>
-   <button id="adminRegisterStaffBtn" type="button">REGISTER SCHOOL STAFF</button>
+   <button id="adminRegisterStaffBtn" type="button">ASSIGN ROLE TO SELECTED STAFF</button>
    <div id="adminStaffMsg" class="message" role="status"></div>
-   <p class="small">Registration is restricted to the selected school. The secure Edge Function must verify the System Admin role before creating the account.</p>
+   <p class="small">For existing staff, choose a person already registered under the selected school. The existing account must be linked to an Auth user. For new staff, enter their details and initial password. The secure Edge Function must verify the System Admin role and school ownership.</p>
   </section>
   <section class="panel no-print" id="schoolFoldersPanel">
     <h2>MAJALADA YA SHULE – SCHOOL HTML FILES</h2>
@@ -2172,21 +2174,51 @@ $('academicRegisterTeacherBtn')?.addEventListener('click',async()=>{
  }catch(e){message('academicTeacherRegistrationMsg',e.message||'Teacher registration failed.','err');}
  finally{btn.disabled=false;}
 });
+let adminStaffCache=[];
+async function loadAdminExistingStaff(){
+ const school_id=$('adminStaffSchool')?.value,sel=$('adminExistingStaff');if(!sel)return;
+ sel.innerHTML='<option value="">Loading staff...</option>';adminStaffCache=[];
+ if(!school_id){sel.innerHTML='<option value="">Select school first</option>';return;}
+ const {data,error}=await db.from('school_teachers').select('id,full_name,email,phone,user_id,staff_id').eq('school_id',school_id).order('full_name');
+ if(error){sel.innerHTML='<option value="">Unable to load staff</option>';message('adminStaffMsg','Could not load existing staff: '+error.message,'err');return;}
+ adminStaffCache=data||[];sel.innerHTML='<option value="">Select existing staff</option>'+adminStaffCache.map(t=>`<option value="${esc(t.id)}">${esc(t.full_name)}${t.email?' — '+esc(t.email):''}</option>`).join('');
+}
+function setAdminStaffMode(){
+ const existing=$('adminStaffMode')?.value!=='new';
+ $('adminExistingStaffWrap').style.display=existing?'':'none';
+ $('adminStaffPasswordWrap').style.display=existing?'none':'';
+ $('adminStaffName').readOnly=existing;$('adminStaffEmail').readOnly=existing;$('adminStaffPhone').readOnly=existing;
+ $('adminRegisterStaffBtn').textContent=existing?'ASSIGN ROLE TO SELECTED STAFF':'REGISTER NEW SCHOOL STAFF';
+}
+$('adminStaffMode')?.addEventListener('change',setAdminStaffMode);
+$('adminStaffSchool')?.addEventListener('change',loadAdminExistingStaff);
+$('adminExistingStaff')?.addEventListener('change',()=>{
+ const t=adminStaffCache.find(x=>x.id===$('adminExistingStaff').value);$('adminStaffName').value=t?.full_name||'';$('adminStaffEmail').value=t?.email||'';$('adminStaffPhone').value=t?.phone||'';
+});
+setAdminStaffMode();
 $('adminRegisterStaffBtn')?.addEventListener('click',async()=>{
  const btn=$('adminRegisterStaffBtn');btn.disabled=true;clearMessage('adminStaffMsg');
  try{
-  if(state.role!=='admin')throw new Error('Only the System Admin can create Academic Office or School Administrator accounts.');
-  const school_id=$('adminStaffSchool').value,full_name=$('adminStaffName').value.trim(),email=$('adminStaffEmail').value.trim().toLowerCase(),phone=$('adminStaffPhone').value.trim(),role=$('adminStaffRole').value,initial_password=$('adminStaffPassword').value;
+  if(state.role!=='admin')throw new Error('Only the System Admin can assign Academic Office or School Administrator roles.');
+  const school_id=$('adminStaffSchool').value,mode=$('adminStaffMode').value,full_name=$('adminStaffName').value.trim(),email=$('adminStaffEmail').value.trim().toLowerCase(),phone=$('adminStaffPhone').value.trim(),role=$('adminStaffRole').value,initial_password=$('adminStaffPassword').value;
   if(!school_id)throw new Error('Select a school first.');
-  if(!full_name)throw new Error('Enter the staff full name.');
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error('Enter a valid email address.');
-  if(initial_password.length<8)throw new Error('Initial password must contain at least 8 characters.');
   if(!['academic','school_admin'].includes(role))throw new Error('Invalid school staff role.');
-  const {data,error}=await db.functions.invoke('admin-register-school-staff',{body:{school_id,full_name,email,phone:phone||null,role,initial_password}});
-  if(error)throw error;if(data?.error)throw new Error(data.error);
-  ['adminStaffName','adminStaffEmail','adminStaffPhone','adminStaffPassword'].forEach(id=>$(id).value='');
-  message('adminStaffMsg','School staff account created successfully.','ok');
- }catch(e){message('adminStaffMsg',e.message||'School staff registration failed.','err');}
+  if(mode==='existing'){
+   const teacher=adminStaffCache.find(t=>t.id===$('adminExistingStaff').value);if(!teacher)throw new Error('Choose an existing staff member.');
+   if(!teacher.user_id)throw new Error('This staff record is not linked to a login account. Create or link its teacher account first; no duplicate account will be created.');
+   const {data,error}=await db.functions.invoke('admin-assign-existing-staff-role',{body:{school_id,teacher_id:teacher.id,user_id:teacher.user_id,role}});
+   if(error)throw error;if(data?.error)throw new Error(data.error);
+   message('adminStaffMsg','Role assigned to the existing staff member successfully.','ok');
+  }else{
+   if(!full_name)throw new Error('Enter the staff full name.');
+   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error('Enter a valid email address.');
+   if(initial_password.length<8)throw new Error('Initial password must contain at least 8 characters.');
+   const {data,error}=await db.functions.invoke('admin-register-school-staff',{body:{school_id,full_name,email,phone:phone||null,role,initial_password}});
+   if(error)throw error;if(data?.error)throw new Error(data.error);
+   message('adminStaffMsg','New school staff account created successfully.','ok');
+  }
+  $('adminExistingStaff').value='';['adminStaffName','adminStaffEmail','adminStaffPhone','adminStaffPassword'].forEach(id=>$(id).value='');await loadAdminExistingStaff();
+ }catch(e){message('adminStaffMsg',e.message||'School staff role management failed.','err');}
  finally{btn.disabled=false;}
 });
 let examMarksRealtime=null;function startExamMarksRealtime(schoolIdValue,host){if(examMarksRealtime){db.removeChannel(examMarksRealtime);examMarksRealtime=null;}examMarksRealtime=db.channel('exam-marks-'+schoolIdValue).on('postgres_changes',{event:'*',schema:'public',table:'school_exam_marks',filter:`school_id=eq.${schoolIdValue}`},()=>{if(state.role==='academic')refreshAcademicExamMonitor();if(state.role==='admin')refreshAdminExamMonitor();}).subscribe();}
