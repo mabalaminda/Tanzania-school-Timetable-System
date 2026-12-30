@@ -157,13 +157,15 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
    <section id="teacherModule-exams" class="teacher-module">
     <h3>EXAMINATION &amp; RESULTS</h3>
     <div class="module-grid">
+     <div><label for="teacherExamSchool">Your School</label><input id="teacherExamSchool" type="text" readonly value="Loading your school..."></div>
      <div><label for="teacherExamTeacherName">Teacher Name</label><input id="teacherExamTeacherName" readonly></div>
      <div><label for="teacherExamYear">Academic Year</label><select id="teacherExamYear"><option value="">Select academic year</option></select></div>
      <div><label for="teacherExamClass">Class / Stream</label><select id="teacherExamClass"><option value="">Select assigned class</option></select></div>
      <div><label for="teacherExamSubject">Subject</label><select id="teacherExamSubject"><option value="">Select assigned subject</option></select></div>
      <div><label for="teacherExamType">Select Examination</label><select id="teacherExamType"><option value="">Select examination</option><option>Weekly Test</option><option>Monthly Test</option><option>Mid-Term Examination (March or April)</option><option>Terminal Examination</option><option>Mid Examination (August or September)</option><option>Annual Examination</option><option>Mock Examination</option><option>Pre-National Examination</option><option>Joint Examination</option></select></div>
     </div>
-    <button id="teacherOpenMarkSheetBtn" type="button">CHECK CLASS STUDENTS</button><button id="teacherGenerateResultsBtn" type="button" class="secondary" disabled>GENERATE RESULTS</button><button id="teacherViewResultsBtn" type="button" class="secondary" disabled>VIEW RESULTS</button><button id="teacherPrintReportBtn" type="button" class="secondary" disabled>PRINT REPORT</button>
+    <div class="module-grid" style="margin-top:10px"><div><label for="teacherExamOutOf">Maximum Marks</label><input id="teacherExamOutOf" type="number" min="1" max="1000" step="0.5" value="100"></div></div>
+    <button id="teacherOpenMarkSheetBtn" type="button">OPEN MARK SHEET</button><button id="teacherSaveMarksBtn" type="button" class="green" disabled>SAVE EXAMINATION MARKS</button><button id="teacherGenerateResultsBtn" type="button" class="secondary" disabled>GENERATE RESULTS</button><button id="teacherViewResultsBtn" type="button" class="secondary" disabled>VIEW RESULTS</button><button id="teacherPrintReportBtn" type="button" class="secondary" disabled>PRINT REPORT</button>
     <div id="teacherExamMsg" class="module-notice">Choose an assigned class, subject, year and examination to check your school's class register. Mark entry will become available after students are registered in your school.</div>
     <div id="teacherExamOutput"></div>
    </section>
@@ -199,8 +201,9 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
     <div id="academicScheduleOutput" class="table-wrap"><p class="small">The timetable will appear here when the Administrator sends it for Academic Office review.</p></div>
    <div class="panel" style="margin-top:16px;background:#f8fafc" id="academicLiveExamMonitor">
     <h3>LIVE EXAMINATION MARK-ENTRY MONITORING</h3>
-    <p class="small">Track marks entered by teachers in your school. The count and percentage will update live after database realtime configuration.</p>
-    <div id="academicLiveExamOutput" class="module-notice">No live mark-entry data is connected yet.</div>
+    <p class="small">Track marks entered by teachers in your school. Your school is identified automatically from your Academic Office account; there is no school selector here.</p>
+    <div><label for="academicLiveExamSchool">Your School</label><input id="academicLiveExamSchool" type="text" readonly value="Loading your school..."></div>
+    <div class="module-grid"><div><label for="academicLiveExamYear">Academic Year</label><input id="academicLiveExamYear" type="number" value="2027"></div><div><label for="academicLiveExamType">Examination</label><select id="academicLiveExamType"><option value="">All examinations</option><option>Weekly Test</option><option>Monthly Test</option><option>Mid-Term Examination (March or April)</option><option>Terminal Examination</option><option>Mid Examination (August or September)</option><option>Annual Examination</option><option>Mock Examination</option><option>Pre-National Examination</option><option>Joint Examination</option></select></div></div><button type="button" id="academicRefreshExamMonitor">REFRESH MONITORING</button><div id="academicLiveExamOutput" class="module-notice">Loading examination progress...</div>
    </div>
    </div>
   </div>
@@ -233,16 +236,7 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
    <div id="adminPasswordMsg" class="message" role="status"></div>
    <hr>
    <h3>CHANGE ADMIN EMAIL</h3>
-   <p class="small">Email change for the Admin accounts is not connected here.</p>
-   <hr>
-   <h3>CORRECT A TEACHER LOGIN EMAIL</h3>
-   <p class="small">Admin-only action. This corrects the existing teacher account email without creating a new user or changing the teacher, school, or user IDs. Confirm the new email with the teacher before proceeding.</p>
-   <div class="module-grid">
-    <div><label for="correctTeacherOldEmail">Current registered email</label><input id="correctTeacherOldEmail" type="email" value="enjoyshauli1@gmail.com" readonly></div>
-    <div><label for="correctTeacherNewEmail">Correct email</label><input id="correctTeacherNewEmail" type="email" value="enjoyshauri1@gmail.com" readonly></div>
-   </div>
-   <button id="correctTeacherEmailBtn" type="button" class="green">CORRECT ENJOY SHAULI TEACHER EMAIL</button>
-   <div id="correctTeacherEmailMsg" class="message" role="status"></div>
+   <p class="small">Email change is not connected yet. The currently deployed Supabase Function <strong>sync-admin-passwords</strong> changes passwords only; it does not change either email. Email changes need a separate secure Admin-only Edge Function before this control can safely update both accounts.</p>
   </section>
   <div class="stats">
    <div class="stat">Shule<strong id="schoolCount">0</strong></div>
@@ -315,7 +309,7 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
    <div class="table-wrap"><table><thead><tr><th>Admission Number</th><th>Student Name</th><th>Class</th><th>Gender</th><th>Guardian</th><th>Region / District</th><th>Full Details</th></tr></thead><tbody id="regStudentList"></tbody></table></div>
   </section>
 
-  <section class="panel no-print" id="liveExamMonitoringAdminPanel">
+  <section class="panel no-print hidden" id="liveExamMonitoringAdminPanel">
    <h2>LIVE EXAMINATION MARK-ENTRY MONITORING</h2>
    <p class="small">For System Administrator. Monitor progress by school, class, subject, examination and teacher.</p>
    <div class="module-grid"><div><label for="liveMonitorSchool">School</label><select id="liveMonitorSchool"><option value="">Select school</option></select></div><div><label for="liveMonitorYear">Academic Year</label><input id="liveMonitorYear" type="number" value="2027"></div><div><label for="liveMonitorExam">Examination</label><select id="liveMonitorExam"><option value="">Select examination</option><option>Weekly Test</option><option>Monthly Test</option><option>Mid-Term Examination</option><option>Terminal Examination</option><option>Annual Examination</option><option>Mock Examination</option><option>Pre-National Examination</option></select></div></div>
@@ -438,10 +432,10 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
   </section>
 
   <section id="tab-requirements" class="tab-panel">
-   <h2>Periods per Week – Teacher Workload</h2><p class="small">Anza kwa kuchagua mwalimu, kisha darasa, somo na idadi ya vipindi kwa wiki. Taarifa hizi huhifadhiwa kama Teacher Assignment na hutumika kutengeneza ratiba.</p>
-   <div class="grid"><div><label>Mwalimu *</label><select id="reqTeacher"></select></div><div><label>Darasa / Kidato na mkondo *</label><select id="reqClass"></select></div><div><label>Somo *</label><select id="reqSubject"></select></div><div><label>Vipindi kwa wiki *</label><input id="reqPeriods" type="number" min="1" max="40" value="4"></div></div>
-   <button id="saveRequirement">Hifadhi Periods per Week</button> <button id="cancelRequirementEdit" type="button" class="secondary" style="display:none">Cancel Edit</button><div id="requirementMsg" class="message"></div>
-   <div class="table-wrap"><table><thead><tr><th>Mwalimu</th><th>Darasa</th><th>Somo</th><th>Vipindi/wiki</th><th>Actions</th></tr></thead><tbody id="requirementsTable"></tbody></table></div>
+   <h2>Vipindi vinavyohitajika kwa wiki</h2><p class="small">Select darasa, somo na idadi ya vipindi vya somo hilo kwa wiki.</p>
+   <div class="grid"><div><label>Darasa *</label><select id="reqClass"></select></div><div><label>Somo *</label><select id="reqSubject"></select></div><div><label>Vipindi kwa wiki *</label><input id="reqPeriods" type="number" min="1" max="40" value="4"></div></div>
+   <button id="saveRequirement">Hifadhi Mahitaji</button> <button id="cancelRequirementEdit" type="button" class="secondary" style="display:none">Cancel Edit</button><div id="requirementMsg" class="message"></div>
+   <div class="table-wrap"><table><thead><tr><th>Darasa</th><th>Somo</th><th>Vipindi/wiki</th><th>Actions</th></tr></thead><tbody id="requirementsTable"></tbody></table></div>
   </section>
 
   <section id="tab-assignments" class="tab-panel">
@@ -651,6 +645,7 @@ async function loadSchools(){
  $('schoolsTable').innerHTML=state.schools.map(s=>`<tr><td>${esc(s.school_name)}</td><td>${esc(s.school_type)}</td><td>${esc(s.region)}</td><td><button type="button" class="secondary" data-edit-school="${esc(s.id)}">EDIT</button> ${SCHOOL_FILE_ID?'':`<button type="button" class="danger" data-delete-school="${esc(s.id)}">FUTA SHULE</button>`}</td></tr>`).join('');
  renderSchoolFolders();
  $('schoolCount').textContent=state.schools.length;
+ if($('liveMonitorSchool'))$('liveMonitorSchool').innerHTML='<option value="">Select school</option>'+state.schools.map(x=>`<option value="${esc(x.id)}">${esc(x.school_name)}</option>`).join('');
 }
 function renderSchoolFolders(){
  const host=$('schoolFolders');if(!host)return;
@@ -707,7 +702,7 @@ async function enterAfterLogin(user){
  if(academicResult.error)throw new Error('Could not verify the Academic Office account in school_academic_accounts: '+academicResult.error.message);
  academic=academicResult.data;
  if(academic){
-  state.role='academic';academicAccount=academic;
+  state.role='academic';academicAccount=academic;$('liveExamMonitoringAdminPanel')?.classList.add('hidden');
   const {data:academicSchool,error:academicSchoolError}=await db.from('schools').select('*').eq('id',academic.school_id).maybeSingle();
   if(academicSchoolError)throw new Error('Imeshindikana kupakia jina la shule ya Mtaaluma: '+academicSchoolError.message);
   if(!academicSchool)throw new Error('Shule iliyounganishwa na akaunti ya Mtaaluma haijapatikana.');
@@ -767,7 +762,7 @@ async function enterAfterLogin(user){
   await db.auth.signOut();
   throw new Error('Akaunti hii haijatambuliwa kama Admin au Mwalimu aliyewezeshwa. Wasiliana na Admin wa shule.');
  }
- state.role='admin';$('app').appendChild($('studentRegistrationAdminPanel'));
+ state.role='admin';$('liveExamMonitoringAdminPanel')?.classList.remove('hidden');$('app').appendChild($('studentRegistrationAdminPanel'));
  $('studentRegistrationAdminPanel').classList.remove('hidden');
  $('teacherPortal').classList.add('hidden');$('academicPortal').classList.add('hidden');$('app').classList.remove('hidden');
  // Load the registered schools directly. The previous refresh() call was undefined,
@@ -820,7 +815,7 @@ async function loadAcademicPortal(account){
   db.from('school_timetables').select('*').eq('school_id',account.school_id).in('settings->>approval_status',['admin_corrected','academic_corrected','approved']).order('created_at',{ascending:false}).limit(20)
  ]);
  if(schoolError)throw schoolError;if(rowsError)throw new Error('Imeshindikana kupakia ratiba ya shule: '+rowsError.message);
- $('academicWelcome').textContent='Welcome to the Academic Office account.';if($('academicSchoolYear'))$('academicSchoolYear').textContent='';
+ $('academicWelcome').textContent='Welcome to the Academic Office account.';if($('academicSchoolYear'))$('academicSchoolYear').textContent='';if($('academicLiveExamSchool'))$('academicLiveExamSchool').value=fullSchoolName(school)||'School not available';
  academicPortalTimetable=(rows||[]).find(x=>['admin_corrected','academic_corrected','approved'].includes(String(x.settings?.approval_status||'').toLowerCase()))||null;
  if(!academicPortalTimetable){$('academicCorrectBtn').disabled=true;message('academicStatus','The timetable is not yet ready for Academic Office review. It will appear here after the Administrator submits it for review.','err');$('academicScheduleOutput').innerHTML='<p class="small">No timetable is currently ready for review.</p>';return;}
  const status=String(academicPortalTimetable.settings?.approval_status||'').toLowerCase();
@@ -837,23 +832,7 @@ function renderAcademicPreview(unlocked){
  const entries=Array.isArray(d.entries)?d.entries:[];
  const days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
  const rows=entries.map(e=>{const day=Number.isInteger(Number(e.day))?days[Number(e.day)]||e.day:(e.day_name||e.day_label||e.day||'');const period=Number(e.period)||0;const time=period?periodTimeRange(period):(e.time||e.period_time||e.time_range||'');return `<tr><td>${esc(day)}</td><td>${esc(time||e.period||'')}</td><td>${esc(e.class_name||e.class||e.stream||e.class_stream||'')}</td><td>${esc(e.subject_name||e.subject||'')}</td><td>${esc(e.teacher_name||e.teacher||'')}</td></tr>`;}).join('');
- $('academicScheduleOutput').innerHTML=`<p class="small">Academic Office review copy. DOWNLOAD and PRINT are enabled only after the Admin Mkuu confirms payment using AFTER PAID.</p><section class="print-sheet"><h2 style="text-align:center">RATIBA YA SHULE</h2><p class="print-subtitle">MWAKA WA MASOMO: ${esc(d.academic_year||'')}</p><table><thead><tr><th>SIKU</th><th>KIPINDI / MUDA</th><th>DARASA</th><th>SOMO</th><th>MWALIMU</th></tr></thead><tbody>${rows}</tbody></table></section>`;
-}
-async function academicHasPaidAccess(){
- if(state.role!=='academic')return true;
- const sid=academicAccount?.school_id;if(!sid)return false;
- const [{data:payment,error:paymentError},{data:publishedRows,error:publishedError}]=await Promise.all([
-  db.from('school_timetable_payments').select('id,status,amount_tzs').eq('school_id',sid).eq('status','approved').eq('amount_tzs',20000).order('verified_at',{ascending:false}).limit(1).maybeSingle(),
-  db.from('school_timetables').select('id,payment_id,settings,workflow_status').eq('school_id',sid).eq('workflow_status','published').limit(30)
- ]);
- if(paymentError||publishedError){console.warn('Academic payment access check:',paymentError?.message||publishedError?.message);return false;}
- return !!payment&&(publishedRows||[]).some(row=>row.payment_id===payment.id&&row.settings?.published===true&&String(row.settings?.approval_status||'').toLowerCase()==='approved');
-}
-function showAcademicPaymentNotConfirmed(action){
- const notice='ADMIN HAS NOT CONFIRMED YOUR PAYMENT. PLEASE COMMUNICATE WITH THE ADMIN MKUU BEFORE YOU '+action+' THE TIMETABLE.';
- ['printMsg','viewMsg'].forEach(id=>{const el=$(id);if(el){el.textContent=notice;el.className='message err';}});
- const academicStatus=$('academicStatus');if(academicStatus){academicStatus.textContent=notice;academicStatus.className='message err';}
- alert('ADMIN HAS NOT CONFIRMED YOUR PAYMENT. PLEASE COMMUNICATE WITH THE ADMIN MKUU.');
+ $('academicScheduleOutput').innerHTML=`<p class="small">${unlocked?'The timetable is available for Academic Office review.':'Academic Office review copy. VIEW, DOWNLOAD and PRINT do not require payment verification in this account.'}</p><section class="print-sheet"><h2 style="text-align:center">RATIBA YA SHULE</h2><p class="print-subtitle">MWAKA WA MASOMO: ${esc(d.academic_year||'')}</p><table><thead><tr><th>SIKU</th><th>KIPINDI / MUDA</th><th>DARASA</th><th>SOMO</th><th>MWALIMU</th></tr></thead><tbody>${rows}</tbody></table></section>`;
 }
 async function academicCorrectTimetable(){
  const d=academicPortalTimetable;if(!d)throw new Error('There is no timetable available to confirm.');
@@ -963,20 +942,24 @@ async function submitKikandaLeaveRequest(){
   message('teacherLeaveMsg','Leave request submitted successfully. Status: PENDING.');$('teacherLeaveReason').value='';$('teacherLeaveAddress').value='';$('teacherLeaveContact').value='';$('teacherLeaveAttachment').value='';$('teacherLeaveSignatureFile').value='';if(canvas)canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);await loadKikandaLeaveHistory(account);
  }catch(e){message('teacherLeaveMsg','Could not submit leave request: '+e.message,'err');}finally{btn.disabled=false;}
 }
+let currentExamMarkSheet=[];
+function examSelection(){const account=state.teacherAccount,assignment=kikandaTeacherAssignments.find(a=>a.class_id===$('teacherExamClass').value&&a.subject_id===$('teacherExamSubject').value);return {account,assignment,year:Number($('teacherExamYear').value),exam:$('teacherExamType').value};}
 async function checkKikandaClassStudents(){
- const account=state.teacherAccount,classId=$('teacherExamClass').value,subjectId=$('teacherExamSubject').value,year=$('teacherExamYear').value,exam=$('teacherExamType').value;
- if(!account||!classId||!subjectId||!year||!exam){message('teacherExamMsg','Choose academic year, assigned class, assigned subject and examination first.','err');return;}
- const assignment=kikandaTeacherAssignments.find(a=>a.class_id===classId&&a.subject_id===subjectId);
- if(!assignment){message('teacherExamMsg','This class and subject are not assigned to your teacher account.','err');return;}
- const {data:students,error}=await db.from('students').select('id,admission_number,full_name').eq('school_id',account.school_id).eq('class_id',classId).order('full_name');
- if(error){message('teacherExamMsg','Could not read this class register: '+error.message,'err');return;}
- if(!students?.length){$('teacherExamOutput').innerHTML='';const schoolName=window.teacherSchoolName||'your school';message('teacherExamMsg',`No students are registered in this ${schoolName} class yet. Register students in this school before opening the mark sheet. No students from another school will be shown.`,'err');return;}
- $('teacherExamOutput').innerHTML=`<p class="small">${students.length} student(s) found. Mark-entry saving is the next stage; this view currently verifies the class register only.</p><div class="table-wrap"><table><thead><tr><th>Admission Number</th><th>Student Name</th></tr></thead><tbody>${students.map(x=>`<tr><td>${esc(x.admission_number)}</td><td>${esc(x.full_name)}</td></tr>`).join('')}</tbody></table></div>`;
- message('teacherExamMsg','Class register loaded. Mark entry is not yet enabled in this version.');
+ const {account,assignment,year,exam}=examSelection();if(!account||!assignment||!year||!exam){message('teacherExamMsg','Choose academic year, assigned class, assigned subject and examination first.','err');return;}
+ const outOf=Number($('teacherExamOutOf').value);if(!outOf||outOf<=0){message('teacherExamMsg','Enter valid maximum marks.','err');return;}
+ const {data:students,error}=await db.from('students').select('id,admission_number,full_name').eq('school_id',account.school_id).eq('class_id',$('teacherExamClass').value).order('full_name');if(error){message('teacherExamMsg','Could not read this class register: '+error.message,'err');return;}
+ if(!students?.length){$('teacherExamOutput').innerHTML='';message('teacherExamMsg','No students are registered in this class at your school.','err');return;}
+ const {data:existing,error:markError}=await db.from('school_exam_marks').select('student_id,marks,out_of').eq('school_id',account.school_id).eq('assignment_id',assignment.id).eq('exam_name',exam).eq('academic_year',year);if(markError){message('teacherExamMsg','Could not load saved marks: '+markError.message,'err');return;}
+ const saved=new Map((existing||[]).map(x=>[x.student_id,x]));currentExamMarkSheet=students.map(st=>({...st,marks:saved.get(st.id)?.marks??'',out_of:saved.get(st.id)?.out_of??outOf}));
+ $('teacherExamOutput').innerHTML=`<p class="small"><strong>${students.length}</strong> students • ${existing?.length||0} marks already saved. Enter marks then save. Maximum marks: ${outOf}.</p><div class="table-wrap"><table><thead><tr><th>#</th><th>Admission Number</th><th>Student Name</th><th>Marks / ${outOf}</th></tr></thead><tbody>${currentExamMarkSheet.map((st,i)=>`<tr><td>${i+1}</td><td>${esc(st.admission_number||'')}</td><td>${esc(st.full_name)}</td><td><input type="number" min="0" max="${outOf}" step="0.01" inputmode="decimal" data-exam-student="${esc(st.id)}" value="${esc(st.marks)}" style="max-width:110px"></td></tr>`).join('')}</tbody></table></div>`;
+ $('teacherSaveMarksBtn').disabled=false;message('teacherExamMsg','Mark sheet is ready. Save when all entered marks have been checked.');
 }
+async function saveTeacherExamMarks(){const {account,assignment,year,exam}=examSelection();if(!account||!assignment||!currentExamMarkSheet.length)return;const outOf=Number($('teacherExamOutOf').value);if(!outOf||outOf<=0){message('teacherExamMsg','Maximum marks must be greater than zero.','err');return;}const btn=$('teacherSaveMarksBtn');btn.disabled=true;try{const rows=[];for(const st of currentExamMarkSheet){const input=document.querySelector(`[data-exam-student="${CSS.escape(st.id)}"]`);const raw=input?.value.trim();if(raw==='')continue;const marks=Number(raw);if(!Number.isFinite(marks)||marks<0||marks>outOf)throw new Error(`Invalid marks for ${st.full_name}. Enter a value from 0 to ${outOf}.`);rows.push({school_id:account.school_id,teacher_id:account.teacher_id,assignment_id:assignment.id,student_id:st.id,exam_name:exam,academic_year:year,marks,out_of:outOf,status:'submitted'});}if(!rows.length)throw new Error("Enter at least one student's marks before saving.");const {error}=await db.from('school_exam_marks').upsert(rows,{onConflict:'school_id,assignment_id,student_id,exam_name,academic_year'});if(error)throw error;message('teacherExamMsg',`${rows.length} student mark(s) saved successfully.`);await checkKikandaClassStudents();}catch(e){message('teacherExamMsg','Could not save marks: '+e.message,'err');}finally{btn.disabled=false;}}
+
 $('teacherLeaveSubmitBtn')?.addEventListener('click',submitKikandaLeaveRequest);
 $('teacherExamClass')?.addEventListener('change',updateKikandaExamSubjects);
 $('teacherOpenMarkSheetBtn')?.addEventListener('click',checkKikandaClassStudents);
+$('teacherSaveMarksBtn')?.addEventListener('click',saveTeacherExamMarks);
 
 async function loadTeacherPortal(account){
  const [{data:teacher,error:teacherError},{data:school,error:schoolError},{data:timetableRows,error:timetableError}]=await Promise.all([
@@ -989,7 +972,8 @@ async function loadTeacherPortal(account){
  if(timetableError)throw new Error('This teacher account cannot read the published timetable. The Administrator should review the school_timetables RLS policy: '+timetableError.message);
  const approved=(timetableRows||[]).find(x=>x.workflow_status==='published' && x.is_selected===true && !!x.payment_id && !!x.payment_verified_at && String(x.settings?.approval_status||'').toLowerCase()==='approved' && x.settings?.published===true)||null;
  window.teacherSchoolName=fullSchoolName(school)||'your school';
- $('teacherExamMsg').textContent=`Choose an assigned class, subject, year and examination to check the ${window.teacherSchoolName} class register. Mark entry will become available after students are registered in this school.`;
+ if($('teacherExamSchool'))$('teacherExamSchool').value=window.teacherSchoolName;
+ $('teacherExamMsg').textContent=`Your school is set automatically to ${window.teacherSchoolName}. Choose your assigned class, subject, year and examination to check the class register.`;
  $('teacherWelcome').textContent=`Welcome, ${teacher?.full_name||account.email}.`;
  $('teacherProfileSummary').innerHTML=`<div class="table-wrap"><table><tbody><tr><th>Full Name</th><td>${esc(teacher?.full_name||'Not available')}</td></tr><tr><th>Staff Number</th><td>${esc(teacher?.staff_id||'Not available')}</td></tr><tr><th>Gender</th><td>${esc(teacher?.gender||'Not available')}</td></tr><tr><th>Phone</th><td>${esc(teacher?.phone||'Not available')}</td></tr><tr><th>Email</th><td>${esc(teacher?.email||account.email||'Not available')}</td></tr><tr><th>Qualification</th><td>${esc(teacher?.qualification||'Not available')}</td></tr><tr><th>School</th><td>${esc(fullSchoolName(school)||'Not available')}</td></tr><tr><th>Subjects / Classes</th><td id="teacherProfileAssignments">Loading...</td></tr></tbody></table></div>`;
  const leaveFields={teacherLeaveName:teacher?.full_name,teacherLeaveStaffNo:teacher?.staff_id,teacherLeaveGender:teacher?.gender,teacherLeavePhone:teacher?.phone,teacherLeaveEmail:teacher?.email||account.email,teacherLeaveQualification:teacher?.qualification,teacherLeaveSchool:fullSchoolName(school),teacherExamTeacherName:teacher?.full_name};
@@ -1207,56 +1191,6 @@ $('syncAdminPasswordBtn').addEventListener('click',async()=>{
  finally{btn.disabled=false;btn.textContent='UPDATE PASSWORD FOR BOTH ADMIN EMAILS';}
 });
 
-$('correctTeacherEmailBtn').addEventListener('click', async () => {
- const btn = $('correctTeacherEmailBtn');
- clearMessage('correctTeacherEmailMsg');
- try {
-  if (state.role !== 'admin' || !state.user) {
-   throw new Error('This action is available only to a signed-in System Administrator.');
-  }
-  const oldEmail = $('correctTeacherOldEmail').value.trim().toLowerCase();
-  const newEmail = $('correctTeacherNewEmail').value.trim().toLowerCase();
-  if (oldEmail !== 'enjoyshauli1@gmail.com' || newEmail !== 'enjoyshauri1@gmail.com') {
-   throw new Error('The email values do not match the approved correction.');
-  }
-  if (!window.confirm(
-   'Confirm that ENJOY SHAULI owns '+newEmail+' and has authorized this correction. Continue?'
-  )) return;
-
-  btn.disabled = true;
-  btn.textContent = 'CORRECTING TEACHER EMAIL...';
-  // Call the newly deployed function using the exact deployed slug.
-  const { data, error } = await db.functions.invoke('admin-correct-teacher-email', {
-   body: {}
-  });
-  if (error) {
-   let detail = error.message || 'The Edge Function request failed.';
-   // Supabase FunctionsHttpError may include the server response in context.
-   try {
-    if (error.context && typeof error.context.text === 'function') {
-     const responseText = await error.context.text();
-     if (responseText) detail += ' | Server response: ' + responseText;
-    }
-   } catch (_) {}
-   throw new Error(detail);
-  }
-  if (!data || data.success !== true) {
-   throw new Error(data?.error || 'The server did not confirm the email correction.');
-  }
-  message(
-   'correctTeacherEmailMsg',
-   'SUCCESS: ENJOY SHAULI email corrected to '+newEmail+'. The existing user ID and teacher records were retained. Ask the teacher to sign in with the corrected email.',
-   'ok'
-  );
- } catch (e) {
-  console.error('TEACHER EMAIL CORRECTION:', e);
-  message('correctTeacherEmailMsg', e.message || 'Email correction failed. Check the Edge Function logs.', 'err');
- } finally {
-  btn.disabled = false;
-  btn.textContent = 'CORRECT ENJOY SHAULI TEACHER EMAIL';
- }
-});
-
 $('createTeacherAccountBtn').addEventListener('click',async()=>{
  clearMessage('teacherAccountMsg');
  try{
@@ -1353,10 +1287,9 @@ async function loadSchoolData(){
  const sidText=String(sid);
  const tables=['school_teachers','teacher_accounts','subjects','school_classes','class_subject_requirements','teacher_subject_assignments','school_timetables'];
  const results=await Promise.all(tables.map(table=>db.from(table).select('*').eq('school_id',sidText)));
- const failed=results.find((r,i)=>r.error && !(i===1 && state.role==='academic'));
+ const failed=results.find(r=>r.error);
  if(failed)throw new Error('Imeshindikana kupakia taarifa za shule: '+failed.error.message);
  const [teachers,accounts,subjects,classes,requirements,assignments,timetables]=results.map(r=>r.data||[]);
- teachers.sort((a,b)=>String(a.full_name||a.email||'').localeCompare(String(b.full_name||b.email||''),undefined,{sensitivity:'base'}));
  state.teachers=teachers;state.teacherAccounts=accounts;state.subjects=subjects;state.classes=classes;
  state.requirements=requirements;state.assignments=assignments;
  state.drafts=timetables;
@@ -1372,15 +1305,12 @@ async function loadSchoolData(){
  $('classesTable').innerHTML=classes.map(x=>`<tr><td>${esc(x.education_level||'')}</td><td>${esc(x.form_level||'')}</td><td>${esc(x.stream||'')}</td><td><button type="button" class="secondary" data-edit-class="${esc(x.id)}">EDIT</button> <button type="button" class="danger" data-delete-class="${esc(x.id)}">DELETE</button></td></tr>`).join('')||'<tr><td colspan="4">No classes registered.</td></tr>';
  const clsName=id=>{const c=classes.find(x=>String(x.id)===String(id));return c?classLabel(c):'';};
  const subName=id=>subjects.find(x=>String(x.id)===String(id))?.subject_name||'';
- $('requirementsTable').innerHTML=assignments.map(x=>{const t=teachers.find(y=>String(y.id)===String(x.teacher_id));return `<tr><td>${esc(t?.full_name||t?.email||'')}</td><td>${esc(clsName(x.class_id))}</td><td>${esc(displaySubjectName(subName(x.subject_id)))}</td><td>${esc(x.weekly_periods)}</td><td><button type="button" class="secondary" data-edit-requirement="${esc(x.id)}">EDIT</button> <button type="button" class="danger" data-delete-requirement="${esc(x.id)}">DELETE</button></td></tr>`;}).join('')||'<tr><td colspan="5">No teacher weekly periods have been assigned.</td></tr>';
+ $('requirementsTable').innerHTML=requirements.map(x=>`<tr><td>${esc(clsName(x.class_id))}</td><td>${esc(displaySubjectName(subName(x.subject_id)))}</td><td>${esc(x.weekly_periods)}</td><td><button type="button" class="secondary" data-edit-requirement="${esc(x.id)}">EDIT</button> <button type="button" class="danger" data-delete-requirement="${esc(x.id)}">DELETE</button></td></tr>`).join('')||'<tr><td colspan="4">No requirements.</td></tr>';
  $('assignmentsTable').innerHTML=assignments.map(x=>{const t=teachers.find(y=>String(y.id)===String(x.teacher_id));return `<tr><td>${esc(t?.full_name||'')}</td><td>${esc(displaySubjectName(subName(x.subject_id)))}</td><td>${esc(clsName(x.class_id))}</td><td>${esc(x.weekly_periods)}</td><td><button type="button" class="secondary" data-edit-assignment="${esc(x.id)}">EDIT</button> <button type="button" class="danger" data-delete-assignment="${esc(x.id)}">DELETE</button></td></tr>`;}).join('')||'<tr><td colspan="5">No assignments.</td></tr>';
  options($('accountTeacher'),teachers,x=>`${x.full_name} (${x.email||''})`,'-- Select Teacher --');
- options($('assignTeacher'),teachers,x=>x.full_name||x.email||'Teacher','-- Select Teacher --');
- $('assignTeacher').disabled=!teachers.length;$('reqTeacher').disabled=!teachers.length;
- if(!teachers.length){$('assignmentMsg').textContent='No registered teachers were found for this school. Check the Academic Office teacher-read policy.';$('assignmentMsg').className='message err';}else{$('assignmentMsg').textContent=`${teachers.length} registered teacher(s) available for assignment.`;$('assignmentMsg').className='message ok';}
+ options($('assignTeacher'),teachers,x=>x.full_name||x.email,'-- Select Teacher --');
  options($('assignSubject'),subjects,x=>displaySubjectName(x.subject_name),'-- Select Subject --');
  options($('assignClass'),classes,classLabel,'-- Select Class / Stream --');
- options($('reqTeacher'),teachers,x=>x.full_name||x.email||'Teacher','-- Select Teacher --');
  options($('reqClass'),classes,classLabel,'-- Select Class / Stream --');
  options($('reqSubject'),subjects,x=>displaySubjectName(x.subject_name),'-- Select Subject --');
  $('teacherCount').textContent=teachers.length;$('subjectCount').textContent=subjects.length;$('classCount').textContent=classes.length;
@@ -1570,10 +1500,10 @@ $('classesTable').addEventListener('click',async e=>{
  }
 });
 $('saveClass').addEventListener('click',async()=>{clearMessage('classMsg');try{requireSchool();const stream=$('classStream').value.trim();if(!stream)throw new Error('Enter a stream.');const activeSchool=String(state.schools.find(x=>String(x.id)===String(schoolId()))?.school_name||'').toLowerCase();const requestedForm=formRank($('classForm').value);if(activeSchool.includes('kisongo')&&requestedForm>3)throw new Error('Kisongo Secondary School inaruhusiwa Form One hadi Form Three pekee.');const payload={school_id:schoolId(),education_level:$('classLevel').value,form_level:$('classForm').value,stream};const q=editingClassId?db.from('school_classes').update(payload).eq('id',editingClassId).eq('school_id',schoolId()):db.from('school_classes').insert(payload);const {error}=await q;if(error)throw error;message('classMsg',editingClassId?'Class updated successfully.':'Class saved successfully.');resetClassForm();await loadSchoolData();}catch(e){message('classMsg',e.message,'err');}});
-function resetRequirementForm(){editingRequirementId=null;$('reqTeacher').value='';$('reqClass').value='';$('reqSubject').value='';$('reqPeriods').value=4;$('saveRequirement').textContent='Save Periods per Week';$('cancelRequirementEdit').style.display='none';}
+function resetRequirementForm(){editingRequirementId=null;$('reqPeriods').value=4;$('saveRequirement').textContent='Save Requirements';$('cancelRequirementEdit').style.display='none';}
 $('cancelRequirementEdit').addEventListener('click',resetRequirementForm);
-$('requirementsTable').addEventListener('click',async e=>{const edit=e.target.closest('[data-edit-requirement]'),del=e.target.closest('[data-delete-requirement]');if(edit){const a=state.assignments.find(x=>String(x.id)===String(edit.dataset.editRequirement));if(!a)return;editingRequirementId=a.id;$('reqTeacher').value=a.teacher_id;$('reqClass').value=a.class_id;$('reqSubject').value=a.subject_id;$('reqPeriods').value=a.weekly_periods;$('saveRequirement').textContent='Update Periods per Week';$('cancelRequirementEdit').style.display='inline-block';return;}if(del){if(!confirm('Delete this teacher weekly-period assignment?'))return;try{const {error}=await db.from('teacher_subject_assignments').delete().eq('id',del.dataset.deleteRequirement).eq('school_id',schoolId());if(error)throw error;message('requirementMsg','Teacher weekly-period assignment deleted.');await loadSchoolData();}catch(err){message('requirementMsg',err.message,'err');}}});
-$('saveRequirement').addEventListener('click',async()=>{clearMessage('requirementMsg');try{requireSchool();const teacher_id=$('reqTeacher').value,class_id=$('reqClass').value,subject_id=$('reqSubject').value,n=Number($('reqPeriods').value);if(!teacher_id||!class_id||!subject_id||!n||n<1)throw new Error('Select a teacher, class, subject and valid weekly periods.');if(!state.teachers.some(t=>String(t.id)===String(teacher_id)))throw new Error('Selected teacher is not registered in this school.');const payload={school_id:schoolId(),teacher_id,subject_id,class_id,weekly_periods:n};const q=editingRequirementId?db.from('teacher_subject_assignments').update(payload).eq('id',editingRequirementId).eq('school_id',schoolId()):db.from('teacher_subject_assignments').insert(payload);const {error}=await q;if(error)throw error;message('requirementMsg',editingRequirementId?'Periods per Week updated successfully.':'Periods per Week saved successfully.');resetRequirementForm();await loadSchoolData();}catch(e){message('requirementMsg',e.message,'err');}});
+$('requirementsTable').addEventListener('click',async e=>{const edit=e.target.closest('[data-edit-requirement]'),del=e.target.closest('[data-delete-requirement]');if(edit){const r=state.requirements.find(x=>x.id===edit.dataset.editRequirement);if(!r)return;editingRequirementId=r.id;$('reqClass').value=r.class_id;$('reqSubject').value=r.subject_id;$('reqPeriods').value=r.weekly_periods;$('saveRequirement').textContent='Update Requirements';$('cancelRequirementEdit').style.display='inline-block';return;}if(del){if(!confirm('Delete this class period requirement?'))return;try{const {error}=await db.from('class_subject_requirements').delete().eq('id',del.dataset.deleteRequirement).eq('school_id',schoolId());if(error)throw error;message('requirementMsg','Requirement deleted successfully.');await loadSchoolData();}catch(err){message('requirementMsg',err.message,'err');}}});
+$('saveRequirement').addEventListener('click',async()=>{clearMessage('requirementMsg');try{requireSchool();const class_id=$('reqClass').value,subject_id=$('reqSubject').value,n=Number($('reqPeriods').value);if(!class_id||!subject_id||!n||n<1)throw new Error('Select a class, subject and valid weekly periods.');const payload={school_id:schoolId(),class_id,subject_id,weekly_periods:n};const q=editingRequirementId?db.from('class_subject_requirements').update(payload).eq('id',editingRequirementId).eq('school_id',schoolId()):db.from('class_subject_requirements').insert(payload);const {error}=await q;if(error)throw error;message('requirementMsg',editingRequirementId?'Requirement updated successfully.':'Requirement saved successfully.');resetRequirementForm();await loadSchoolData();}catch(e){message('requirementMsg',e.message,'err');}});
 function resetAssignmentForm(){editingAssignmentId=null;$('assignPeriods').value=4;$('saveAssignment').textContent='Save Assignment';$('cancelAssignmentEdit').style.display='none';}
 $('cancelAssignmentEdit').addEventListener('click',resetAssignmentForm);
 $('assignmentsTable').addEventListener('click',async e=>{const edit=e.target.closest('[data-edit-assignment]'),del=e.target.closest('[data-delete-assignment]');if(edit){const a=state.assignments.find(x=>x.id===edit.dataset.editAssignment);if(!a)return;editingAssignmentId=a.id;$('assignTeacher').value=a.teacher_id;$('assignSubject').value=a.subject_id;$('assignClass').value=a.class_id;$('assignPeriods').value=a.weekly_periods;$('saveAssignment').textContent='Update Assignment';$('cancelAssignmentEdit').style.display='inline-block';return;}if(del){if(!confirm('Delete this teacher assignment?'))return;try{const {error}=await db.from('teacher_subject_assignments').delete().eq('id',del.dataset.deleteAssignment).eq('school_id',schoolId());if(error)throw error;message('assignmentMsg','Assignment deleted successfully.');await loadSchoolData();}catch(err){message('assignmentMsg',err.message,'err');}}});
@@ -1787,8 +1717,7 @@ function getViewTimetableHtml(){
  if(!target)throw new Error('Select a class/stream or teacher first.');
  return timetableTable(type,target,dc,pc);
 }
-async function downloadViewTimetable(){
- if(state.role==='academic'&&!(await academicHasPaidAccess())){showAcademicPaymentNotConfirmed('DOWNLOAD');return;}
+function downloadViewTimetable(){
  try{
   const content=getViewTimetableHtml(),type=$('viewType').value,target=$('viewTarget').value;
   const schoolName=state.schools.find(x=>x.id===schoolId())?.school_name||'School';
@@ -1798,12 +1727,10 @@ async function downloadViewTimetable(){
   const blob=new Blob([file],{type:'text/html;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=(schoolName+'_'+targetName+'_Timetable_'+($('academicYear').value||'')).replace(/[^a-z0-9_-]+/gi,'_')+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);message('viewMsg','Timetable downloaded successfully.','ok');
  }catch(e){message('viewMsg',e.message,'err');}
 }
-async function printViewTimetable(){
- if(state.role==='academic'&&!(await academicHasPaidAccess())){showAcademicPaymentNotConfirmed('PRINT');return;}
+function printViewTimetable(){
  try{$('timetableOutput').innerHTML=getViewTimetableHtml();window.print();}catch(e){message('viewMsg',e.message,'err');}
 }
-async function printTimetable(){
- if(state.role==='academic'&&!(await academicHasPaidAccess())){showAcademicPaymentNotConfirmed('PRINT');return;}
+function printTimetable(){
  if(!state.timetable.length){message('printMsg','Tengeneza ratiba kwanza kwenye kichupo cha Generate Timetable.','err');return;}
  const scope=$('printScope').value,target=$('printTarget').value,dc=Number($('daysPerWeek').value),pc=Number($('periodsPerDay').value);
  let html='';
@@ -1818,8 +1745,7 @@ function getSelectedTimetableHtml(){
  if(!target)throw new Error(scope==='class'?'Select darasa/mkondo wa kupakua.':'Select mwalimu wa kupakua.');
  return timetableTable(scope,target,dc,pc);
 }
-async function downloadTimetable(){
- if(state.role==='academic'&&!(await academicHasPaidAccess())){showAcademicPaymentNotConfirmed('DOWNLOAD');return;}
+function downloadTimetable(){
  try{
   const content=getSelectedTimetableHtml();
   const schoolName=state.schools.find(x=>x.id===schoolId())?.school_name||'Ratiba';
@@ -2147,6 +2073,8 @@ async function loadAcademicPortal(account){
  ]);
  if(schoolError)throw schoolError;if(rowsError)throw rowsError;
  $('academicWelcome').textContent='Welcome to the Academic Office account.';
+ $('academicLiveExamSchool').value=school?.school_name||'Your school';
+ await refreshAcademicExamMonitor();startExamMarksRealtime(account.school_id,'academicLiveExamOutput');
  academicPortalTimetable=(rows||[]).find(x=>x.is_selected===true && ['draft','submitted_to_admin','academic_review_1','returned_to_admin_1','awaiting_academic_final_publish','published'].includes(x.workflow_status))||null;
  const correct=$('academicCorrectBtn'),finalBtn=$('academicFinalPublishBtn');
  if(!academicPortalTimetable){correct.disabled=true;correct.textContent='CORRECT';finalBtn.style.display='none';message('academicStatus','No timetable has been sent for Academic Office review yet.','err');$('academicScheduleOutput').innerHTML='<p class="small">The timetable will appear here after payment confirmation and submission for Academic Office review.</p>';return;}
@@ -2170,6 +2098,12 @@ async function academicCorrectTimetable(){
  await loadAcademicPortal(academicAccount);
 }
 
+
+async function renderExamMonitoring(hostId,schoolIdValue,year,exam){const host=$(hostId);if(!host)return;host.innerHTML='<p class="small">Loading marks and progress...</p>';let q=db.from('school_exam_marks').select('school_id,teacher_id,assignment_id,student_id,exam_name,academic_year,marks,out_of,updated_at,created_at').eq('school_id',schoolIdValue).eq('academic_year',Number(year)).order('updated_at',{ascending:false});if(exam)q=q.eq('exam_name',exam);const {data:marks,error}=await q;if(error){host.innerHTML=`<p class="message error">${esc(error.message)}</p>`;return;}if(!marks?.length){host.innerHTML='<p class="small">No examination marks have been saved for this selection yet.</p>';return;}const ids=[...new Set(marks.map(x=>x.assignment_id))],teacherIds=[...new Set(marks.map(x=>x.teacher_id))],studentIds=[...new Set(marks.map(x=>x.student_id))];const [ar,tr,sr]=await Promise.all([db.from('teacher_subject_assignments').select('id,class_id,subject_id').in('id',ids),db.from('school_teachers').select('id,full_name').in('id',teacherIds),db.from('students').select('id,class_id').in('id',studentIds)]);if(ar.error||tr.error||sr.error){host.innerHTML='<p class="message error">Unable to load teacher, class or subject details for monitoring.</p>';return;}const [cr,subr]=await Promise.all([db.from('school_classes').select('id,education_level,form_level,stream').eq('school_id',schoolIdValue),db.from('subjects').select('id,subject_name').eq('school_id',schoolIdValue)]);const amap=new Map((ar.data||[]).map(x=>[x.id,x])),tmap=new Map((tr.data||[]).map(x=>[x.id,x.full_name])),cmap=new Map((cr.data||[]).map(x=>[x.id,`${x.education_level||''} ${x.form_level||''} ${x.stream||''}`.trim()])),smap=new Map((subr.data||[]).map(x=>[x.id,x.subject_name]));const groups=new Map();for(const m of marks){const a=amap.get(m.assignment_id)||{},key=[m.teacher_id,m.assignment_id,m.exam_name].join('|');if(!groups.has(key))groups.set(key,{teacher:tmap.get(m.teacher_id)||'Teacher',className:cmap.get(a.class_id)||'Class',subject:smap.get(a.subject_id)||'Subject',exam:m.exam_name,entered:0,latest:m.updated_at||m.created_at});const g=groups.get(key);g.entered++;if((m.updated_at||m.created_at)>g.latest)g.latest=m.updated_at||m.created_at;}const html=[...groups.values()].map(g=>`<tr><td>${esc(g.teacher)}</td><td>${esc(g.className)}</td><td>${esc(g.subject)}</td><td>${esc(g.exam)}</td><td>${g.entered}</td><td>${new Date(g.latest).toLocaleString()}</td></tr>`).join('');host.innerHTML=`<p class="small">${marks.length} mark records saved. Counts below show students with marks entered; total class size is not inferred from marks.</p><div class="table-wrap"><table><thead><tr><th>Teacher</th><th>Class</th><th>Subject</th><th>Examination</th><th>Marks Entered</th><th>Last Update</th></tr></thead><tbody>${html}</tbody></table></div>`;}
+async function refreshAcademicExamMonitor(){if(!academicAccount)return;const {data:school}=await db.from('schools').select('school_name').eq('id',academicAccount.school_id).maybeSingle();$('academicLiveExamSchool').value=school?.school_name||'Your school';await renderExamMonitoring('academicLiveExamOutput',academicAccount.school_id,$('academicLiveExamYear').value,$('academicLiveExamType').value);}
+async function refreshAdminExamMonitor(){const sid=$('liveMonitorSchool')?.value;if(!sid){$('liveExamMonitorOutput').innerHTML='<p class="small">Select a school first.</p>';return;}await renderExamMonitoring('liveExamMonitorOutput',sid,$('liveMonitorYear').value,$('liveMonitorExam').value);startExamMarksRealtime(sid,'liveExamMonitorOutput');}
+$('academicRefreshExamMonitor')?.addEventListener('click',refreshAcademicExamMonitor);$('adminRefreshExamMonitor')?.addEventListener('click',refreshAdminExamMonitor);['academicLiveExamYear','academicLiveExamType'].forEach(id=>$(id)?.addEventListener('change',refreshAcademicExamMonitor));['liveMonitorSchool','liveMonitorYear','liveMonitorExam'].forEach(id=>$(id)?.addEventListener('change',refreshAdminExamMonitor));
+let examMarksRealtime=null;function startExamMarksRealtime(schoolIdValue,host){if(examMarksRealtime){db.removeChannel(examMarksRealtime);examMarksRealtime=null;}examMarksRealtime=db.channel('exam-marks-'+schoolIdValue).on('postgres_changes',{event:'*',schema:'public',table:'school_exam_marks',filter:`school_id=eq.${schoolIdValue}`},()=>{if(state.role==='academic')refreshAcademicExamMonitor();if(state.role==='admin')refreshAdminExamMonitor();}).subscribe();}
 </script>
 </body>
 </html>
