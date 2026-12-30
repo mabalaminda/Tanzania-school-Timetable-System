@@ -1551,8 +1551,9 @@ async function generate(draftLabel='ZERO DRAFT',draftSequence=0){
  const validAssignments=state.assignments.filter(a=>schoolAllowsForm(a.class_id)&&!standaloneRemoved(a.subject_id));
  const classWeeklyLoads=new Map();
  for(const a of validAssignments)classWeeklyLoads.set(a.class_id,(classWeeklyLoads.get(a.class_id)||0)+Number(a.weekly_periods||0));
- const underfilledClasses=[...classWeeklyLoads.entries()].filter(([,total])=>total<dayCount*5);
- if(underfilledClasses.length){const names=underfilledClasses.map(([id,total])=>`${className(id)} (${total}/${dayCount*5})`).join(', ');throw new Error(`Ili vipindi 1–5 visiwe na FREE, kila darasa linahitaji angalau ${dayCount*5} vipindi kwa wiki. Rekebisha Teacher Assignment za: ${names}.`);}
+ const requiredLessonsPerClass=dayCount*periodCount-1;
+ const incorrectWeeklyLoads=[...classWeeklyLoads.entries()].filter(([,total])=>total!==requiredLessonsPerClass);
+ if(incorrectWeeklyLoads.length){const names=incorrectWeeklyLoads.map(([id,total])=>`${className(id)} (${total}/${requiredLessonsPerClass})`).join(', ');throw new Error(`KILA DARASA LINATAKIWA KUWA NA SELF STUDIES MOJA TU KWA WIKI. Kwa ratiba ya siku ${dayCount} na vipindi ${periodCount} kwa siku, kila darasa linahitaji assignments ${requiredLessonsPerClass} kwa wiki. Self Studies itawekwa Jumatatu hadi Alhamisi, kipindi cha mwisho au cha pili kutoka mwisho. Rekebisha Teacher Assignments za: ${names}.`);}
  if(!validAssignments.length)throw new Error('Hakuna assignments halali kwa madarasa yanayoruhusiwa katika shule hii.');
  // Shared subjects: combine matching stream assignments only when they have the same teacher, subject, form and weekly period count.
  const units=[],sharedBuckets=new Map();
@@ -1583,9 +1584,14 @@ async function generate(draftLabel='ZERO DRAFT',draftSequence=0){
  for(let attempt=0;attempt<maxAttempts;attempt++){
   const occupiedClass=new Set(),occupiedTeacher=new Set(),placed=[];
   const daySubjectCount=new Map(),dayLoad=new Map();
-  const key=(d,p)=>`${d}-${p}`,groupKey=(cls,d,subject)=>`${cls}-${d}-${subject}`,classDayKey=(cls,d)=>`${cls}-${d}`;
+  const key=(d,p)=>`${d}-${p}`;
+  // Reserve exactly one Self Studies slot per class, Monday–Thursday only; use the final or penultimate period.
+  const selfStudySlots=new Map();
+  for(const cls of classWeeklyLoads.keys()){const latestDay=Math.min(dayCount-2,3);if(latestDay<0)throw new Error('Ratiba lazima iwe na angalau siku mbili; Self Studies haiwekwi siku ya mwisho ya wiki.');const day=Math.floor(Math.random()*(latestDay+1));const period=periodCount-(Math.random()<0.5?0:1);selfStudySlots.set(cls,{day,period});}
+  const groupKey=(cls,d,subject)=>`${cls}-${d}-${subject}`,classDayKey=(cls,d)=>`${cls}-${d}`;
   const canPlace=(u,d,p)=>{
    if(p+u.length-1>periodCount)return false;
+   if(u.classes.some(cls=>{const slot=selfStudySlots.get(cls);return slot&&slot.day===d&&p<=slot.period&&p+u.length-1>=slot.period;}))return false;
    for(const cls of u.classes){
     if(p>5){for(let morning=1;morning<=5;morning++)if(!placed.some(x=>x.cls===cls&&x.day===d&&x.period===morning))return false;}
    }
@@ -1628,10 +1634,12 @@ async function generate(draftLabel='ZERO DRAFT',draftSequence=0){
    candidates.sort((a,b)=>a.score-b.score);const shortlist=candidates.slice(0,Math.min(5,candidates.length));const chosen=shortlist[Math.floor(Math.random()*shortlist.length)];place(u,chosen.d,chosen.p);
   }
   if(!failed){
-   state.timetable=rowsFrom(placed).sort((a,b)=>a.day-b.day||a.period-b.period||String(a.class_name).localeCompare(String(b.class_name)));
+   const scheduledLessons=rowsFrom(placed);
+   const selfStudyRows=[...selfStudySlots.entries()].map(([class_id,slot])=>({day:slot.day,period:slot.period,class_id,class_name:className(class_id),teacher_id:null,teacher_name:'',subject_id:null,subject_name:'SELF STUDIES',is_self_study:true}));
+   state.timetable=[...scheduledLessons,...selfStudyRows].sort((a,b)=>a.day-b.day||a.period-b.period||String(a.class_name).localeCompare(String(b.class_name)));
    $('viewType').value='school';updateViewTargets();renderTimetable();clearMessage('viewMsg');
    const expected=validAssignments.reduce((n,a)=>n+Number(a.weekly_periods||0),0);
-   if(state.timetable.length!==expected)throw new Error(`Ratiba haijakamilika: imepangwa ${state.timetable.length} kati ya ${expected} vipindi vinavyohitajika.`);
+   if(scheduledLessons.length!==expected)throw new Error(`Ratiba haijakamilika: imepangwa ${scheduledLessons.length} kati ya ${expected} vipindi vya masomo vinavyohitajika.`);
    const settings={days_per_week:dayCount,periods_per_day:periodCount,start_time:$('dayStartTime').value,period_duration:Number($('periodDuration').value)||40,breaks:currentBreakSettings(),draft_status:'pending',approval_status:'pending',draft_label:draftLabel,draft_sequence:draftSequence};
    const {data:savedDraft,error:saveTimetableError}=await db.from('school_timetables').insert({school_id:schoolId(),academic_year:academicYear,settings,entries:state.timetable,created_by:state.user?.id||null}).select('*').single();
    if(saveTimetableError)throw new Error('Rasimu imetengenezwa lakini haijahifadhiwa: '+saveTimetableError.message);
@@ -1667,7 +1675,7 @@ function timetableTable(type,target,dayCount,periodCount){
  const breaks=breakPositions(periodCount);for(let p=1;p<=periodCount;p++){const range=periodTimeRange(p);const label=$('schoolType').value==='Secondary School'?'Period':'Kipindi';out+=`<th>${label} ${p}<br><span class="small">${range}</span></th>`;for(const b of breaks.filter(x=>x.after===p))out+=breakHeader(b.key==='short'?shortBreakLabel:lunchBreakLabel,b.range);}
  out+='</tr></thead><tbody>';
  for(let d=0;d<dayCount;d++){out+=`<tr><th>${days[d]}</th>`;
-  for(let p=1;p<=periodCount;p++){const r=filtered.find(x=>x.day===d&&x.period===p);let cell=type==='class'?'SELF STUDIES':'—';
+  for(let p=1;p<=periodCount;p++){const r=filtered.find(x=>x.day===d&&x.period===p);let cell=(type==='class'&&r?.is_self_study)?'<strong>SELF STUDIES</strong>':'—';
    if(r){const rowClass=state.classes.find(c=>c.id===r.class_id);const shown=displaySubjectName(r.subject_name,'',rowClass?.form_level);cell=type==='class'?`${esc(shown)}<br><span class="small">${esc(r.teacher_name)}</span>`:`${esc(r.class_name)}<br><span class="small">${esc(shown)}</span>`;}
    out+=`<td>${cell}</td>`;for(const b of breaks.filter(x=>x.after===p))out+=`<td class="break-cell"><strong>${b.key==='short'?shortBreakLabel:lunchBreakLabel}</strong><br>${b.range}</td>`;
   }out+='</tr>';
@@ -1695,14 +1703,14 @@ function schoolOverviewTable(dayCount,periodCount){
    out+=`<tr><th>${days[d]}<br><strong>${esc(label)}</strong></th>`;
    for(let p=1;p<=periodCount;p++){
     const lesson=state.timetable.find(r=>r.day===d&&r.period===p&&String(r.class_id)===String(cls.id));
-    const cell=lesson?`${esc(displaySubjectName(lesson.subject_name,'',cls.form_level))}<br><span class="small">${esc(lesson.teacher_name)}</span>`:'<strong>SELF STUDIES</strong>'; 
+    const cell=lesson?`${esc(displaySubjectName(lesson.subject_name,'',cls.form_level))}<br><span class="small">${esc(lesson.teacher_name)}</span>`:(state.timetable.some(x=>x.is_self_study&&x.class_id===cls.id&&x.day===d&&x.period===p)?'<strong>SELF STUDIES</strong>':'—'); 
     out+=`<td>${cell}</td>`;
     for(const b of breaks.filter(x=>x.after===p))out+=`<td class="break-cell"><strong>${b.key==='short'?shortBreakLabel:lunchBreakLabel}</strong><br>${b.range}</td>`;
    }
    out+='</tr>';
   }
  }
- return out+'</tbody></table></div><p class="small">Kila darasa/mkondo una row yake: Form One kwanza hadi vipindi vyake vya mwisho, kisha Form Two na madarasa mengine kwa mpangilio. Masomo na walimu wa madarasa tofauti hayawekwi pamoja kwenye kisanduku kimoja.</p></section>';
+ return out+'</tbody></table></div><p class="small">Kila darasa/mkondo una row yake. Kila darasa lina kipindi kimoja tu cha SELF STUDIES kwa wiki, Jumatatu hadi Alhamisi, katika kipindi cha mwisho au cha pili kutoka mwisho.</p></section>';
 }
 function renderTimetable(){
  const type=$('viewType').value,target=$('viewTarget').value;
@@ -1771,9 +1779,9 @@ function renderDraftReview(){
    <div class="draft-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
     <button type="button" class="green" data-draft-correct="${esc(d.id)}" ${approved||locked?'disabled':''}>ADMIN CORRECT</button>
     <button type="button" class="danger" data-draft-reject="${esc(d.id)}" ${approved||rejected||locked?'disabled':''}>NOT CORRECT</button>
-    <button type="button" class="secondary" data-draft-view="${esc(d.id)}" ${locked?'disabled':''}>VIEW</button>
+    ${!rejected?`<button type="button" class="secondary" data-draft-view="${esc(d.id)}" ${locked?'disabled':''}>VIEW</button>
     <button type="button" class="secondary" data-draft-download="${esc(d.id)}" ${locked?'disabled':''}>DOWNLOAD</button>
-    <button type="button" class="secondary" data-draft-print="${esc(d.id)}" ${locked?'disabled':''}>PRINT</button>
+    <button type="button" class="secondary" data-draft-print="${esc(d.id)}" ${locked?'disabled':''}>PRINT</button>`:''}
    </div></div>`;
  }).join('');
  const anyApproved=state.drafts.some(d=>['admin_corrected','academic_corrected','ready_for_payment','approved'].includes(String(d.settings?.approval_status||'').toLowerCase()));
@@ -1807,7 +1815,7 @@ async function rejectDraft(id){
  if(state.approvedDraftId)throw new Error('Ratiba ya mwisho tayari imeidhinishwa.');
  const d=state.drafts.find(x=>String(x.id)===String(id));if(!d)throw new Error('Rasimu haijapatikana.');
  const settings={...(d.settings||{}),draft_status:'rejected',approval_status:'rejected'};const {error}=await db.from('school_timetables').update({settings}).eq('id',d.id).eq('school_id',schoolId());if(error)throw new Error('Imeshindikana kuhifadhi NOT CORRECT: '+error.message);
- d.settings=settings;renderDraftReview();const seq=await getTodayTimetableCount(),label=seq<3?`ZERO DRAFT ${seq+1}`:`NEXT GENERATE TIMETABLE ${seq-2}`;await generate(label,seq);
+ d.settings=settings;renderDraftReview();message('generateMsg',`${draftTitle(d)} imewekwa NOT CORRECT. VIEW, DOWNLOAD na PRINT zimeondolewa kwenye rasimu hii. Mfumo unatengeneza rasimu mpya kwa ajili ya ukaguzi.`);const seq=await getTodayTimetableCount(),label=seq<3?`ZERO DRAFT ${seq+1}`:`NEXT GENERATE TIMETABLE ${seq-2}`;await generate(label,seq);
 }
 $('draftReviewList').addEventListener('click',async e=>{
  const correct=e.target.closest('[data-draft-correct]'),reject=e.target.closest('[data-draft-reject]'),
@@ -1911,7 +1919,7 @@ async function loadStudentLocations(){
  $('regStudentWard').innerHTML='<option value="">Select district first</option>';$('regStudentWard').disabled=true;
  $('regStudentVillage').innerHTML='<option value="">Select ward first</option>';$('regStudentVillage').disabled=true;
  const {count,error}=await db.from('tanzania_locations').select('id',{count:'exact',head:true}).eq('is_active',true);
- $('regLocationMessage').textContent=error?'Location register could not be checked.':(count?`${count} active location records are available. Choose a region to continue.`:'The location register is empty. Add Tanzania regions, districts, wards and villages to tanzania_locations before these dropdowns can be used.');
+ $('regLocationMessage').textContent=error?`Location register could not be checked: ${error.message}. Check SELECT permission/RLS on tanzania_locations.`:(count?`${count} active location records are available. Choose Region, then District, Ward and Village / Street.`:'No active location records were found. The dropdowns remain unavailable until Tanzania regions, districts, wards and villages are inserted into tanzania_locations.');
 }
 $('regStudentRegion')?.addEventListener('change',async()=>{
  const regionId=$('regStudentRegion').value;
