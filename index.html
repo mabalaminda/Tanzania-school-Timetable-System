@@ -2208,48 +2208,61 @@ async function loadAdminExistingStaff(){
  if(!sel)return;
  const school_id=String(staffSchool?.value||mainSchool?.value||'').trim();
  const token=++adminStaffLoadToken;
- if(!school_id){sel.innerHTML='<option value="">Select school first</option>';sel.disabled=true;adminStaffCache=[];clearAdminStaffDetails();return;}
+ if(!school_id){
+  sel.innerHTML='<option value="">Select school first</option>';
+  sel.disabled=true;adminStaffCache=[];clearAdminStaffDetails();return;
+ }
  if(staffSchool&&staffSchool.value!==school_id)staffSchool.value=school_id;
  sel.disabled=true;sel.innerHTML='<option value="">Loading staff names...</option>';
  adminStaffCache=[];clearAdminStaffDetails();clearMessage('adminStaffMsg');
  try{
-  let rows=[],edgeError=null,source='';
-  // The Edge Function is already scoped to the selected school. Some versions
-  // return staff rows without repeating school_id, so do not reject those rows.
-  try{
+  // Read the selected school's teacher register directly first. This guarantees
+  // the name, email and phone come from the same school_teachers record.
+  let rows=[],source='school teacher register',directError=null;
+  const direct=await db.from('school_teachers')
+   .select('*')
+   .eq('school_id',school_id)
+   .order('full_name',{ascending:true});
+  if(!direct.error){
+   rows=direct.data||[];
+  }else{
+   directError=direct.error;
+   // Secure server fallback is used only when the direct register query is denied.
    const result=await db.functions.invoke('admin-list-school-staff',{body:{school_id}});
-   if(result.error)throw result.error;
+   if(result.error)throw new Error('School teacher register: '+directError.message+'; staff service: '+result.error.message);
    if(result.data?.error)throw new Error(result.data.error);
    const payload=result.data;
-   const candidates=Array.isArray(payload)?payload:(Array.isArray(payload?.staff)?payload.staff:(Array.isArray(payload?.data?.staff)?payload.data.staff:[]));
-   if(!candidates.length)throw new Error('No staff rows returned by Edge Function.');
-   rows=candidates;source='secure staff service';
-  }catch(e){edgeError=e;}
-  if(!rows.length){
-   const {data,error}=await db.from('school_teachers')
-    .select('id,school_id,full_name,email,phone,user_id,staff_id')
-    .eq('school_id',school_id).order('full_name',{ascending:true});
-   if(error)throw new Error('Staff service: '+(edgeError?.message||String(edgeError||'unavailable'))+'; school_teachers: '+error.message);
-   rows=data||[];source='school register';
+   rows=Array.isArray(payload)?payload:(Array.isArray(payload?.staff)?payload.staff:(Array.isArray(payload?.data?.staff)?payload.data.staff:[]));
+   source='secure staff service';
   }
   if(token!==adminStaffLoadToken)return;
-  // Accept rows without school_id only from the already school-scoped Edge Function.
-  adminStaffCache=rows.filter(t=>t&&(t.id||t.teacher_id||t.staff_id))
-   .map(t=>({...t,id:String(t.id||t.teacher_id||t.staff_id),school_id:String(t.school_id||school_id),full_name:adminStaffField(t,['full_name','teacher_full_name','staff_full_name','name','fullName']),email:adminStaffField(t,['email','email_address','teacher_email','staff_email']),phone:adminStaffField(t,['phone','phone_number','mobile','mobile_number','telephone','teacher_phone','staff_phone']),user_id:t.user_id||t.auth_user_id||t.authUserId||t.profile?.user_id||null}))
-   .filter(t=>t.full_name&&t.school_id===school_id);
+  adminStaffCache=(rows||[]).filter(t=>t&&String(t.school_id||school_id)===school_id)
+   .map(t=>({
+    ...t,
+    id:String(t.id||t.teacher_id||''),
+    school_id:String(t.school_id||school_id),
+    full_name:adminStaffField(t,['full_name','teacher_full_name','staff_full_name','name','fullName']),
+    email:adminStaffField(t,['email','email_address','teacher_email','staff_email']),
+    phone:adminStaffField(t,['phone','phone_number','mobile','mobile_number','telephone','teacher_phone','staff_phone']),
+    user_id:t.user_id||t.auth_user_id||t.authUserId||t.profile?.user_id||null
+   }))
+   .filter(t=>t.id&&t.full_name);
   if(!adminStaffCache.length){
-   sel.innerHTML='<option value="">No registered staff found for this school</option>';
-   message('adminStaffMsg','Hakuna majina ya watumishi yaliyopatikana kwa shule uliyochagua. Hakiki usajili wa walimu na school_id.','err');return;
+   sel.innerHTML='<option value="">No registered teachers found for this school</option>';
+   message('adminStaffMsg','Hakuna walimu waliopatikana kwenye school_teachers kwa shule hii. Hakiki school_id ya usajili wa Njile.','err');
+   return;
   }
   sel.innerHTML='<option value="">-- Select teacher full name --</option>'+adminStaffCache.map(t=>`<option value="${esc(t.id)}">${esc(t.full_name)}</option>`).join('');
   sel.disabled=false;
-  message('adminStaffMsg',`Majina ${adminStaffCache.length} yamepatikana kutoka ${source}. Chagua jina ili taarifa zijazwe.`, 'ok');
+  message('adminStaffMsg',`Majina ${adminStaffCache.length} yamepatikana kutoka ${source}. Chagua jina la mwalimu; Full Name, Email na Phone vitajazwa kutoka rekodi yake.`, 'ok');
  }catch(error){
   if(token!==adminStaffLoadToken)return;
   console.error('School staff loading failed:',error);
   sel.innerHTML='<option value="">Unable to load staff names</option>';
   message('adminStaffMsg','Imeshindikana kupakia majina: '+(error.message||String(error)),'err');
- }finally{if(token===adminStaffLoadToken)sel.disabled=false;}
+ }finally{
+  if(token===adminStaffLoadToken)sel.disabled=false;
+ }
 }
 async function preparePandeNjileAcademicAssignment(){
  const pandeId='033142db-aded-4c1f-8541-44a2c6a993f7';
@@ -2285,10 +2298,14 @@ $('adminExistingStaff')?.addEventListener('change',()=>{
  const selectedId=String($('adminExistingStaff').value||'');
  const t=adminStaffCache.find(x=>x.id===selectedId);
  if(!t){clearAdminStaffDetails();return;}
+ clearAdminStaffDetails();
  fillAdminStaffDetails(t);
- if(!t.email)message('adminStaffMsg','Jina limechaguliwa lakini rekodi ya mwalimu haina email. Hakiki email kwenye usajili wa walimu wa shule hii.','err');
- else if(!t.user_id)message('adminStaffMsg','Jina, email na simu zimejazwa pale zilipo kwenye usajili. Mwalimu huyu hana user_id ya akaunti ya kuingia; unganisha/fungua akaunti kwanza.','err');
- else message('adminStaffMsg','Jina, email na namba ya simu zimejazwa. Chagua jukumu na weka nenosiri la mwanzo.','ok');
+ const missing=[];
+ if(!t.email)missing.push('email');
+ if(!t.phone)missing.push('namba ya simu');
+ if(missing.length)message('adminStaffMsg','Jina limechaguliwa, lakini '+missing.join(' na ')+' haipo kwenye rekodi ya school_teachers. Jaza/kagua taarifa za mwalimu kwenye usajili wa shule.','err');
+ else if(!t.user_id)message('adminStaffMsg','Full Name, Email na Phone zimejazwa. Hata hivyo mwalimu hana user_id ya akaunti ya kuingia; fungua/unganisha akaunti yake kwanza.','err');
+ else message('adminStaffMsg','Full Name, Email na Phone zimejazwa kutoka rekodi ya mwalimu. Chagua Academic Office na weka password.','ok');
 });
 $('schoolSelect')?.addEventListener('change',async()=>{
  const mainSchool=$('schoolSelect').value,staffSchool=$('adminStaffSchool');
