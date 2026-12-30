@@ -233,7 +233,16 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
    <div id="adminPasswordMsg" class="message" role="status"></div>
    <hr>
    <h3>CHANGE ADMIN EMAIL</h3>
-   <p class="small">Email change is not connected yet. The currently deployed Supabase Function <strong>sync-admin-passwords</strong> changes passwords only; it does not change either email. Email changes need a separate secure Admin-only Edge Function before this control can safely update both accounts.</p>
+   <p class="small">Email change for the Admin accounts is not connected here.</p>
+   <hr>
+   <h3>CORRECT A TEACHER LOGIN EMAIL</h3>
+   <p class="small">Admin-only action. This corrects the existing teacher account email without creating a new user or changing the teacher, school, or user IDs. Confirm the new email with the teacher before proceeding.</p>
+   <div class="module-grid">
+    <div><label for="correctTeacherOldEmail">Current registered email</label><input id="correctTeacherOldEmail" type="email" value="enjoyshauli1@gmail.com" readonly></div>
+    <div><label for="correctTeacherNewEmail">Correct email</label><input id="correctTeacherNewEmail" type="email" value="enjoyshauri1@gmail.com" readonly></div>
+   </div>
+   <button id="correctTeacherEmailBtn" type="button" class="green">CORRECT ENJOY SHAULI TEACHER EMAIL</button>
+   <div id="correctTeacherEmailMsg" class="message" role="status"></div>
   </section>
   <div class="stats">
    <div class="stat">Shule<strong id="schoolCount">0</strong></div>
@@ -1196,6 +1205,45 @@ $('syncAdminPasswordBtn').addEventListener('click',async()=>{
   message('adminPasswordMsg','SUCCESS: Password ya Admin accounts zote mbili imebadilishwa. Tumia password mpya kuingia kwa email yoyote kati ya hizo mbili.','ok');
  }catch(e){message('adminPasswordMsg',e.message||'Imeshindikana kubadilisha password.','err');}
  finally{btn.disabled=false;btn.textContent='UPDATE PASSWORD FOR BOTH ADMIN EMAILS';}
+});
+
+$('correctTeacherEmailBtn').addEventListener('click', async () => {
+ const btn = $('correctTeacherEmailBtn');
+ clearMessage('correctTeacherEmailMsg');
+ try {
+  if (state.role !== 'admin' || !state.user) {
+   throw new Error('This action is available only to a signed-in System Administrator.');
+  }
+  const oldEmail = $('correctTeacherOldEmail').value.trim().toLowerCase();
+  const newEmail = $('correctTeacherNewEmail').value.trim().toLowerCase();
+  if (oldEmail !== 'enjoyshauli1@gmail.com' || newEmail !== 'enjoyshauri1@gmail.com') {
+   throw new Error('The email values do not match the approved correction.');
+  }
+  if (!window.confirm(
+   'Confirm that ENJOY SHAULI owns '+newEmail+' and has authorized this correction. Continue?'
+  )) return;
+
+  btn.disabled = true;
+  btn.textContent = 'CORRECTING TEACHER EMAIL...';
+  const { data, error } = await db.functions.invoke('admin-correct-teacher-email', {
+   body: {}
+  });
+  if (error) throw new Error(error.message || 'The Edge Function request failed.');
+  if (!data || data.success !== true) {
+   throw new Error(data?.error || 'The server did not confirm the email correction.');
+  }
+  message(
+   'correctTeacherEmailMsg',
+   'SUCCESS: ENJOY SHAULI email corrected to '+newEmail+'. The existing user ID and teacher records were retained. Ask the teacher to sign in with the corrected email.',
+   'ok'
+  );
+ } catch (e) {
+  console.error('TEACHER EMAIL CORRECTION:', e);
+  message('correctTeacherEmailMsg', e.message || 'Email correction failed. Check the Edge Function logs.', 'err');
+ } finally {
+  btn.disabled = false;
+  btn.textContent = 'CORRECT ENJOY SHAULI TEACHER EMAIL';
+ }
 });
 
 $('createTeacherAccountBtn').addEventListener('click',async()=>{
