@@ -1225,10 +1225,21 @@ $('correctTeacherEmailBtn').addEventListener('click', async () => {
 
   btn.disabled = true;
   btn.textContent = 'CORRECTING TEACHER EMAIL...';
+  // Call the newly deployed function using the exact deployed slug.
   const { data, error } = await db.functions.invoke('admin-correct-teacher-email', {
    body: {}
   });
-  if (error) throw new Error(error.message || 'The Edge Function request failed.');
+  if (error) {
+   let detail = error.message || 'The Edge Function request failed.';
+   // Supabase FunctionsHttpError may include the server response in context.
+   try {
+    if (error.context && typeof error.context.text === 'function') {
+     const responseText = await error.context.text();
+     if (responseText) detail += ' | Server response: ' + responseText;
+    }
+   } catch (_) {}
+   throw new Error(detail);
+  }
   if (!data || data.success !== true) {
    throw new Error(data?.error || 'The server did not confirm the email correction.');
   }
