@@ -828,7 +828,23 @@ function renderAcademicPreview(unlocked){
  const entries=Array.isArray(d.entries)?d.entries:[];
  const days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
  const rows=entries.map(e=>{const day=Number.isInteger(Number(e.day))?days[Number(e.day)]||e.day:(e.day_name||e.day_label||e.day||'');const period=Number(e.period)||0;const time=period?periodTimeRange(period):(e.time||e.period_time||e.time_range||'');return `<tr><td>${esc(day)}</td><td>${esc(time||e.period||'')}</td><td>${esc(e.class_name||e.class||e.stream||e.class_stream||'')}</td><td>${esc(e.subject_name||e.subject||'')}</td><td>${esc(e.teacher_name||e.teacher||'')}</td></tr>`;}).join('');
- $('academicScheduleOutput').innerHTML=`<p class="small">${unlocked?'The timetable is available for Academic Office review.':'Academic Office review copy. VIEW, DOWNLOAD and PRINT do not require payment verification in this account.'}</p><section class="print-sheet"><h2 style="text-align:center">RATIBA YA SHULE</h2><p class="print-subtitle">MWAKA WA MASOMO: ${esc(d.academic_year||'')}</p><table><thead><tr><th>SIKU</th><th>KIPINDI / MUDA</th><th>DARASA</th><th>SOMO</th><th>MWALIMU</th></tr></thead><tbody>${rows}</tbody></table></section>`;
+ $('academicScheduleOutput').innerHTML=`<p class="small">Academic Office review copy. DOWNLOAD and PRINT are enabled only after the Admin Mkuu confirms payment using AFTER PAID.</p><section class="print-sheet"><h2 style="text-align:center">RATIBA YA SHULE</h2><p class="print-subtitle">MWAKA WA MASOMO: ${esc(d.academic_year||'')}</p><table><thead><tr><th>SIKU</th><th>KIPINDI / MUDA</th><th>DARASA</th><th>SOMO</th><th>MWALIMU</th></tr></thead><tbody>${rows}</tbody></table></section>`;
+}
+async function academicHasPaidAccess(){
+ if(state.role!=='academic')return true;
+ const sid=academicAccount?.school_id;if(!sid)return false;
+ const [{data:payment,error:paymentError},{data:publishedRows,error:publishedError}]=await Promise.all([
+  db.from('school_timetable_payments').select('id,status,amount_tzs').eq('school_id',sid).eq('status','approved').eq('amount_tzs',20000).order('verified_at',{ascending:false}).limit(1).maybeSingle(),
+  db.from('school_timetables').select('id,payment_id,settings,workflow_status').eq('school_id',sid).eq('workflow_status','published').limit(30)
+ ]);
+ if(paymentError||publishedError){console.warn('Academic payment access check:',paymentError?.message||publishedError?.message);return false;}
+ return !!payment&&(publishedRows||[]).some(row=>row.payment_id===payment.id&&row.settings?.published===true&&String(row.settings?.approval_status||'').toLowerCase()==='approved');
+}
+function showAcademicPaymentNotConfirmed(action){
+ const notice='ADMIN HAS NOT CONFIRMED YOUR PAYMENT. PLEASE COMMUNICATE WITH THE ADMIN MKUU BEFORE YOU '+action+' THE TIMETABLE.';
+ ['printMsg','viewMsg'].forEach(id=>{const el=$(id);if(el){el.textContent=notice;el.className='message err';}});
+ const academicStatus=$('academicStatus');if(academicStatus){academicStatus.textContent=notice;academicStatus.className='message err';}
+ alert('ADMIN HAS NOT CONFIRMED YOUR PAYMENT. PLEASE COMMUNICATE WITH THE ADMIN MKUU.');
 }
 async function academicCorrectTimetable(){
  const d=academicPortalTimetable;if(!d)throw new Error('There is no timetable available to confirm.');
@@ -1712,7 +1728,8 @@ function getViewTimetableHtml(){
  if(!target)throw new Error('Select a class/stream or teacher first.');
  return timetableTable(type,target,dc,pc);
 }
-function downloadViewTimetable(){
+async function downloadViewTimetable(){
+ if(state.role==='academic'&&!(await academicHasPaidAccess())){showAcademicPaymentNotConfirmed('DOWNLOAD');return;}
  try{
   const content=getViewTimetableHtml(),type=$('viewType').value,target=$('viewTarget').value;
   const schoolName=state.schools.find(x=>x.id===schoolId())?.school_name||'School';
@@ -1722,10 +1739,12 @@ function downloadViewTimetable(){
   const blob=new Blob([file],{type:'text/html;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=(schoolName+'_'+targetName+'_Timetable_'+($('academicYear').value||'')).replace(/[^a-z0-9_-]+/gi,'_')+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);message('viewMsg','Timetable downloaded successfully.','ok');
  }catch(e){message('viewMsg',e.message,'err');}
 }
-function printViewTimetable(){
+async function printViewTimetable(){
+ if(state.role==='academic'&&!(await academicHasPaidAccess())){showAcademicPaymentNotConfirmed('PRINT');return;}
  try{$('timetableOutput').innerHTML=getViewTimetableHtml();window.print();}catch(e){message('viewMsg',e.message,'err');}
 }
-function printTimetable(){
+async function printTimetable(){
+ if(state.role==='academic'&&!(await academicHasPaidAccess())){showAcademicPaymentNotConfirmed('PRINT');return;}
  if(!state.timetable.length){message('printMsg','Tengeneza ratiba kwanza kwenye kichupo cha Generate Timetable.','err');return;}
  const scope=$('printScope').value,target=$('printTarget').value,dc=Number($('daysPerWeek').value),pc=Number($('periodsPerDay').value);
  let html='';
@@ -1740,7 +1759,8 @@ function getSelectedTimetableHtml(){
  if(!target)throw new Error(scope==='class'?'Select darasa/mkondo wa kupakua.':'Select mwalimu wa kupakua.');
  return timetableTable(scope,target,dc,pc);
 }
-function downloadTimetable(){
+async function downloadTimetable(){
+ if(state.role==='academic'&&!(await academicHasPaidAccess())){showAcademicPaymentNotConfirmed('DOWNLOAD');return;}
  try{
   const content=getSelectedTimetableHtml();
   const schoolName=state.schools.find(x=>x.id===schoolId())?.school_name||'Ratiba';
