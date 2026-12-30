@@ -2184,35 +2184,25 @@ let adminStaffCache=[];
 async function loadAdminExistingStaff(){
  const staffSchool=$('adminStaffSchool'),mainSchool=$('schoolSelect'),sel=$('adminExistingStaff');
  if(!sel)return;
- // Prefer the explicit Staff & Role Management school; use Active School only as fallback.
- let school_id=String(staffSchool?.value||mainSchool?.value||'').trim();
+ const school_id=String(staffSchool?.value||mainSchool?.value||'').trim();
  if(!school_id){sel.innerHTML='<option value="">Select school first</option>';adminStaffCache=[];return;}
  if(staffSchool&&staffSchool.value!==school_id)staffSchool.value=school_id;
  sel.innerHTML='<option value="">Loading staff names...</option>';
  $('adminStaffName').value='';$('adminStaffEmail').value='';$('adminStaffPhone').value='';
  adminStaffCache=[];
  try{
-  // Query the same school_teachers table used by School Management.
-  const {data,error}=await db.from('school_teachers').select('id,school_id,full_name,email,phone,user_id,staff_id').eq('school_id',school_id).order('full_name',{ascending:true});
-  if(error)throw error;
-  adminStaffCache=(data||[]).filter(t=>t.id&&String(t.school_id)===school_id&&String(t.full_name||'').trim());
-  // If the main School Management panel has already loaded this school's teachers,
-  // use that verified in-page dataset as a fallback if the direct query returned none.
-  if(!adminStaffCache.length&&String(mainSchool?.value||'')===school_id&&Array.isArray(state.teachers)){
-   adminStaffCache=state.teachers.filter(t=>t.id&&String(t.full_name||'').trim()).map(t=>({...t,school_id}));
-  }
-  if(!adminStaffCache.length){sel.innerHTML='<option value="">No staff found for this school</option>';message('adminStaffMsg','Hakuna majina yaliyopatikana kwa shule hii kwenye school_teachers. Hakiki kama walimu wamesajiliwa chini ya school_id hii.','err');return;}
+  const {data,error}=await db.functions.invoke('admin-list-school-staff',{body:{school_id}});
+  if(error)throw new Error(error.message||'Edge Function request failed.');
+  if(data?.error)throw new Error(data.error);
+  if(data?.success!==true||!Array.isArray(data.staff))throw new Error('Edge Function returned an unexpected response.');
+  adminStaffCache=data.staff.filter(t=>t.id&&String(t.school_id)===school_id&&String(t.full_name||'').trim());
+  if(!adminStaffCache.length){sel.innerHTML='<option value="">No staff found for this school</option>';message('adminStaffMsg','Hakuna wafanyakazi wenye majina yaliyosajiliwa kwenye shule hii.','err');return;}
   sel.innerHTML='<option value="">-- Select staff full name --</option>'+adminStaffCache.map(t=>`<option value="${esc(t.id)}">${esc(t.full_name)}</option>`).join('');
-  clearMessage('adminStaffMsg');
+  message('adminStaffMsg',`Majina ${adminStaffCache.length} yamepatikana. Chagua jina ili Email na Phone zijazwe.`, 'ok');
  }catch(error){
-  console.error('loadAdminExistingStaff failed:',error);
-  // Use already-loaded teacher rows only when they belong to the selected Active School.
-  if(String(mainSchool?.value||'')===school_id&&Array.isArray(state.teachers)&&state.teachers.length){
-   adminStaffCache=state.teachers.filter(t=>t.id&&String(t.full_name||'').trim()).map(t=>({...t,school_id}));
-   if(adminStaffCache.length){sel.innerHTML='<option value="">-- Select staff full name --</option>'+adminStaffCache.map(t=>`<option value="${esc(t.id)}">${esc(t.full_name)}</option>`).join('');message('adminStaffMsg','Majina yameletwa kutoka kwenye orodha ya walimu iliyopakiwa tayari.','ok');return;}
-  }
-  sel.innerHTML='<option value="">Failed to load staff — see message below</option>';
-  message('adminStaffMsg','Imeshindikana kusoma majina kutoka school_teachers: '+(error.message||String(error)),'err');
+  console.error('admin-list-school-staff failed:',error);
+  sel.innerHTML='<option value="">Failed to load staff names</option>';
+  message('adminStaffMsg','Imeshindikana kupakia majina kupitia Edge Function: '+(error.message||String(error))+' Hakiki deployment na ruhusa za Admin.','err');
  }
 }
 function setAdminStaffMode(){
