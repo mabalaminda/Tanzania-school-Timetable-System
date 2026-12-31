@@ -2267,15 +2267,14 @@ async function loadAdminExistingStaff(){
    rows=state.teachers.map(t=>({...t,school_id:t.school_id||school_id}));
    source='already-loaded school teacher register';
   }
-  // Only use the secure server endpoint when no same-school browser cache is
-  // available. Do not let its historical "$ is not defined" bug block the picker.
+  // Do not call the legacy admin-list-school-staff Edge Function here.
+  // That deployed function is the source of the "$ is not defined" exception.
+  // The picker reads only this school's school_teachers rows or the already
+  // loaded same-school register. If RLS blocks the direct query, show the
+  // actual database permission error instead of masking it with the broken
+  // Edge Function.
   if(!rows.length && directError){
-   const result=await db.functions.invoke('admin-list-school-staff',{body:{school_id}});
-   if(result.error)throw new Error('School teacher register: '+directError.message+'; staff service: '+result.error.message);
-   if(result.data?.error)throw new Error(result.data.error);
-   const payload=result.data;
-   rows=Array.isArray(payload)?payload:(Array.isArray(payload?.staff)?payload.staff:(Array.isArray(payload?.data?.staff)?payload.data.staff:[]));
-   source='secure staff service';
+   throw new Error('Imeshindikana kusoma walimu wa shule hii kutoka school_teachers: '+directError.message+'. Hakiki RLS policy ya System Admin kwenye public.school_teachers.');
   }
   if(token!==adminStaffLoadToken)return;
   adminStaffCache=(rows||[]).filter(t=>t&&String(t.school_id||school_id)===school_id)
@@ -2291,8 +2290,7 @@ async function loadAdminExistingStaff(){
    .filter(t=>t.id&&t.full_name);
   if(!adminStaffCache.length){
    sel.innerHTML='<option value="">No registered teachers found for this school</option>';
-   const detail=directError?' Database: '+directError.message:'';
-   message('adminStaffMsg','Hakuna walimu waliopatikana kwenye teacher register ya shule hii.'+detail,'err');
+   message('adminStaffMsg','Hakuna walimu waliopatikana kwenye teacher register ya shule hii. Hakiki kuwa shule sahihi imechaguliwa na kuwa rekodi zipo kwenye public.school_teachers.','err');
    return;
   }
   sel.innerHTML='<option value="">-- Select staff member --</option>'+adminStaffCache.map(t=>{
