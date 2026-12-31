@@ -570,6 +570,36 @@ const SUPABASE_ANON_KEY = 'sb_publishable_Xz-B3XLqMZrLxdVtI3vytw_ZpEAlD_6';
  });
 const $ = id => document.getElementById(id);
 const state = {user:null, role:null, teacherAccount:null, schools:[], teachers:[], teacherAccounts:[], subjects:[], classes:[], requirements:[], assignments:[], timetable:[], drafts:[], currentDraftId:null, approvedDraftId:null, draftSequence:0,paymentRequests:[]};
+// Early delegated handler: keeps Staff & Role Management usable even if a later
+// dashboard initializer fails before its local event listeners are registered.
+document.addEventListener('click', async (event) => {
+ const target = event.target?.closest?.('#adminLoadStaffBtn');
+ if (!target) return;
+ event.preventDefault();
+ event.stopImmediatePropagation();
+ const schoolEl = $('adminStaffSchool');
+ const mainSchoolEl = $('schoolSelect');
+ const selectedSchool = String(schoolEl?.value || mainSchoolEl?.value || '').trim();
+ if (!selectedSchool) {
+  if (typeof message === 'function') message('adminStaffMsg', 'Chagua shule kwanza kabla ya kupakia majina.', 'err');
+  else window.alert('Chagua shule kwanza kabla ya kupakia majina.');
+  return;
+ }
+ if (schoolEl) schoolEl.value = selectedSchool;
+ target.disabled = true;
+ target.textContent = 'LOADING STAFF NAMES...';
+ try {
+  await loadAdminExistingStaff();
+ } catch (error) {
+  console.error('Delegated LOAD STAFF NAMES failed:', error);
+  if (typeof message === 'function') message('adminStaffMsg', 'Imeshindikana kupakia majina: ' + (error?.message || String(error)), 'err');
+  else window.alert(error?.message || String(error));
+ } finally {
+  target.disabled = false;
+  target.textContent = 'LOAD STAFF NAMES';
+ }
+}, true);
+
 let academicAccount=null;
 let headmasterAccount=null;
 let academicPortalTimetable=null;
@@ -2285,16 +2315,7 @@ function setAdminStaffMode(){
 }
 $('adminStaffMode')?.addEventListener('change',()=>{setAdminStaffMode();if($('adminStaffMode').value==='existing')loadAdminExistingStaff();});
 $('adminStaffSchool')?.addEventListener('change',()=>loadAdminExistingStaff());
-$('adminLoadStaffBtn')?.addEventListener('click',async()=>{
- const btn=$('adminLoadStaffBtn');
- const selected=String($('adminStaffSchool')?.value||$('schoolSelect')?.value||'').trim();
- if(!selected){message('adminStaffMsg','Chagua shule kwanza kabla ya kupakia majina.','err');return;}
- if($('adminStaffSchool'))$('adminStaffSchool').value=selected;
- btn.disabled=true;btn.textContent='LOADING STAFF NAMES...';
- try{await loadAdminExistingStaff();}
- catch(err){console.error('LOAD STAFF NAMES failed:',err);message('adminStaffMsg','Imeshindikana kupakia majina: '+(err?.message||String(err)),'err');}
- finally{btn.disabled=false;btn.textContent='LOAD STAFF NAMES';}
-});
+// LOAD STAFF NAMES is handled by the early delegated click listener above.
 $('adminExistingStaff')?.addEventListener('change',()=>{
  const selectedId=String($('adminExistingStaff').value||'');
  const t=adminStaffCache.find(x=>x.id===selectedId);
