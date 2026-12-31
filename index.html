@@ -2219,7 +2219,7 @@ $('academicRegisterTeacherBtn')?.addEventListener('click',async()=>{
 });
 let adminStaffCache=[];
 let adminStaffLoadToken=0;
-const staffEl=id=>document.getElementById(id);
+function staffEl(id){ return document.getElementById(id); }
 function clearAdminStaffDetails(){
  ['adminStaffName','adminStaffEmail','adminStaffPhone'].forEach(id=>{const el=staffEl(id);if(el)el.value='';});
 }
