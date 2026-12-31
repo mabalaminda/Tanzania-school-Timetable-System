@@ -357,7 +357,7 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
  
   <section class="panel no-print" id="adminStaffRolePanel">
    <h2>STAFF &amp; ROLE MANAGEMENT</h2>
-   <p class="small">Hapa Admin Mkuu anasimamia roles za Academic Office na School Administrator. Kwa kufungua akaunti za walimu wa kawaida, tumia TEACHER ACCOUNTS kwenye Usajili wa Walimu; unaweza kusajili mwalimu mpya na kisha kumfungulia login bila kumpa role ya Academic Office.</p>
+   <p class="small">Hapa Admin Mkuu anasimamia roles tatu tofauti: Academic Office, School Administrator na Headmaster/Headmistress. Kwa kufungua akaunti za walimu wa kawaida, tumia TEACHER ACCOUNTS kwenye Usajili wa Walimu; unaweza kusajili mwalimu mpya na kisha kumfungulia login bila kumpa role ya Academic Office.</p>
    <div class="module-grid">
     <div><label for="adminStaffSchool">School</label><select id="adminStaffSchool"><option value="">Select school</option></select></div>
     <div><label for="adminStaffMode">Staff source *</label><select id="adminStaffMode"><option value="existing">Choose an already registered teacher</option><option value="new">Register a new staff member</option></select></div>
@@ -365,7 +365,7 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
     <div id="adminStaffNameWrap"><label for="adminStaffName">Full Name *</label><input id="adminStaffName" autocomplete="name"></div>
     <div><label for="adminStaffEmail">Email *</label><input id="adminStaffEmail" type="email" autocomplete="email"></div>
     <div><label for="adminStaffPhone">Phone Number</label><input id="adminStaffPhone" type="tel"></div>
-    <div><label for="adminStaffRole">Role *</label><select id="adminStaffRole"><option value="academic">Academic Office</option><option value="school_admin">School Administrator</option></select></div>
+    <div><label for="adminStaffRole">Role *</label><select id="adminStaffRole"><option value="academic">Academic Office</option><option value="school_admin">School Administrator</option><option value="headmaster">Headmaster / Headmistress</option></select></div>
     <div id="adminStaffPasswordWrap"><label for="adminStaffPassword">Set Password (at least 8 characters) *</label><input id="adminStaffPassword" type="password" minlength="8" autocomplete="new-password"></div>
    </div>
    <button id="adminRegisterStaffBtn" type="button">ASSIGN ROLE TO SELECTED STAFF</button>
@@ -2329,7 +2329,7 @@ $('adminExistingStaff')?.addEventListener('change',()=>{
  if(!t.phone)missing.push('namba ya simu');
  if(missing.length)message('adminStaffMsg','Jina limechaguliwa, lakini '+missing.join(' na ')+' haipo kwenye rekodi ya school_teachers. Jaza/kagua taarifa za mwalimu kwenye usajili wa shule.','err');
  else if(!t.user_id)message('adminStaffMsg','Full Name, Email na Phone zimejazwa. Hata hivyo mwalimu hana user_id ya akaunti ya kuingia; fungua/unganisha akaunti yake kwanza.','err');
- else message('adminStaffMsg','Full Name, Email na Phone zimejazwa kutoka rekodi ya mwalimu. Chagua Academic Office na weka password.','ok');
+ else message('adminStaffMsg','Full Name, Email na Phone zimejazwa kutoka rekodi ya mwalimu. Chagua role unayotaka na weka password.','ok');
 });
 $('schoolSelect')?.addEventListener('change',async()=>{
  const mainSchool=$('schoolSelect').value,staffSchool=$('adminStaffSchool');
@@ -2339,10 +2339,10 @@ setAdminStaffMode();
 $('adminRegisterStaffBtn')?.addEventListener('click',async()=>{
  const btn=$('adminRegisterStaffBtn');btn.disabled=true;clearMessage('adminStaffMsg');
  try{
-  if(state.role!=='admin')throw new Error('Only the System Admin can assign Academic Office or School Administrator roles.');
+  if(state.role!=='admin')throw new Error('Only the System Admin can assign Academic Office, School Administrator or Headmaster/Headmistress roles.');
   const school_id=$('adminStaffSchool').value,mode=$('adminStaffMode').value,full_name=$('adminStaffName').value.trim(),email=$('adminStaffEmail').value.trim().toLowerCase(),phone=$('adminStaffPhone').value.trim(),role=$('adminStaffRole').value,initial_password=$('adminStaffPassword').value;
   if(!school_id)throw new Error('Select a school first.');
-  if(!['academic','school_admin'].includes(role))throw new Error('Invalid school staff role.');
+  if(!['academic','school_admin','headmaster'].includes(role))throw new Error('Invalid school staff role.');
   if(mode==='existing'){
    const teacher=adminStaffCache.find(t=>t.id===String($('adminExistingStaff').value||''));if(!teacher)throw new Error('Choose an existing staff member.');
    if(!teacher.user_id)throw new Error('This staff record is not linked to a login account. Create or link its teacher account first; no duplicate account will be created.');
