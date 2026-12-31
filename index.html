@@ -75,17 +75,23 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
 .newyear-title{font-size:clamp(21px,4vw,36px);line-height:1.15;font-weight:900;letter-spacing:1px;color:#fff5d6;text-shadow:0 0 5px #fff,0 0 12px #f7c85b,0 0 23px #d99a20;animation:newyearGlow 2.4s ease-in-out infinite}
 .newyear-title span{color:#ffd45c}
 .newyear-subtitle{margin-top:8px;font-size:clamp(11px,1.8vw,14px);font-weight:700;letter-spacing:.5px;color:#ffe8b0}
-.newyear-stars{margin-top:7px;color:#ffd76b;letter-spacing:7px;font-size:15px;animation:newyearTwinkle 1.8s ease-in-out infinite}
+.newyear-stars{margin-top:7px;color:#fff0a6;letter-spacing:7px;font-size:17px;animation:newyearStarGlow 1.35s ease-in-out infinite;text-shadow:0 0 5px #fff,0 0 12px #ffd700,0 0 22px #ffae00}
+.newyear-credit{color:#fff4d1;letter-spacing:.8px;font-size:clamp(10px,1.6vw,13px);line-height:1.55}
+.newyear-credit strong{display:inline-block;color:#ffd45c;font-size:1.3em;letter-spacing:2px;text-shadow:0 0 9px #f0ae25}
+.newyear-music{position:relative;z-index:3;margin-top:9px;padding:7px 13px;border:1px solid #f5d477;border-radius:999px;background:linear-gradient(135deg,#f8df9a,#c88a19);color:#3b090d;font-size:10px;font-weight:900;letter-spacing:.6px;cursor:pointer;box-shadow:0 0 12px rgba(255,215,100,.45)}
+.newyear-music:disabled{opacity:.7;cursor:wait}
+
 .newyear-flower{position:relative;z-index:2;white-space:nowrap;font-size:clamp(25px,5vw,43px);filter:drop-shadow(0 0 7px rgba(255,210,105,.65));animation:newyearSway 3.2s ease-in-out infinite;transform-origin:50% 80%}
 .flower-right{animation-delay:-1.6s}
 .newyear-sparkles{position:absolute;inset:0;z-index:1;pointer-events:none;color:#ffe18a}
-.newyear-sparkles span{position:absolute;font-size:16px;animation:newyearTwinkle 1.7s ease-in-out infinite}
+.newyear-sparkles span{position:absolute;font-size:18px;color:#fff4b8;animation:newyearStarGlow 1.35s ease-in-out infinite;text-shadow:0 0 5px #fff,0 0 12px #ffd700,0 0 22px #ffae00}
 .newyear-sparkles span:nth-child(1){left:9%;top:17%}.newyear-sparkles span:nth-child(2){left:25%;top:72%;animation-delay:.4s}.newyear-sparkles span:nth-child(3){left:43%;top:12%;animation-delay:.8s}.newyear-sparkles span:nth-child(4){right:12%;top:20%;animation-delay:1.1s}.newyear-sparkles span:nth-child(5){right:28%;bottom:12%;animation-delay:.6s}.newyear-sparkles span:nth-child(6){right:45%;bottom:8%;animation-delay:1.3s}
 @keyframes newyearGlow{0%,100%{text-shadow:0 0 4px #fff,0 0 10px #f7c85b,0 0 17px #d99a20}50%{text-shadow:0 0 8px #fff,0 0 18px #ffe18a,0 0 30px #f0ae25}}
 @keyframes newyearTwinkle{0%,100%{opacity:.45;transform:scale(.82)}50%{opacity:1;transform:scale(1.2)}}
+@keyframes newyearStarGlow{0%,100%{opacity:.72;filter:brightness(1);text-shadow:0 0 4px #fff,0 0 9px #ffd700,0 0 15px #ffae00}50%{opacity:1;filter:brightness(1.8);text-shadow:0 0 8px #fff,0 0 18px #ffe66d,0 0 30px #ffae00}}
 @keyframes newyearSway{0%,100%{transform:rotate(-5deg) translateY(0)}50%{transform:rotate(5deg) translateY(-4px)}}
 @media(max-width:520px){.newyear-2027{padding:13px 9px;min-height:116px;gap:3px}.newyear-flower{font-size:25px}.newyear-kicker{letter-spacing:2px}.newyear-title{letter-spacing:0}.newyear-subtitle{max-width:220px;margin-left:auto;margin-right:auto}}
-@media(prefers-reduced-motion:reduce){.newyear-title,.newyear-stars,.newyear-flower,.newyear-sparkles span{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.newyear-title,.newyear-flower{animation:none!important}.newyear-stars,.newyear-sparkles span{animation:newyearStarGlow 1.8s ease-in-out infinite!important}}
 
 </style>
 </head>
@@ -120,8 +126,10 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
  <div class="newyear-message">
   <div class="newyear-kicker">✦ A NEW BEGINNING ✦</div>
   <div class="newyear-title">HAPPY NEW YEAR <span>2027</span></div>
-  <div class="newyear-subtitle">Wishing You Success, Peace &amp; Prosperity</div>
+  <div class="newyear-subtitle newyear-credit">ADMINISTRATOR &amp; CREATOR (PROGRAMMER)<br><strong>MABALA MINDA</strong></div>
+  <div class="newyear-subtitle">Wishes You a Happy New Year 2027!</div>
   <div class="newyear-stars" aria-hidden="true">✨ ❈ ✨ ❈ ✨</div>
+  <button type="button" class="newyear-music" data-newyear-music aria-label="Play the New Year celebration tune twice">▶ PLAY CELEBRATION MUSIC</button>
  </div>
  <div class="newyear-flower flower-right" aria-hidden="true">🌺🌹</div>
 </div>
@@ -232,8 +240,10 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
  <div class="newyear-message">
   <div class="newyear-kicker">✦ A NEW BEGINNING ✦</div>
   <div class="newyear-title">HAPPY NEW YEAR <span>2027</span></div>
-  <div class="newyear-subtitle">Wishing You Success, Peace &amp; Prosperity</div>
+  <div class="newyear-subtitle newyear-credit">ADMINISTRATOR &amp; CREATOR (PROGRAMMER)<br><strong>MABALA MINDA</strong></div>
+  <div class="newyear-subtitle">Wishes You a Happy New Year 2027!</div>
   <div class="newyear-stars" aria-hidden="true">✨ ❈ ✨ ❈ ✨</div>
+  <button type="button" class="newyear-music" data-newyear-music aria-label="Play the New Year celebration tune twice">▶ PLAY CELEBRATION MUSIC</button>
  </div>
  <div class="newyear-flower flower-right" aria-hidden="true">🌺🌹</div>
 </div>
@@ -295,8 +305,10 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
  <div class="newyear-message">
   <div class="newyear-kicker">✦ A NEW BEGINNING ✦</div>
   <div class="newyear-title">HAPPY NEW YEAR <span>2027</span></div>
-  <div class="newyear-subtitle">Wishing You Success, Peace &amp; Prosperity</div>
+  <div class="newyear-subtitle newyear-credit">ADMINISTRATOR &amp; CREATOR (PROGRAMMER)<br><strong>MABALA MINDA</strong></div>
+  <div class="newyear-subtitle">Wishes You a Happy New Year 2027!</div>
   <div class="newyear-stars" aria-hidden="true">✨ ❈ ✨ ❈ ✨</div>
+  <button type="button" class="newyear-music" data-newyear-music aria-label="Play the New Year celebration tune twice">▶ PLAY CELEBRATION MUSIC</button>
  </div>
  <div class="newyear-flower flower-right" aria-hidden="true">🌺🌹</div>
 </div>
@@ -311,8 +323,10 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
  <div class="newyear-message">
   <div class="newyear-kicker">✦ A NEW BEGINNING ✦</div>
   <div class="newyear-title">HAPPY NEW YEAR <span>2027</span></div>
-  <div class="newyear-subtitle">Wishing You Success, Peace &amp; Prosperity</div>
+  <div class="newyear-subtitle newyear-credit">ADMINISTRATOR &amp; CREATOR (PROGRAMMER)<br><strong>MABALA MINDA</strong></div>
+  <div class="newyear-subtitle">Wishes You a Happy New Year 2027!</div>
   <div class="newyear-stars" aria-hidden="true">✨ ❈ ✨ ❈ ✨</div>
+  <button type="button" class="newyear-music" data-newyear-music aria-label="Play the New Year celebration tune twice">▶ PLAY CELEBRATION MUSIC</button>
  </div>
  <div class="newyear-flower flower-right" aria-hidden="true">🌺🌹</div>
 </div>
@@ -1150,7 +1164,48 @@ $('teacherDownloadBtn').addEventListener('click',async()=>{
  if(!(await teacherHasPaidAccess())){showTeacherPaymentPrompt('DOWNLOAD');return;}
  const content=$('teacherScheduleOutput').innerHTML;if(!content||!content.includes('print-sheet')){message('teacherScheduleMessage','Bonyeza VIEW kwanza ili kuonyesha ratiba.','err');return;}
  const css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n');
- const blob=new Blob([`<!doctype html><html><head><meta charset="utf-8"><title>School Timetable</title><style>${css}body{background:white;padding:16px}.print-sheet{display:block!important}</style></head><body>${content}</body></html>`],{type:'text/html;charset=utf-8'});
+ const blob=new Blob([`<!doctype html><html><head><meta charset="utf-8"><title>School Timetable</title><style>${css}body{background:white;padding:16px}.print-sheet{display:block!important}</style></head><body>${content}
+
+<!-- NEW YEAR 2027 AUTO-EXPIRY: visible through 28 February 2027 (Tanzania time) -->
+<script>
+(function () {
+  'use strict';
+  function updateNewYearBanners() {
+    try {
+      // Use Tanzania local calendar date so the banner expires at the start of 1 March 2027.
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Africa/Dar_es_Salaam',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).formatToParts(new Date());
+      const dateParts = {};
+      parts.forEach(part => { if (part.type !== 'literal') dateParts[part.type] = part.value; });
+      const today = dateParts.year + '-' + dateParts.month + '-' + dateParts.day;
+      const showBanner = today <= '2027-02-28';
+      document.querySelectorAll('.newyear-2027').forEach(banner => {
+        banner.hidden = !showBanner;
+        banner.setAttribute('aria-hidden', showBanner ? 'false' : 'true');
+      });
+    } catch (error) {
+      // Fail safely: keep the banner visible if the browser cannot read the timezone.
+      document.querySelectorAll('.newyear-2027').forEach(banner => {
+        banner.hidden = false;
+        banner.removeAttribute('aria-hidden');
+      });
+    }
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', updateNewYearBanners, { once: true });
+  } else {
+    updateNewYearBanners();
+  }
+  // Recheck after the page remains open across midnight.
+  window.setInterval(updateNewYearBanners, 60 * 60 * 1000);
+})();
+</script>
+
+</body></html>`],{type:'text/html;charset=utf-8'});
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='School_Timetable.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
 });
 function showTeacherPaymentPrompt(action){
@@ -1859,7 +1914,48 @@ function downloadViewTimetable(){
   const schoolName=state.schools.find(x=>x.id===schoolId())?.school_name||'School';
   const targetName=type==='class'?(state.classes.find(x=>x.id===target)?classLabel(state.classes.find(x=>x.id===target)):'Class-Stream'):(type==='teacher'?(state.teachers.find(x=>x.id===target)?.full_name||'Teacher'):'Whole-School');
   const css=[...document.querySelectorAll('style')].map(x=>x.innerHTML).join('\n');
-  const file='<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(schoolName)+' Timetable</title><style>'+css+' body{padding:18px;background:#fff}.print-sheet{display:block!important;page-break-after:always}</style></head><body>'+content+'</body></html>';
+  const file='<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(schoolName)+' Timetable</title><style>'+css+' body{padding:18px;background:#fff}.print-sheet{display:block!important;page-break-after:always}</style></head><body>'+content+'
+
+<!-- NEW YEAR 2027 AUTO-EXPIRY: visible through 28 February 2027 (Tanzania time) -->
+<script>
+(function () {
+  'use strict';
+  function updateNewYearBanners() {
+    try {
+      // Use Tanzania local calendar date so the banner expires at the start of 1 March 2027.
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Africa/Dar_es_Salaam',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).formatToParts(new Date());
+      const dateParts = {};
+      parts.forEach(part => { if (part.type !== 'literal') dateParts[part.type] = part.value; });
+      const today = dateParts.year + '-' + dateParts.month + '-' + dateParts.day;
+      const showBanner = today <= '2027-02-28';
+      document.querySelectorAll('.newyear-2027').forEach(banner => {
+        banner.hidden = !showBanner;
+        banner.setAttribute('aria-hidden', showBanner ? 'false' : 'true');
+      });
+    } catch (error) {
+      // Fail safely: keep the banner visible if the browser cannot read the timezone.
+      document.querySelectorAll('.newyear-2027').forEach(banner => {
+        banner.hidden = false;
+        banner.removeAttribute('aria-hidden');
+      });
+    }
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', updateNewYearBanners, { once: true });
+  } else {
+    updateNewYearBanners();
+  }
+  // Recheck after the page remains open across midnight.
+  window.setInterval(updateNewYearBanners, 60 * 60 * 1000);
+})();
+</script>
+
+</body></html>';
   const blob=new Blob([file],{type:'text/html;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=(schoolName+'_'+targetName+'_Timetable_'+($('academicYear').value||'')).replace(/[^a-z0-9_-]+/gi,'_')+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);message('viewMsg','Timetable downloaded successfully.','ok');
  }catch(e){message('viewMsg',e.message,'err');}
 }
@@ -1889,7 +1985,48 @@ function downloadTimetable(){
   const target=scope==='class'?(state.classes.find(x=>x.id===$('printTarget').value)?classLabel(state.classes.find(x=>x.id===$('printTarget').value)):'Darasa'):(scope==='teacher'?(state.teachers.find(x=>x.id===$('printTarget').value)?.full_name||'Mwalimu'):'Shule-zima');
   const safeName=(schoolName+'_'+target+'_Ratiba_'+($('academicYear').value||'')).replace(/[^a-z0-9_-]+/gi,'_');
   const css=[...document.querySelectorAll('style')].map(x=>x.innerHTML).join('\n');
-  const file='<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(schoolName)+' - Ratiba</title><style>'+css+' body{padding:18px;background:#fff} .print-sheet{display:block!important;page-break-after:always}</style></head><body>'+content+'</body></html>';
+  const file='<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(schoolName)+' - Ratiba</title><style>'+css+' body{padding:18px;background:#fff} .print-sheet{display:block!important;page-break-after:always}</style></head><body>'+content+'
+
+<!-- NEW YEAR 2027 AUTO-EXPIRY: visible through 28 February 2027 (Tanzania time) -->
+<script>
+(function () {
+  'use strict';
+  function updateNewYearBanners() {
+    try {
+      // Use Tanzania local calendar date so the banner expires at the start of 1 March 2027.
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Africa/Dar_es_Salaam',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).formatToParts(new Date());
+      const dateParts = {};
+      parts.forEach(part => { if (part.type !== 'literal') dateParts[part.type] = part.value; });
+      const today = dateParts.year + '-' + dateParts.month + '-' + dateParts.day;
+      const showBanner = today <= '2027-02-28';
+      document.querySelectorAll('.newyear-2027').forEach(banner => {
+        banner.hidden = !showBanner;
+        banner.setAttribute('aria-hidden', showBanner ? 'false' : 'true');
+      });
+    } catch (error) {
+      // Fail safely: keep the banner visible if the browser cannot read the timezone.
+      document.querySelectorAll('.newyear-2027').forEach(banner => {
+        banner.hidden = false;
+        banner.removeAttribute('aria-hidden');
+      });
+    }
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', updateNewYearBanners, { once: true });
+  } else {
+    updateNewYearBanners();
+  }
+  // Recheck after the page remains open across midnight.
+  window.setInterval(updateNewYearBanners, 60 * 60 * 1000);
+})();
+</script>
+
+</body></html>';
   const blob=new Blob([file],{type:'text/html;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=safeName+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);clearMessage('printMsg');message('printMsg','Ratiba imepakuliwa. Unaweza kuifungua kwenye simu/kompyuta au kuichapisha.','ok');
  }catch(e){message('printMsg',e.message,'err');}
 }
@@ -2447,5 +2584,91 @@ $('adminRegisterStaffBtn')?.addEventListener('click',async()=>{
 });
 let examMarksRealtime=null;function startExamMarksRealtime(schoolIdValue,host){if(examMarksRealtime){db.removeChannel(examMarksRealtime);examMarksRealtime=null;}examMarksRealtime=db.channel('exam-marks-'+schoolIdValue).on('postgres_changes',{event:'*',schema:'public',table:'school_exam_marks',filter:`school_id=eq.${schoolIdValue}`},()=>{if(state.role==='academic')refreshAcademicExamMonitor();if(state.role==='admin')refreshAdminExamMonitor();}).subscribe();}
 </script>
+
+
+<script>
+/* Original short celebratory chime. Plays exactly two times after a user taps the button. */
+(function(){
+  let active = false;
+  function playNewYearTune(button){
+    if(active) return;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if(!AudioCtx){ button.textContent='AUDIO NOT SUPPORTED'; return; }
+    active = true;
+    button.disabled = true;
+    button.textContent = '♪ PLAYING…';
+    let ctx;
+    try { ctx = new AudioCtx(); } catch(e) { active=false; button.disabled=false; button.textContent='▶ PLAY CELEBRATION MUSIC'; return; }
+    const notes = [523.25,659.25,783.99,1046.5,783.99,1046.5];
+    const beat = 0.24;
+    const playStart = ctx.currentTime + 0.08;
+    for(let repeat=0; repeat<2; repeat++){
+      notes.forEach((frequency,index)=>{
+        const start = playStart + repeat*(notes.length*beat+0.42) + index*beat;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(frequency,start);
+        gain.gain.setValueAtTime(0.0001,start);
+        gain.gain.exponentialRampToValueAtTime(0.12,start+0.025);
+        gain.gain.exponentialRampToValueAtTime(0.0001,start+0.19);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(start); osc.stop(start+0.21);
+      });
+    }
+    const totalMs = (2*(notes.length*beat+0.42))*1000 + 250;
+    window.setTimeout(()=>{
+      ctx.close().catch(()=>{});
+      active=false;
+      button.disabled=false;
+      button.textContent='▶ PLAY AGAIN (2 TIMES)';
+    },totalMs);
+  }
+  document.addEventListener('click',function(event){
+    const button=event.target.closest('[data-newyear-music]');
+    if(button) playNewYearTune(button);
+  });
+})();
+</script>
+
+<!-- NEW YEAR 2027 AUTO-EXPIRY: visible through 28 February 2027 (Tanzania time) -->
+<script>
+(function () {
+  'use strict';
+  function updateNewYearBanners() {
+    try {
+      // Use Tanzania local calendar date so the banner expires at the start of 1 March 2027.
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Africa/Dar_es_Salaam',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).formatToParts(new Date());
+      const dateParts = {};
+      parts.forEach(part => { if (part.type !== 'literal') dateParts[part.type] = part.value; });
+      const today = dateParts.year + '-' + dateParts.month + '-' + dateParts.day;
+      const showBanner = today <= '2027-02-28';
+      document.querySelectorAll('.newyear-2027').forEach(banner => {
+        banner.hidden = !showBanner;
+        banner.setAttribute('aria-hidden', showBanner ? 'false' : 'true');
+      });
+    } catch (error) {
+      // Fail safely: keep the banner visible if the browser cannot read the timezone.
+      document.querySelectorAll('.newyear-2027').forEach(banner => {
+        banner.hidden = false;
+        banner.removeAttribute('aria-hidden');
+      });
+    }
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', updateNewYearBanners, { once: true });
+  } else {
+    updateNewYearBanners();
+  }
+  // Recheck after the page remains open across midnight.
+  window.setInterval(updateNewYearBanners, 60 * 60 * 1000);
+})();
+</script>
+
 </body>
 </html>
