@@ -1166,45 +1166,6 @@ $('teacherDownloadBtn').addEventListener('click',async()=>{
  const css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n');
  const blob=new Blob([`<!doctype html><html><head><meta charset="utf-8"><title>School Timetable</title><style>${css}body{background:white;padding:16px}.print-sheet{display:block!important}</style></head><body>${content}
 
-<!-- NEW YEAR 2027 AUTO-EXPIRY: visible through 28 February 2027 (Tanzania time) -->
-<script>
-(function () {
-  'use strict';
-  function updateNewYearBanners() {
-    try {
-      // Use Tanzania local calendar date so the banner expires at the start of 1 March 2027.
-      const parts = new Intl.DateTimeFormat('en-CA', {
-        timeZone: 'Africa/Dar_es_Salaam',
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit'
-      }).formatToParts(new Date());
-      const dateParts = {};
-      parts.forEach(part => { if (part.type !== 'literal') dateParts[part.type] = part.value; });
-      const today = dateParts.year + '-' + dateParts.month + '-' + dateParts.day;
-      const showBanner = today <= '2027-02-28';
-      document.querySelectorAll('.newyear-2027').forEach(banner => {
-        banner.hidden = !showBanner;
-        banner.setAttribute('aria-hidden', showBanner ? 'false' : 'true');
-      });
-    } catch (error) {
-      // Fail safely: keep the banner visible if the browser cannot read the timezone.
-      document.querySelectorAll('.newyear-2027').forEach(banner => {
-        banner.hidden = false;
-        banner.removeAttribute('aria-hidden');
-      });
-    }
-  }
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', updateNewYearBanners, { once: true });
-  } else {
-    updateNewYearBanners();
-  }
-  // Recheck after the page remains open across midnight.
-  window.setInterval(updateNewYearBanners, 60 * 60 * 1000);
-})();
-</script>
-
 </body></html>`],{type:'text/html;charset=utf-8'});
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='School_Timetable.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
 });
