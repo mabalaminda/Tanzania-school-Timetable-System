@@ -1336,6 +1336,11 @@ async function loadSchoolData(){
  if(failed)throw new Error('Imeshindikana kupakia taarifa za shule: '+failed.error.message);
  const [teachers,accounts,subjects,classes,requirements,assignments,timetables]=results.map(r=>r.data||[]);
  state.teachers=teachers;state.teacherAccounts=accounts;state.subjects=subjects;state.classes=classes;
+ if(state.role==='admin' && $('adminStaffMode')?.value==='existing' && String($('adminStaffSchool')?.value||'')===sidText){
+  // Keep the existing-staff picker aligned with the exact active school.
+  const picker=$('adminExistingStaff');
+  if(picker && !adminStaffCache.length) adminStaffCache=teachers.map(t=>({...t,school_id:sidText}));
+ }
  state.requirements=requirements;state.assignments=assignments;
  state.drafts=timetables;
  const latest=timetables.find(x=>['admin_corrected','academic_corrected','ready_for_payment','approved'].includes(String(x.settings?.approval_status||'').toLowerCase()) && (String(x.settings?.approval_status||'').toLowerCase()!=='approved'||x.settings?.published===true));
@@ -2215,56 +2220,51 @@ async function loadAdminExistingStaff(){
  sel.disabled=true;sel.innerHTML='<option value="">Loading staff names...</option>';
  adminStaffCache=[];clearAdminStaffDetails();clearMessage('adminStaffMsg');
  try{
-  // First try the school's own register. An empty result can also mean RLS
-  // filtered the rows, so it must trigger the secure server-side lookup.
+  // Read the selected school's teacher register directly first. This guarantees
+  // the name, email and phone come from the same school_teachers record.
   let rows=[],source='school teacher register',directError=null;
   const direct=await db.from('school_teachers')
    .select('*')
    .eq('school_id',school_id)
    .order('full_name',{ascending:true});
-  if(direct.error){directError=direct.error;}
-  else rows=Array.isArray(direct.data)?direct.data:[];
-
-  if(!rows.length){
-   const result=await db.functions.invoke('admin-list-school-staff',{body:{school_id}});
-   if(result.error){
-    const detail=directError?(' Register query: '+directError.message+'.'):'';
-    throw new Error('Staff service failed: '+result.error.message+'.'+detail+' Confirm that the admin-list-school-staff Edge Function is deployed and that its admin permission allows this school.');
+  if(!direct.error){
+   rows=direct.data||[];
+   // The same school's already-loaded register is a safe fallback if the
+   // direct query returns no rows (for example, an RLS-filtered empty result).
+   if(!rows.length && String(schoolId()||'')===school_id && Array.isArray(state.teachers) && state.teachers.length){
+    rows=state.teachers.filter(t=>String(t.school_id||school_id)===school_id);
+    if(rows.length)source='already-loaded school teacher register';
    }
+  }else{
+   directError=direct.error;
+   // Secure server fallback is used only when the direct register query is denied.
+   const result=await db.functions.invoke('admin-list-school-staff',{body:{school_id}});
+   if(result.error)throw new Error('School teacher register: '+directError.message+'; staff service: '+result.error.message);
    if(result.data?.error)throw new Error(result.data.error);
    const payload=result.data;
-   const serverRows=Array.isArray(payload)?payload:(Array.isArray(payload?.staff)?payload.staff:(Array.isArray(payload?.data?.staff)?payload.data.staff:[]));
-   if(serverRows.length){rows=serverRows;source='secure staff service';}
+   rows=Array.isArray(payload)?payload:(Array.isArray(payload?.staff)?payload.staff:(Array.isArray(payload?.data?.staff)?payload.data.staff:[]));
+   source='secure staff service';
   }
   if(token!==adminStaffLoadToken)return;
-  // Normalize all supported response shapes, but keep each person's contact
-  // details attached to that same staff record (never match by name alone).
-  const unique=new Map();
-  for(const t of (rows||[])){
-   if(!t||String(t.school_id||school_id)!==school_id)continue;
-   const id=String(t.id||t.teacher_id||t.staff_id_record||'');
-   const full_name=adminStaffField(t,['full_name','teacher_full_name','staff_full_name','name','fullName']);
-   if(!id||!full_name)continue;
-   const item={...t,id,school_id,
-    full_name,
+  adminStaffCache=(rows||[]).filter(t=>t&&String(t.school_id||school_id)===school_id)
+   .map(t=>({
+    ...t,
+    id:String(t.id||t.teacher_id||''),
+    school_id:String(t.school_id||school_id),
+    full_name:adminStaffField(t,['full_name','teacher_full_name','staff_full_name','name','fullName']),
     email:adminStaffField(t,['email','email_address','teacher_email','staff_email']),
     phone:adminStaffField(t,['phone','phone_number','mobile','mobile_number','telephone','teacher_phone','staff_phone']),
-    user_id:t.user_id||t.auth_user_id||t.authUserId||t.profile?.user_id||t.teacher?.user_id||null
-   };
-   unique.set(id,item);
-  }
-  adminStaffCache=[...unique.values()].sort((a,b)=>a.full_name.localeCompare(b.full_name));
+    user_id:t.user_id||t.auth_user_id||t.authUserId||t.profile?.user_id||null
+   }))
+   .filter(t=>t.id&&t.full_name);
   if(!adminStaffCache.length){
    sel.innerHTML='<option value="">No registered teachers found for this school</option>';
-   message('adminStaffMsg','Hakuna majina yaliyopatikana kwa shule hii. Hakiki kuwa walimu wamesajiliwa kwenye school_teachers kwa school_id hii, na Edge Function admin-list-school-staff ipo na imeruhusiwa kwa Admin Mkuu.', 'err');
+   message('adminStaffMsg','Hakuna walimu waliopatikana kwenye school_teachers kwa shule hii. Hakiki school_id ya usajili wa Njile.','err');
    return;
   }
-  sel.innerHTML='<option value="">-- Select staff member --</option>'+adminStaffCache.map(t=>{
-   const details=[t.staff_id||t.staff_number?'Staff No: '+(t.staff_id||t.staff_number):'',t.email||'Email haipo',t.phone||'Simu haipo'].filter(Boolean).join(' | ');
-   return `<option value="${esc(t.id)}">${esc(t.full_name)} — ${esc(details)}</option>`;
-  }).join('');
+  sel.innerHTML='<option value="">-- Select staff member --</option>'+adminStaffCache.map(t=>{const details=[t.staff_id?'Staff No: '+t.staff_id:'',t.email||'',t.phone||''].filter(Boolean).join(' | ');return `<option value="${esc(t.id)}">${esc(t.full_name)}${details?' — '+esc(details):''}</option>`;}).join('');
   sel.disabled=false;
-  message('adminStaffMsg',`Majina ${adminStaffCache.length} yamepatikana (${source}). Chagua jina ili Full Name, Email na Phone zijazwe moja kwa moja.`, 'ok');
+  message('adminStaffMsg',`Majina ${adminStaffCache.length} yamepatikana kutoka ${source}. Chagua jina la mwalimu; Full Name, Email na Phone vitajazwa kutoka rekodi yake.`, 'ok');
  }catch(error){
   if(token!==adminStaffLoadToken)return;
   console.error('School staff loading failed:',error);
@@ -2285,7 +2285,16 @@ function setAdminStaffMode(){
 }
 $('adminStaffMode')?.addEventListener('change',()=>{setAdminStaffMode();if($('adminStaffMode').value==='existing')loadAdminExistingStaff();});
 $('adminStaffSchool')?.addEventListener('change',()=>loadAdminExistingStaff());
-$('adminLoadStaffBtn')?.addEventListener('click',()=>loadAdminExistingStaff());
+$('adminLoadStaffBtn')?.addEventListener('click',async()=>{
+ const btn=$('adminLoadStaffBtn');
+ const selected=String($('adminStaffSchool')?.value||$('schoolSelect')?.value||'').trim();
+ if(!selected){message('adminStaffMsg','Chagua shule kwanza kabla ya kupakia majina.','err');return;}
+ if($('adminStaffSchool'))$('adminStaffSchool').value=selected;
+ btn.disabled=true;btn.textContent='LOADING STAFF NAMES...';
+ try{await loadAdminExistingStaff();}
+ catch(err){console.error('LOAD STAFF NAMES failed:',err);message('adminStaffMsg','Imeshindikana kupakia majina: '+(err?.message||String(err)),'err');}
+ finally{btn.disabled=false;btn.textContent='LOAD STAFF NAMES';}
+});
 $('adminExistingStaff')?.addEventListener('change',()=>{
  const selectedId=String($('adminExistingStaff').value||'');
  const t=adminStaffCache.find(x=>x.id===selectedId);
