@@ -2113,7 +2113,6 @@ $('regSubmitStudentBtn')?.addEventListener('click',async()=>{
  finally{btn.disabled=false;btn.textContent='SUBMIT STUDENT REGISTRATION';}
 });
 
-})();
 
 // ===== TIMETABLE APPROVAL PROGRESS + FINAL PUBLICATION WORKFLOW =====
 async function loadTeacherTimetableProgress(account){
@@ -2365,6 +2364,7 @@ $('adminRegisterStaffBtn')?.addEventListener('click',async()=>{
  finally{btn.disabled=false;}
 });
 let examMarksRealtime=null;function startExamMarksRealtime(schoolIdValue,host){if(examMarksRealtime){db.removeChannel(examMarksRealtime);examMarksRealtime=null;}examMarksRealtime=db.channel('exam-marks-'+schoolIdValue).on('postgres_changes',{event:'*',schema:'public',table:'school_exam_marks',filter:`school_id=eq.${schoolIdValue}`},()=>{if(state.role==='academic')refreshAcademicExamMonitor();if(state.role==='admin')refreshAdminExamMonitor();}).subscribe();}
+})();
 </script>
 </body>
 </html>
