@@ -210,7 +210,7 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
 
    <section class="panel" id="academicTeacherRegistrationPanel">
     <h3>TEACHER REGISTRATION – ACADEMIC OFFICE</h3>
-    <p class="small">Register ordinary teachers for your linked school only. Every teacher registered here receives the Teacher role automatically. Academic Office cannot create another Academic Office or School Administrator account.</p>
+    <p class="small">Fungua usajili wa mwalimu mpya na akaunti yake ya kuingia moja kwa moja kwa shule yako. Jaza taarifa na password ya mwanzo; mfumo unatengeneza Teacher account kupitia huduma salama ya server. Academic Office haiwezi kutoa role ya Academic Office au School Administrator.</p>
     <div class="module-grid">
      <div><label for="academicTeacherName">Teacher Full Name (at least two names) *</label><input id="academicTeacherName" autocomplete="name"></div>
      <div><label for="academicTeacherStaffNo">Staff / Employment Number</label><input id="academicTeacherStaffNo"></div>
@@ -357,7 +357,7 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
  
   <section class="panel no-print" id="adminStaffRolePanel">
    <h2>STAFF &amp; ROLE MANAGEMENT</h2>
-   <p class="small">Admin Mkuu pekee ndiye anayeruhusiwa kusajili Mtaaluma au Admin wa shule. Chagua shule kwanza. Roles zinazopatikana hapa ni Academic Office na School Administrator.</p>
+   <p class="small">Hapa Admin Mkuu anasimamia roles za Academic Office na School Administrator. Kwa kufungua akaunti za walimu wa kawaida, tumia TEACHER ACCOUNTS kwenye Usajili wa Walimu; unaweza kusajili mwalimu mpya na kisha kumfungulia login bila kumpa role ya Academic Office.</p>
    <div class="module-grid">
     <div><label for="adminStaffSchool">School</label><select id="adminStaffSchool"><option value="">Select school</option></select></div>
     <div><label for="adminStaffMode">Staff source *</label><select id="adminStaffMode"><option value="existing">Choose an already registered teacher</option><option value="new">Register a new staff member</option></select></div>
@@ -437,7 +437,7 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
 
    <div class="panel" style="margin-top:18px">
     <h3>TEACHER ACCOUNTS – FUNGUA AKAUNTI ZA WALIMU</h3>
-    <p class="small">Admin ndiye anayetengeneza akaunti. Select mwalimu aliyesajiliwa, weka password ya mwanzo, kisha mwalimu ataingia kwa email yake.</p>
+    <p class="small">Admin Mkuu anaweza kusajili mwalimu kwenye shule iliyochaguliwa, kisha kutumia sehemu hii kumfungulia akaunti ya login. Chagua mwalimu aliyesajiliwa na weka password ya mwanzo; akaunti itaunganishwa na mwalimu huyo na shule yake.</p>
     <div class="grid">
      <div><label>Mwalimu</label><select id="accountTeacher"></select></div>
      <div><label>Password ya mwanzo (angalau herufi/namba 8)</label><input id="accountPassword" type="password" minlength="8" autocomplete="new-password" placeholder="Weka password ya mwanzo"></div>
@@ -2113,6 +2113,7 @@ $('regSubmitStudentBtn')?.addEventListener('click',async()=>{
  finally{btn.disabled=false;btn.textContent='SUBMIT STUDENT REGISTRATION';}
 });
 
+})();
 
 // ===== TIMETABLE APPROVAL PROGRESS + FINAL PUBLICATION WORKFLOW =====
 async function loadTeacherTimetableProgress(account){
@@ -2211,7 +2212,7 @@ $('academicRegisterTeacherBtn')?.addEventListener('click',async()=>{
   const {data,error}=await db.functions.invoke('academic-register-teacher',{body:{school_id:academicAccount.school_id,full_name,staff_id:staff_id||null,gender:gender||null,phone,email,qualification:qualification||null,initial_password}});
   if(error)throw error;if(data?.error)throw new Error(data.error);
   ['academicTeacherName','academicTeacherStaffNo','academicTeacherPhone','academicTeacherEmail','academicTeacherQualification','academicTeacherPassword'].forEach(id=>$(id).value='');$('academicTeacherGender').value='';
-  message('academicTeacherRegistrationMsg','Teacher registered successfully. The account role is teacher and is linked to this school.','ok');
+  message('academicTeacherRegistrationMsg','Mwalimu amesajiliwa na akaunti yake ya login imetengenezwa. Role ni Teacher na akaunti imeunganishwa na shule hii.','ok');
   await loadAcademicRegisteredTeachers();
  }catch(e){message('academicTeacherRegistrationMsg',e.message||'Teacher registration failed.','err');}
  finally{btn.disabled=false;}
@@ -2249,31 +2250,32 @@ async function loadAdminExistingStaff(){
  sel.disabled=true;sel.innerHTML='<option value="">Loading staff names...</option>';
  adminStaffCache=[];clearAdminStaffDetails();clearMessage('adminStaffMsg');
  try{
+  // Read the selected school's teacher register directly first. This guarantees
+  // the name, email and phone come from the same school_teachers record.
   let rows=[],source='school teacher register',directError=null;
-  // Use the already-loaded register for the exact selected school first. It is
-  // populated by loadSchoolData() and avoids calling a broken legacy Edge Function.
-  if(String(schoolId()||'')===school_id && Array.isArray(state.teachers) && state.teachers.length){
-   rows=state.teachers.map(t=>({...t,school_id:t.school_id||school_id}));
-   source='already-loaded school teacher register';
+  const direct=await db.from('school_teachers')
+   .select('*')
+   .eq('school_id',school_id)
+   .order('full_name',{ascending:true});
+  if(!direct.error){
+   rows=direct.data||[];
+   // The same school's already-loaded register is a safe fallback if the
+   // direct query returns no rows (for example, an RLS-filtered empty result).
+   if(!rows.length && String(schoolId()||'')===school_id && Array.isArray(state.teachers) && state.teachers.length){
+    rows=state.teachers.filter(t=>String(t.school_id||school_id)===school_id);
+    if(rows.length)source='already-loaded school teacher register';
+   }
   }else{
-   const direct=await db.from('school_teachers').select('*').eq('school_id',school_id).order('full_name',{ascending:true});
-   if(!direct.error){rows=direct.data||[];}
-   else directError=direct.error;
-  }
-  // If the direct request is RLS-filtered or unavailable, retry from the
-  // in-memory school register when it belongs to the same selected school.
-  if(!rows.length && String(schoolId()||'')===school_id && Array.isArray(state.teachers) && state.teachers.length){
-   rows=state.teachers.map(t=>({...t,school_id:t.school_id||school_id}));
-   source='already-loaded school teacher register';
-  }
-  // Do not call the legacy admin-list-school-staff Edge Function here.
-  // That deployed function is the source of the "$ is not defined" exception.
-  // The picker reads only this school's school_teachers rows or the already
-  // loaded same-school register. If RLS blocks the direct query, show the
-  // actual database permission error instead of masking it with the broken
-  // Edge Function.
-  if(!rows.length && directError){
-   throw new Error('Imeshindikana kusoma walimu wa shule hii kutoka school_teachers: '+directError.message+'. Hakiki RLS policy ya System Admin kwenye public.school_teachers.');
+   directError=direct.error;
+   // Prefer the selected school's already-loaded teacher register when RLS
+   // blocks a second direct read. Do not call the legacy admin-list-school-staff
+   // Edge Function here: older deployments of that function can throw
+   // ReferenceError: $ is not defined and prevent the picker from loading.
+   if(String(schoolId()||'')===school_id && Array.isArray(state.teachers) && state.teachers.length){
+    rows=state.teachers.filter(t=>String(t.school_id||school_id)===school_id);
+    if(rows.length)source='already-loaded school teacher register';
+   }
+   if(!rows.length)throw new Error('Imeshindikana kusoma school_teachers: '+directError.message+'. Hakikisha Admin ana ruhusa ya SELECT kwenye school_teachers kwa shule iliyochaguliwa.');
   }
   if(token!==adminStaffLoadToken)return;
   adminStaffCache=(rows||[]).filter(t=>t&&String(t.school_id||school_id)===school_id)
@@ -2289,13 +2291,10 @@ async function loadAdminExistingStaff(){
    .filter(t=>t.id&&t.full_name);
   if(!adminStaffCache.length){
    sel.innerHTML='<option value="">No registered teachers found for this school</option>';
-   message('adminStaffMsg','Hakuna walimu waliopatikana kwenye teacher register ya shule hii. Hakiki kuwa shule sahihi imechaguliwa na kuwa rekodi zipo kwenye public.school_teachers.','err');
+   message('adminStaffMsg','Hakuna walimu waliopatikana kwenye school_teachers kwa shule hii. Hakiki school_id ya usajili wa Njile.','err');
    return;
   }
-  sel.innerHTML='<option value="">-- Select staff member --</option>'+adminStaffCache.map(t=>{
-   const details=[t.staff_id?'Staff No: '+t.staff_id:'',t.email||'',t.phone||''].filter(Boolean).join(' | ');
-   return `<option value="${esc(t.id)}">${esc(t.full_name)}${details?' — '+esc(details):''}</option>`;
-  }).join('');
+  sel.innerHTML='<option value="">-- Select staff member --</option>'+adminStaffCache.map(t=>{const details=[t.staff_id?'Staff No: '+t.staff_id:'',t.email||'',t.phone||''].filter(Boolean).join(' | ');return `<option value="${esc(t.id)}">${esc(t.full_name)}${details?' — '+esc(details):''}</option>`;}).join('');
   sel.disabled=false;
   message('adminStaffMsg',`Majina ${adminStaffCache.length} yamepatikana kutoka ${source}. Chagua jina la mwalimu; Full Name, Email na Phone vitajazwa kutoka rekodi yake.`, 'ok');
  }catch(error){
@@ -2364,7 +2363,6 @@ $('adminRegisterStaffBtn')?.addEventListener('click',async()=>{
  finally{btn.disabled=false;}
 });
 let examMarksRealtime=null;function startExamMarksRealtime(schoolIdValue,host){if(examMarksRealtime){db.removeChannel(examMarksRealtime);examMarksRealtime=null;}examMarksRealtime=db.channel('exam-marks-'+schoolIdValue).on('postgres_changes',{event:'*',schema:'public',table:'school_exam_marks',filter:`school_id=eq.${schoolIdValue}`},()=>{if(state.role==='academic')refreshAcademicExamMonitor();if(state.role==='admin')refreshAdminExamMonitor();}).subscribe();}
-})();
 </script>
 </body>
 </html>
