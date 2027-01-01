@@ -560,12 +560,14 @@ table{border-collapse:collapse;width:100%;margin-top:12px}th,td{border:1px solid
 &lt;div id=&quot;schemeFields&quot; style=&quot;display:none&quot;&gt;
 &lt;div class=&quot;grid&quot;&gt;
  &lt;div&gt;&lt;label&gt;Muda wa Scheme of Work&lt;/label&gt;&lt;select id=&quot;period&quot; onchange=&quot;applySchemePeriod()&quot;&gt;&lt;option value=&quot;full&quot;&gt;Full Year – Mwaka Mzima&lt;/option&gt;&lt;option value=&quot;half&quot;&gt;Half Year – Nusu Mwaka&lt;/option&gt;&lt;/select&gt;&lt;/div&gt;
- &lt;div&gt;&lt;label&gt;Idadi ya vipindi kwa mwaka (kutoka TIE syllabus)&lt;/label&gt;&lt;input id=&quot;annualPeriods&quot; readonly placeholder=&quot;Itajazwa kutoka syllabus iliyothibitishwa&quot;&gt;&lt;/div&gt;
+ &lt;div&gt;&lt;label&gt;Vipindi vya mwaka (rejea ya TIE; wiki 39)&lt;/label&gt;&lt;input id=&quot;annualPeriods&quot; readonly placeholder=&quot;Itajazwa kutoka syllabus iliyothibitishwa&quot;&gt;&lt;/div&gt;
  &lt;div&gt;&lt;label&gt;Vipindi vilivyopangwa kwa Scheme hii&lt;/label&gt;&lt;input id=&quot;plannedPeriods&quot; readonly placeholder=&quot;Hesabu baada ya kuchagua mada&quot;&gt;&lt;/div&gt;
- &lt;div&gt;&lt;label&gt;Mazingira ya shule&lt;/label&gt;&lt;select id=&quot;schoolEnvironment&quot;&gt;&lt;option value=&quot;rural&quot;&gt;Vijijini&lt;/option&gt;&lt;option value=&quot;periurban&quot;&gt;Pembezoni mwa mji&lt;/option&gt;&lt;option value=&quot;urban&quot;&gt;Mjini&lt;/option&gt;&lt;option value=&quot;coastal&quot;&gt;Pwani / visiwani&lt;/option&gt;&lt;option value=&quot;lake&quot;&gt;Kanda ya ziwa&lt;/option&gt;&lt;option value=&quot;dry&quot;&gt;Maeneo kame&lt;/option&gt;&lt;/select&gt;&lt;/div&gt;
+ &lt;div&gt;&lt;label&gt;Mazingira ya shule&lt;/label&gt;&lt;select id=&quot;schoolEnvironment&quot; onchange=&quot;updateEnvironmentResources()&quot;&gt;&lt;option value=&quot;rural&quot;&gt;Vijijini&lt;/option&gt;&lt;option value=&quot;periurban&quot;&gt;Pembezoni mwa mji&lt;/option&gt;&lt;option value=&quot;urban&quot;&gt;Mjini&lt;/option&gt;&lt;option value=&quot;coastal&quot;&gt;Pwani / visiwani&lt;/option&gt;&lt;option value=&quot;lake&quot;&gt;Kanda ya ziwa&lt;/option&gt;&lt;option value=&quot;dry&quot;&gt;Maeneo kame&lt;/option&gt;&lt;/select&gt;&lt;/div&gt;
 &lt;/div&gt;
 &lt;div class=&quot;notice&quot; style=&quot;margin-top:12px&quot;&gt;&lt;b&gt;Uteuzi wa mada kwa kufuata mtaala:&lt;/b&gt; Full Year itaonyesha mada zote kwa mpangilio wa syllabus. Half Year itachukua mada za mwanzo kwa mpangilio huo huo, kwa kuzingatia muda/idadi ya vipindi iliyowekwa kwenye syllabus. Mwalimu atathibitisha subtopics kwa kuweka tiki.&lt;/div&gt;
-&lt;div class=&quot;source-links&quot; style=&quot;margin:14px 0&quot;&gt;&lt;a href=&quot;https://www.tie.go.tz/publications&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;TIE – Syllabus &amp; Publications&lt;/a&gt;&lt;a href=&quot;https://ol.tie.go.tz/&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;TIE Online Library – Vitabu&lt;/a&gt;&lt;a href=&quot;https://www.tie.go.tz/uploads/documents/en-1726825742-CURRICULUM%20FOR%20SECONDARY%20EDUCATION%20FORM%20I-IV.pdf&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;TIE Curriculum Form I–IV (2023)&lt;/a&gt;&lt;/div&gt;
+&lt;div class=&quot;source-links&quot; style=&quot;margin:14px 0&quot;&gt;&lt;a href=&quot;https://www.tie.go.tz/publications&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;TIE – Syllabus &amp; Publications&lt;/a&gt;&lt;a href=&quot;https://ol.tie.go.tz/&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;TIE Online Library – Vitabu&lt;/a&gt;&lt;a href=&quot;https://www.tie.go.tz/uploads/documents/en-1726825742-CURRICULUM%20FOR%20SECONDARY%20EDUCATION%20FORM%20I-IV.pdf&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;TIE Curriculum Form I–IV (2023)&lt;/a&gt;&lt;a href=&quot;https://www.tie.go.tz/uploads/documents/sw-1771484295-CURRICULUM%20FOR%20SECONDARY%20EDUCATION%20FORM%20I-IV%20-CORRECTED%20%202026.pdf&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;TIE corrected curriculum reference (2026)&lt;/a&gt;&lt;/div&gt;
+&lt;div class=&quot;card&quot; style=&quot;background:#f8fbff;margin:12px 0;padding:16px&quot;&gt;&lt;h3 style=&quot;margin-top:0&quot;&gt;TIE OFFICIAL SYLLABUS REGISTER&lt;/h3&gt;&lt;p class=&quot;muted&quot;&gt;Chagua somo ili kuona kama kiungo cha syllabus rasmi cha TIE kimehakikiwa. Mada/subtopics na idadi ya vipindi hujazwa tu baada ya kuchambua jedwali husika la syllabus; mfumo hautatengeneza taarifa za kubuni.&lt;/p&gt;&lt;div id=&quot;tieSourceStatus&quot; class=&quot;notice&quot;&gt;Chagua ngazi na somo kuona chanzo rasmi.&lt;/div&gt;&lt;/div&gt;
+&lt;div id=&quot;environmentResources&quot; class=&quot;notice&quot; style=&quot;margin:12px 0&quot;&gt;&lt;b&gt;Teaching resources:&lt;/b&gt; Chagua mazingira ya shule ili kupata mapendekezo ya vifaa vinavyopatikana katika mazingira hayo.&lt;/div&gt;
 &lt;/div&gt;
 &lt;div id=&quot;lessonFields&quot; style=&quot;display:none&quot;&gt;
 &lt;div class=&quot;grid&quot;&gt;
@@ -585,7 +587,7 @@ table{border-collapse:collapse;width:100%;margin-top:12px}th,td{border:1px solid
 &lt;button type=&quot;button&quot; class=&quot;secondary&quot; onclick=&quot;requestPaidAction(&#x27;PRINT&#x27;)&quot;&gt;PRINT / SAVE AS PDF&lt;/button&gt;
 &lt;button type=&quot;button&quot; class=&quot;secondary&quot; onclick=&quot;requestPaidAction(&#x27;DOWNLOAD&#x27;)&quot;&gt;DOWNLOAD DOCUMENT&lt;/button&gt;
 &lt;/div&gt;
-&lt;p class=&quot;muted&quot;&gt;Curriculum-specific competences, learning objectives, teaching activities, assessment and official calendar scheduling must be populated from verified current TIE syllabus and school-calendar data before this generator can be treated as an automated curriculum generator. This starter page does not invent those details.&lt;/p&gt;
+&lt;p class=&quot;muted&quot;&gt;Mada/subtopics zitaonekana tu kwa masomo ambayo data yake imechambuliwa na kuthibitishwa kutoka TIE. Idadi ya vipindi kwa wiki ya O-Level inafuata jedwali la TIE Curriculum 2023; hesabu ya mwaka ni rejea ya wiki 39 na inapaswa kulinganishwa na kalenda ya shule.&lt;/p&gt;
 &lt;div id=&quot;topicList&quot;&gt;&lt;/div&gt;
 &lt;div id=&quot;preview&quot;&gt;&lt;/div&gt;
 &lt;div id=&quot;paymentGate&quot; style=&quot;display:none;position:fixed;inset:0;background:rgba(10,25,45,.72);z-index:9999;overflow:auto;padding:20px&quot;&gt;
@@ -649,33 +651,83 @@ function updateDistricts(){const d=document.getElementById(&#x27;district&#x27;)
 function updateSchoolType(){const t=document.getElementById(&#x27;schoolType&#x27;).value,l=document.getElementById(&#x27;level&#x27;);l.innerHTML=&#x27;&lt;option value=&quot;&quot;&gt;Chagua kiwango&lt;/option&gt;&#x27;;if(t===&#x27;secondary&#x27;){l.add(new Option(&#x27;O-Level&#x27;,&#x27;O-Level&#x27;));l.add(new Option(&#x27;A-Level&#x27;,&#x27;A-Level&#x27;));}if(t===&#x27;primary&#x27;){l.add(new Option(&#x27;Elimu ya Msingi&#x27;,&#x27;Primary&#x27;));}updateClasses();}
 function updateClasses(){const t=document.getElementById(&#x27;schoolType&#x27;).value,l=document.getElementById(&#x27;level&#x27;).value,f=document.getElementById(&#x27;form&#x27;);f.innerHTML=&#x27;&lt;option value=&quot;&quot;&gt;Chagua kidato/darasa&lt;/option&gt;&#x27;;let a=t===&#x27;primary&#x27;?[&#x27;Darasa la Kwanza&#x27;,&#x27;Darasa la Pili&#x27;,&#x27;Darasa la Tatu&#x27;,&#x27;Darasa la Nne&#x27;,&#x27;Darasa la Tano&#x27;,&#x27;Darasa la Sita&#x27;,&#x27;Darasa la Saba&#x27;]:l===&#x27;O-Level&#x27;?[&#x27;Kidato cha Kwanza&#x27;,&#x27;Kidato cha Pili&#x27;,&#x27;Kidato cha Tatu&#x27;,&#x27;Kidato cha Nne&#x27;]:l===&#x27;A-Level&#x27;?[&#x27;Kidato cha Tano&#x27;,&#x27;Kidato cha Sita&#x27;]:[];a.forEach(x=&gt;f.add(new Option(x,x)));updateSubjects();}
 const subjectSets={
-secondary:{&#x27;O-Level&#x27;:[&#x27;Kiswahili&#x27;,&#x27;English Language&#x27;,&#x27;Basic Mathematics&#x27;,&#x27;Biology&#x27;,&#x27;Chemistry&#x27;,&#x27;Physics&#x27;,&#x27;Geography&#x27;,&#x27;History&#x27;,&#x27;Civics&#x27;,&#x27;Commerce&#x27;,&#x27;Book-Keeping&#x27;,&#x27;Agriculture&#x27;,&#x27;Computer Science&#x27;,&#x27;Information and Computer Studies&#x27;,&#x27;Fine Art&#x27;,&#x27;French&#x27;,&#x27;Arabic&#x27;,&#x27;Chinese&#x27;,&#x27;Physical Education&#x27;,&#x27;Literature in English&#x27;],
-&#x27;A-Level&#x27;:[&#x27;General Studies&#x27;,&#x27;Kiswahili&#x27;,&#x27;English Language&#x27;,&#x27;Advanced Mathematics&#x27;,&#x27;Physics&#x27;,&#x27;Chemistry&#x27;,&#x27;Biology&#x27;,&#x27;Geography&#x27;,&#x27;History&#x27;,&#x27;Economics&#x27;,&#x27;Commerce&#x27;,&#x27;Accountancy&#x27;,&#x27;Agriculture&#x27;,&#x27;Computer Science&#x27;,&#x27;Literature in English&#x27;,&#x27;Divinity&#x27;,&#x27;Islamic Knowledge&#x27;]},
+secondary:{&#x27;O-Level&#x27;:[&#x27;Mathematics&#x27;,&#x27;Kiswahili&#x27;,&#x27;English Language&#x27;,&#x27;Business Studies&#x27;,&#x27;Geography&#x27;,&#x27;Historia ya Tanzania na Maadili&#x27;,&#x27;Physics&#x27;,&#x27;Chemistry&#x27;,&#x27;Biology&#x27;,&#x27;Agriculture&#x27;,&#x27;Computer Science&#x27;,&#x27;Food and Human Nutrition&#x27;,&#x27;Sports&#x27;,&#x27;Textile and Garment Construction&#x27;,&#x27;Fine Art&#x27;,&#x27;Theatre Arts&#x27;,&#x27;Additional Mathematics&#x27;,&#x27;Literature in English&#x27;,&#x27;Fasihi ya Kiswahili&#x27;,&#x27;French&#x27;,&#x27;Arabic&#x27;,&#x27;Chinese&#x27;,&#x27;Music&#x27;,&#x27;History&#x27;,&#x27;Book-keeping&#x27;,&#x27;Bible Knowledge&#x27;,&#x27;Dini ya Kiislamu&#x27;],
+&#x27;A-Level&#x27;:[&#x27;General Studies&#x27;,&#x27;Kiswahili&#x27;,&#x27;English Language&#x27;,&#x27;Advanced Mathematics&#x27;,&#x27;Physics&#x27;,&#x27;Chemistry&#x27;,&#x27;Biology&#x27;,&#x27;Geography&#x27;,&#x27;History&#x27;,&#x27;Economics&#x27;,&#x27;Business Studies&#x27;,&#x27;Accountancy&#x27;,&#x27;Agriculture&#x27;,&#x27;Computer Science&#x27;,&#x27;Literature in English&#x27;,&#x27;Fasihi ya Kiswahili&#x27;,&#x27;Textiles and Garment Construction&#x27;,&#x27;Food and Human Nutrition&#x27;,&#x27;Tourism&#x27;,&#x27;Arabic&#x27;,&#x27;French&#x27;,&#x27;Chinese&#x27;,&#x27;Divinity&#x27;,&#x27;Islamic Knowledge&#x27;]},
 primary:{&#x27;Primary&#x27;:[&#x27;Kiswahili&#x27;,&#x27;English&#x27;,&#x27;Hisabati&#x27;,&#x27;Sayansi na Teknolojia&#x27;,&#x27;Maarifa ya Jamii&#x27;,&#x27;Uraia na Maadili&#x27;,&#x27;Stadi za Kazi&#x27;,&#x27;Sanaa na Michezo&#x27;]}
 };
 function updateSubjects(){const s=document.getElementById(&#x27;subject&#x27;);s.innerHTML=&#x27;&lt;option value=&quot;&quot;&gt;Chagua somo&lt;/option&gt;&#x27;;let a=(subjectSets[document.getElementById(&#x27;schoolType&#x27;).value]||{})[document.getElementById(&#x27;level&#x27;).value]||[];a.forEach(x=&gt;s.add(new Option(x,x)));updateTopics();}
-// TIE curriculum data registry. Only verified subject syllabi should be added here.
-// Each entry: {version, annualPeriods, sourceUrl, topics:[{name,periods,subtopics:[...]}]}
+// Official TIE syllabus source register. Source links are verified; a link does NOT mean all topic rows have been imported.
+const TIE_SYLLABUS_SOURCES={
+ &#x27;O-Level|Mathematics&#x27;:&#x27;https://www.tie.go.tz/uploads/documents/sw-1727256902-MATHEMATICS%20SYLLABUS%20-%20O%20level%20final.pdf&#x27;,
+ &#x27;O-Level|English Language&#x27;:&#x27;https://www.tie.go.tz/uploads/documents/sw-1756459411-ENGLISH%20lANGUAGE%20FINAL.pdf&#x27;,
+ &#x27;O-Level|Biology&#x27;:&#x27;https://www.tie.go.tz/uploads/documents/sw-1727192422-BIOLOGY%20SYLLABUS%20ORDINARY%20SECONDARY%20FINAL%20.pdf&#x27;,
+ &#x27;O-Level|Physics&#x27;:&#x27;https://www.tie.go.tz/uploads/documents/sw-1727257838-PHYSICS%20FOR%20ORDINARY%20SECONDARY%20EDUCATION%20FINAL.pdf&#x27;,
+ &#x27;O-Level|Chemistry&#x27;:&#x27;https://www.tie.go.tz/uploads/documents/sw-1727192894-CHEMISTRY%20O%27LEVEL%20EDUCATION%20FINAL.pdf&#x27;,
+ &#x27;O-Level|Geography&#x27;:&#x27;https://www.tie.go.tz/uploads/documents/sw-1727255849-GEOGRAPHY%20O-Level.pdf&#x27;,
+ &#x27;O-Level|History&#x27;:&#x27;https://tie.go.tz/uploads/documents/sw-1727255952-HISTORY%20FOR%20FORM%20I-IV.pdf&#x27;,
+ &#x27;O-Level|Business Studies&#x27;:&#x27;https://tie.go.tz/uploads/documents/sw-1727192697-BUSINESS%20STUDIES%20SYLLABUS%20FOR%20ORDINARY%20LEVEL%20SECONDARY%20EDUCATION.pdf&#x27;,
+ &#x27;O-Level|Computer Science&#x27;:&#x27;https://tie.go.tz/uploads/documents/sw-1727193276-COMPUTER%20SCIENCE%20SYLABUS%20I%20TO%20IV%20%2812_07_2023%29.pdf&#x27;,
+ &#x27;O-Level|Agriculture&#x27;:&#x27;https://www.tie.go.tz/uploads/documents/sw-1727192126-AGRICULTURE_%20O-LEVEL%20SYLLABUS%20FINAL.pdf&#x27;,
+ &#x27;O-Level|Additional Mathematics&#x27;:&#x27;https://www.tie.go.tz/uploads/documents/sw-1727191728-ADDITIONAL%20MATHEMATICS%20FINAL.pdf&#x27;,
+ &#x27;A-Level|English Language&#x27;:&#x27;https://www.tie.go.tz/uploads/documents/sw-1727270222-ENGLISH%20LANGUAGE%20SYLLABUS%20FOR%20ADVANCE%20FINAL.pdf&#x27;,
+ &#x27;A-Level|Biology&#x27;:&#x27;https://www.tie.go.tz/uploads/files/BIOLOGY%20SYLLABUS%20FOR%20ADVANCED%20SECONDARY%20EDUCATION%20FORM%20V-VI%20FINAL.pdf&#x27;,
+ &#x27;A-Level|Physics&#x27;:&#x27;https://www.tie.go.tz/uploads/files/Physics%20Syllabus%20for%20Advanced%20Level%20Secondary%20Education.pdf&#x27;,
+ &#x27;A-Level|Chemistry&#x27;:&#x27;https://www.tie.go.tz/uploads/documents/sw-1727269817-CHEMISTRY%20SYLLABUS%20FINAL.pdf&#x27;,
+ &#x27;A-Level|Advanced Mathematics&#x27;:&#x27;https://www.tie.go.tz/uploads/documents/sw-1727267396-Advanced%20Mathematics.pdf&#x27;,
+ &#x27;A-Level|Business Studies&#x27;:&#x27;https://www.tie.go.tz/uploads/documents/sw-1727269765-BUSINESS%20STUDIES%20SYLLABUS%20FOR%20ADVANCED%20LEVEL%20SECONDARY%20EDUCATION.pdf&#x27;,
+ &#x27;A-Level|Economics&#x27;:&#x27;https://www.tie.go.tz/uploads/documents/sw-1727270174-Economic%20Form%20V-VI%20FINAL.pdf&#x27;,
+ &#x27;A-Level|Computer Science&#x27;:&#x27;https://www.tie.go.tz/uploads/documents/sw-1727269944-COMP%20SCIENCE_FM_V_AND_VI_Syllabus%20_Typesetting_%20FINAL.pdf&#x27;,
+ &#x27;A-Level|Textiles and Garment Construction&#x27;:&#x27;https://www.tie.go.tz/uploads/files/ADVANCED%20-TEXTILES%20AND%20GARMENT%20CONSTRUCTIO%20FM%20V-VI%20FINAL.pdf&#x27;
+};
+// TIE Form I-IV official weekly allocation (Curriculum 2023, Tables 5-6).
+const O_LEVEL_WEEKLY_PERIODS={
+ &#x27;Mathematics&#x27;:[5,5,5,5],&#x27;Kiswahili&#x27;:[4,4,4,4],&#x27;English Language&#x27;:[5,5,5,5],
+ &#x27;Business Studies&#x27;:[3,3,3,3],&#x27;Geography&#x27;:[2,2,3,3],&#x27;Historia ya Tanzania na Maadili&#x27;:[3,3,3,3],
+ &#x27;Physics&#x27;:[3,3,4,4],&#x27;Chemistry&#x27;:[3,3,4,4],&#x27;Biology&#x27;:[3,3,4,4],&#x27;Agriculture&#x27;:[5,5,5,5],
+ &#x27;Computer Science&#x27;:[4,4,4,4],&#x27;Food and Human Nutrition&#x27;:[5,5,5,5],&#x27;Sports&#x27;:[4,4,4,4],
+ &#x27;Textile and Garment Construction&#x27;:[5,5,5,5],&#x27;Fine Art&#x27;:[4,4,4,4],&#x27;Theatre Arts&#x27;:[4,4,4,4],
+ &#x27;Additional Mathematics&#x27;:[0,0,3,3],&#x27;Literature in English&#x27;:[0,0,2,2],&#x27;Fasihi ya Kiswahili&#x27;:[0,0,2,2],
+ &#x27;French&#x27;:[3,3,3,3],&#x27;Arabic&#x27;:[3,3,3,3],&#x27;Chinese&#x27;:[3,3,3,3],&#x27;Music&#x27;:[4,4,4,4],
+ &#x27;History&#x27;:[3,3,4,4],&#x27;Book-keeping&#x27;:[3,3,4,4],&#x27;Bible Knowledge&#x27;:[3,3,3,3],&#x27;Dini ya Kiislamu&#x27;:[3,3,3,3]
+};
+// TIE advanced syllabus explicitly states 10 periods/week for these subjects in the verified documents.
+const A_LEVEL_WEEKLY_PERIODS={&#x27;English Language&#x27;:10,&#x27;Biology&#x27;:10,&#x27;Physics&#x27;:10,&#x27;Chemistry&#x27;:10};
 const TIE_SYLLABUS_CATALOG = window.TIE_SYLLABUS_CATALOG || {};
 let activeSyllabus=null;
 function syllabusKey(){return [document.getElementById(&#x27;schoolType&#x27;).value,document.getElementById(&#x27;level&#x27;).value,document.getElementById(&#x27;form&#x27;).value,document.getElementById(&#x27;subject&#x27;).value].join(&#x27;|&#x27;);}
 function updateTopics(){
+ const level=document.getElementById(&#x27;level&#x27;).value, subject=document.getElementById(&#x27;subject&#x27;).value;
  const key=syllabusKey(); activeSyllabus=TIE_SYLLABUS_CATALOG[key]||null;
- const box=document.getElementById(&#x27;syllabusTopicList&#x27;); if(!box)return;
- box.innerHTML=&#x27;&#x27;;
+ const box=document.getElementById(&#x27;syllabusTopicList&#x27;); if(!box)return; box.innerHTML=&#x27;&#x27;;
+ const sourceKey=level+&#x27;|&#x27;+subject, source=TIE_SYLLABUS_SOURCES[sourceKey];
+ const formIndex=[&#x27;Kidato cha Kwanza&#x27;,&#x27;Kidato cha Pili&#x27;,&#x27;Kidato cha Tatu&#x27;,&#x27;Kidato cha Nne&#x27;].indexOf(document.getElementById(&#x27;form&#x27;).value);
+ let weekly=null;
+ if(level===&#x27;O-Level&#x27; &amp;&amp; formIndex&gt;=0 &amp;&amp; O_LEVEL_WEEKLY_PERIODS[subject]) weekly=O_LEVEL_WEEKLY_PERIODS[subject][formIndex];
+ if(level===&#x27;A-Level&#x27;) weekly=A_LEVEL_WEEKLY_PERIODS[subject]||null;
+ const status=document.getElementById(&#x27;tieSourceStatus&#x27;);
+ if(status){
+  const src=source?&#x27;&lt;a href=&quot;&#x27;+esc(source)+&#x27;&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;Fungua syllabus rasmi ya TIE (PDF)&lt;/a&gt;&#x27;:&#x27;&lt;a href=&quot;https://www.tie.go.tz/publications&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;Tafuta syllabus kwenye TIE Publications&lt;/a&gt;&#x27;;
+  status.innerHTML=&#x27;&lt;b&gt;&#x27;+esc(subject||&#x27;Somo halijachaguliwa&#x27;)+&#x27;&lt;/b&gt; — &#x27;+esc(level||&#x27;&#x27;)+&#x27;&lt;br&gt;&#x27;+src+&#x27;&lt;br&gt;&lt;span class=&quot;muted&quot;&gt;&#x27;+(source?&#x27;Kiungo cha nyaraka rasmi kimehakikiwa.&#x27;:&#x27;Kiungo mahususi cha PDF hakijathibitishwa bado.&#x27;)+&#x27;&lt;/span&gt;&#x27;+(weekly!==null?&#x27;&lt;br&gt;&lt;b&gt;Vipindi kwa wiki:&lt;/b&gt; &#x27;+weekly+&#x27; &lt;span class=&quot;muted&quot;&gt;(TIE curriculum allocation)&lt;/span&gt;&lt;br&gt;&lt;b&gt;Rejea ya mwaka wa wiki 39:&lt;/b&gt; &#x27;+(weekly*39)+&#x27; vipindi vya ratiba. Thibitisha wiki halisi za ufundishaji za shule kabla ya kupanga kalenda.&#x27;:&#x27;&lt;br&gt;&lt;span class=&quot;muted&quot;&gt;Idadi ya vipindi kwa wiki ya somo hili haijaingizwa; mfumo hautakisia.&lt;/span&gt;&#x27;);
+ }
  if(activeSyllabus){
-  document.getElementById(&#x27;curriculumNotice&#x27;).textContent=&#x27;Syllabus iliyothibitishwa imepatikana. Mada zimepangwa kwa mfuatano rasmi; chagua subtopics unazokusudia kufundisha.&#x27;;
+  document.getElementById(&#x27;curriculumNotice&#x27;).textContent=&#x27;Syllabus iliyothibitishwa imeingizwa. Chagua subtopics kwa mpangilio rasmi.&#x27;;
   document.getElementById(&#x27;curriculumSummary&#x27;).style.display=&#x27;grid&#x27;;
   document.getElementById(&#x27;sourceVersion&#x27;).textContent=activeSyllabus.version||&#x27;TIE&#x27;;
-  document.getElementById(&#x27;sourceName&#x27;).innerHTML=&#x27;&lt;a href=&quot;&#x27;+esc(activeSyllabus.sourceUrl||&#x27;https://www.tie.go.tz/publications&#x27;)+&#x27;&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;TIE official source&lt;/a&gt;&#x27;;
+  document.getElementById(&#x27;sourceName&#x27;).innerHTML=&#x27;&lt;a href=&quot;&#x27;+esc(activeSyllabus.sourceUrl||source||&#x27;https://www.tie.go.tz/publications&#x27;)+&#x27;&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;TIE official source&lt;/a&gt;&#x27;;
   document.getElementById(&#x27;topicCount&#x27;).textContent=activeSyllabus.topics.length;
-  document.getElementById(&#x27;annualPeriods&#x27;).value=activeSyllabus.annualPeriods||&#x27;&#x27;;
+  document.getElementById(&#x27;annualPeriods&#x27;).value=activeSyllabus.annualPeriods|| (weekly!==null?weekly*39:&#x27;&#x27;);
   renderSyllabusTopics(); applySchemePeriod();
  }else{
   document.getElementById(&#x27;curriculumSummary&#x27;).style.display=&#x27;none&#x27;;
-  document.getElementById(&#x27;annualPeriods&#x27;).value=&#x27;&#x27;; document.getElementById(&#x27;plannedPeriods&#x27;).value=&#x27;&#x27;;
-  document.getElementById(&#x27;curriculumNotice&#x27;).innerHTML=&#x27;Kwa uchaguzi huu, data ya topic/subtopic ya syllabus haijaingizwa bado. TIE imeweka nyaraka rasmi kwenye &lt;a href=&quot;https://www.tie.go.tz/publications&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;TIE Publications&lt;/a&gt; na vitabu/teacher guides kwenye &lt;a href=&quot;https://ol.tie.go.tz/&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;TIE Online Library&lt;/a&gt;. Mfumo hautaonyesha mada za kubuniwa. Tafadhali hakiki kuwa somo, kidato na ngazi vimechaguliwa sahihi.&#x27;;
+  document.getElementById(&#x27;annualPeriods&#x27;).value=weekly!==null?weekly*39:&#x27;&#x27;; document.getElementById(&#x27;plannedPeriods&#x27;).value=&#x27;&#x27;;
+  document.getElementById(&#x27;curriculumNotice&#x27;).innerHTML=(source?&#x27;Kiungo rasmi cha syllabus kipo hapo juu, lakini mada na subtopics za somo hili bado hazijaingizwa kwenye katalogi ya mfumo.&#x27;:&#x27;Syllabus ya somo hili haijathibitishwa kwenye katalogi bado.&#x27;)+&#x27; Mfumo hautabuni mada/subtopics. Mada zitaonekana baada ya kuingiza data iliyohakikiwa kutoka kwenye syllabus.&#x27;;
  }
+ updateEnvironmentResources();
+}
+function updateEnvironmentResources(){
+ const e=document.getElementById(&#x27;schoolEnvironment&#x27;)?.value||&#x27;rural&#x27;;
+ const suggestions={rural:&#x27;Vitu halisi vya mazingira, mimea ya eneo, udongo, maji, ramani za kijiji, vifaa vinavyoweza kutengenezwa kwa gharama nafuu na ziara za karibu.&#x27;,periurban:&#x27;Vituo vya afya, masoko, karakana, huduma za jamii, ramani za kata, vifaa vya maabara vinavyopatikana na rasilimali za karibu.&#x27;,urban:&#x27;Maktaba, maabara, makumbusho, ofisi za huduma, viwanda/karakana, vifaa vya kidijitali na ziara za kitaaluma.&#x27;,coastal:&#x27;Rasilimali za bahari/ziwa, uvuvi, mikoko pale inapohusika, mchanga/miamba, ramani za pwani na taasisi za karibu.&#x27;,lake:&#x27;Ziwa, uvuvi, bandari, maji, hali ya hewa, ramani za ziwa na shughuli za kiuchumi za eneo.&#x27;,dry:&#x27;Udongo, mimea ya ukame, uvunaji wa maji, mifugo, ramani za eneo na mifano ya uhifadhi wa maji.&#x27;};
+ const box=document.getElementById(&#x27;environmentResources&#x27;);if(box)box.innerHTML=&#x27;&lt;b&gt;Teaching resources kulingana na mazingira:&lt;/b&gt; &#x27;+suggestions[e]+&#x27; &lt;span class=&quot;muted&quot;&gt;Mwalimu athibitishe upatikanaji na usalama wa rasilimali kabla ya kutumia.&lt;/span&gt;&#x27;;
 }
 function renderSyllabusTopics(){
  const box=document.getElementById(&#x27;syllabusTopicList&#x27;); if(!activeSyllabus)return;
