@@ -375,16 +375,11 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
     <button id="teacherViewBtn" type="button">VIEW</button><button id="teacherDownloadBtn" class="secondary" type="button">DOWNLOAD</button><button id="teacherPrintBtn" class="secondary" type="button">PRINT</button>
    </div>
    <div id="teacherScheduleOutput" class="table-wrap"><p class="small">Ratiba itaonekana hapa baada ya kuwasilishwa kwa ukaguzi wa Mtaaluma.</p></div>
-   <section id="teacherCreateExamQuickAccess" class="panel no-print" style="display:block!important;visibility:visible!important;margin:14px 0;border:2px solid #1769aa;background:linear-gradient(120deg,#f0f7ff,#ffffff);padding:16px;border-radius:12px">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-     <div style="flex:1;min-width:190px"><h3 style="margin:0 0 5px;color:#12345a">CREATE TEST AND EXAMINATION</h3><p style="margin:0;font-size:13px;color:#526579">Prepare test and examination papers, add questions, preview and print your examination.</p></div>
-     <button id="teacherOpenCreateExamBtn" type="button" style="background:#1769aa;color:#fff;font-weight:700;padding:12px 18px">OPEN CREATE TEST</button>
-    </div>
-   </section>
    <nav class="teacher-module-nav no-print" aria-label="Teacher modules">
     <button type="button" class="active" data-teacher-module="timetable">MY TIMETABLE</button>
     <button type="button" data-teacher-module="leave">LEAVE APPLICATION</button>
     <button type="button" data-teacher-module="exams">EXAMINATION &amp; RESULTS</button>
+    <button type="button" data-teacher-module="createexam">CREATE TEST AND EXAMINATION</button>
     <button type="button" data-teacher-module="materials">TEACHING MATERIALS</button>
     <button type="button" data-teacher-module="profile">MY PROFILE</button>
    </nav>
@@ -420,10 +415,7 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
    </section>
    <section id="teacherModule-exams" class="teacher-module">
     <h3>EXAMINATION &amp; RESULTS</h3>
-    <div class="panel" id="teacherCreateExamPaper" style="margin:12px 0;border:1px solid #cbd8e6">
-     <h3 style="margin-top:0">CREATE TEST AND EXAMINATION</h3>
-     <p class="small">Prepare an examination paper by selecting the class, subject, examination type and adding questions. Your existing marks and results tools remain below.</p>
-     <div class="module-grid">
+    <div class="module-grid">
       <div><label for="paperTitle">Examination Title</label><input id="paperTitle" placeholder="e.g. Biology Weekly Test"></div>
       <div><label for="paperDate">Date of Examination</label><input id="paperDate" type="date"></div>
       <div><label for="paperDuration">Duration (minutes)</label><input id="paperDuration" type="number" min="1" value="60"></div>
@@ -431,7 +423,7 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
       <div><label for="paperAssessmentMix">Assessment Composition</label><select id="paperAssessmentMix"><option value="90-10">Competence 90% / Content 10%</option><option value="100-0">Competence 100%</option><option value="80-20">Competence 80% / Content 20%</option><option value="70-30">Competence 70% / Content 30%</option></select></div>
      </div>
      <label for="paperInstructions">Instructions to Candidates</label><textarea id="paperInstructions" rows="3" placeholder="Write clear examination instructions..."></textarea>
-     <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><button type="button" id="paperAddQuestionBtn">ADD QUESTION</button><button type="button" class="secondary" id="paperSaveDraftBtn">SAVE DRAFT ON THIS DEVICE</button><button type="button" class="green" id="paperPreviewBtn">PREVIEW / PRINT EXAMINATION</button><button type="button" class="green" id="paperSubmitToAcademicBtn">SUBMIT TO ACADEMIC OFFICE</button></div>
+     <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><button type="button" id="paperAddQuestionBtn">ADD QUESTION</button><button type="button" class="secondary" id="paperSaveDraftBtn">SAVE DRAFT ON THIS DEVICE</button><button type="button" class="green" id="paperPreviewBtn">PREVIEW / PRINT EXAMINATION</button></div>
      <div id="paperQuestions"></div><div id="paperBuilderMessage" class="module-notice" role="status">Start by adding a question. You can add multiple-choice, matching, fill-in-the-blanks, short-answer and structured questions.</div>
     </div>
     <div class="module-grid">
@@ -446,6 +438,54 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
     <button id="teacherOpenMarkSheetBtn" type="button">OPEN MARK SHEET</button><button id="teacherSaveMarksBtn" type="button" class="green" disabled>SAVE EXAMINATION MARKS</button><button id="teacherGenerateResultsBtn" type="button" class="secondary" disabled>GENERATE RESULTS</button><button id="teacherViewResultsBtn" type="button" class="secondary" disabled>VIEW RESULTS</button><button id="teacherPrintReportBtn" type="button" class="secondary" disabled>PRINT REPORT</button>
     <div id="teacherExamMsg" class="module-notice">Choose an assigned class, subject, year and examination to check your school's class register. Mark entry will become available after students are registered in your school.</div>
     <div id="teacherExamOutput"></div>
+   </section>
+   <section id="teacherModule-createexam" class="teacher-module">
+    <h3>INDEPENDENT EXAMINATION PAPER GENERATOR</h3>
+    <p class="small">This workspace creates examination papers and marking schemes only. It does not read, write or change Examination &amp; Results marks.</p>
+    <div class="panel" id="teacherCreateExamPaper" style="margin:12px 0;border:1px solid #cbd8e6">
+     <h4>1. EXAMINATION DETAILS</h4>
+     <div class="module-grid">
+      <div><label for="paperTitle">Examination Subject Title</label><select id="paperTitle"><option value="">Select examination title</option><option>Weekly Test</option><option>Monthly Test</option><option>Mid-Term Examination</option><option>Terminal Examination</option><option>Mid Examination</option><option>Annual Examination</option><option>Mock Examination</option><option>Pre-National Examination</option><option>Joint Examination</option><option>Special Examination</option></select></div>
+      <div><label for="paperSubject">Subject</label><select id="paperSubject"><option value="">Select subject</option></select></div>
+      <div><label for="paperLevel">Level</label><select id="paperLevel"><option value="">Select level</option><option>O-Level</option><option>A-Level</option></select></div>
+      <div><label for="paperClass">Class</label><select id="paperClass"><option value="">Select class</option><option>Form One</option><option>Form Two</option><option>Form Three</option><option>Form Four</option><option>Form Five</option><option>Form Six</option></select></div>
+      <div><label for="paperDate">Examination Date</label><input id="paperDate" type="date"></div>
+      <div><label for="paperDuration">Examination Time / Duration</label><input id="paperDuration" placeholder="e.g. 2 hours 30 minutes"></div>
+      <div><label for="paperTotalMarks">Total Marks</label><input id="paperTotalMarks" type="number" min="1" value="100"></div>
+      <div><label for="paperAssessmentMix">Assessment Composition</label><select id="paperAssessmentMix"><option value="90-10">Competence 90% / Content 10%</option><option value="100-0">Competence 100%</option><option value="80-20">Competence 80% / Content 20%</option><option value="70-30">Competence 70% / Content 30%</option></select></div>
+     </div>
+     <h4>2. SELECT REFERENCE BOOK</h4>
+     <div class="module-grid">
+      <div><label for="paperBook">Reference Book</label><select id="paperBook"><option value="">Select a book</option><option>TIE – New Curriculum Textbook</option><option>Nelkon – Principles of Physics</option><option>Rumbert – Supplementary Textbook</option><option>Other approved supplementary book</option></select></div>
+      <div><label for="paperBookEdition">Edition / Year (if known)</label><input id="paperBookEdition" placeholder="Enter edition or publication year"></div>
+     </div>
+     <p class="small">Book catalogue entries and their chapter/topic contents must be verified and maintained by the system administrator before automatic question generation can use them.</p>
+     <h4>3. SELECT TOPICS</h4>
+     <p class="small">Enter or select the actual topic names from the chosen book. You may add several topics in any teaching order; there is no requirement to start with the first chapter.</p>
+     <div class="module-grid"><div><label for="paperTopicName">Topic name</label><input id="paperTopicName" placeholder="Enter the actual topic name"></div><div><label for="paperTopicMin">Minimum questions</label><input id="paperTopicMin" type="number" min="1" value="1"></div><div><label for="paperTopicMax">Maximum questions</label><input id="paperTopicMax" type="number" min="1" value="5"></div></div>
+     <button type="button" id="paperAddTopicBtn">ADD TOPIC</button><div id="paperTopics" class="table-wrap" style="margin-top:10px">No topics selected yet.</div>
+     <h4>4. QUESTION TYPES AND LIMITS</h4>
+     <p class="small">Choose the required question formats and set a minimum and maximum number for each selected format.</p>
+     <div id="paperQuestionTypeLimits" class="module-grid">
+      <div class="paper-type-limit"><label><input type="checkbox" data-type-enabled="Multiple Choice"> Multiple Choice</label><div class="module-grid"><div><label>Minimum</label><input type="number" data-type-min="Multiple Choice" min="0" value="0"></div><div><label>Maximum</label><input type="number" data-type-max="Multiple Choice" min="0" value="0"></div></div></div>
+      <div class="paper-type-limit"><label><input type="checkbox" data-type-enabled="Matching Items"> Matching Items</label><div class="module-grid"><div><label>Minimum</label><input type="number" data-type-min="Matching Items" min="0" value="0"></div><div><label>Maximum</label><input type="number" data-type-max="Matching Items" min="0" value="0"></div></div></div>
+      <div class="paper-type-limit"><label><input type="checkbox" data-type-enabled="Fill the Blanks"> Fill the Blanks</label><div class="module-grid"><div><label>Minimum</label><input type="number" data-type-min="Fill the Blanks" min="0" value="0"></div><div><label>Maximum</label><input type="number" data-type-max="Fill the Blanks" min="0" value="0"></div></div></div>
+      <div class="paper-type-limit"><label><input type="checkbox" data-type-enabled="Short Notes"> Short Notes</label><div class="module-grid"><div><label>Minimum</label><input type="number" data-type-min="Short Notes" min="0" value="0"></div><div><label>Maximum</label><input type="number" data-type-max="Short Notes" min="0" value="0"></div></div></div>
+      <div class="paper-type-limit"><label><input type="checkbox" data-type-enabled="Describe"> Describe</label><div class="module-grid"><div><label>Minimum</label><input type="number" data-type-min="Describe" min="0" value="0"></div><div><label>Maximum</label><input type="number" data-type-max="Describe" min="0" value="0"></div></div></div>
+      <div class="paper-type-limit"><label><input type="checkbox" data-type-enabled="Explain Briefly"> Explain Briefly</label><div class="module-grid"><div><label>Minimum</label><input type="number" data-type-min="Explain Briefly" min="0" value="0"></div><div><label>Maximum</label><input type="number" data-type-max="Explain Briefly" min="0" value="0"></div></div></div>
+      <div class="paper-type-limit"><label><input type="checkbox" data-type-enabled="Why"> Why</label><div class="module-grid"><div><label>Minimum</label><input type="number" data-type-min="Why" min="0" value="0"></div><div><label>Maximum</label><input type="number" data-type-max="Why" min="0" value="0"></div></div></div>
+      <div class="paper-type-limit"><label><input type="checkbox" data-type-enabled="List"> List</label><div class="module-grid"><div><label>Minimum</label><input type="number" data-type-min="List" min="0" value="0"></div><div><label>Maximum</label><input type="number" data-type-max="List" min="0" value="0"></div></div></div>
+      <div class="paper-type-limit"><label><input type="checkbox" data-type-enabled="Discuss"> Discuss</label><div class="module-grid"><div><label>Minimum</label><input type="number" data-type-min="Discuss" min="0" value="0"></div><div><label>Maximum</label><input type="number" data-type-max="Discuss" min="0" value="0"></div></div></div>
+     </div>
+     <h4>5. QUESTION BANK – TEACHER SELECTION</h4>
+     <p class="small">Add or review questions for the selected topics. Tick only the questions you want included in your paper. The answer/marking-guide field is used to prepare the marking scheme and can be edited by the teacher.</p>
+     <button type="button" id="paperAddQuestionBtn">ADD QUESTION TO QUESTION BANK</button>
+     <div id="paperQuestions"></div>
+     <div class="module-grid" style="margin-top:12px"><div><label for="paperInstructions">Instructions for Candidates</label><textarea id="paperInstructions" rows="3">Answer all questions.</textarea></div></div>
+     <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><button type="button" class="secondary" id="paperSaveDraftBtn">SAVE DRAFT</button><button type="button" class="green" id="paperCreateMarkingBtn">CREATE MARKING SCHEME</button><button type="button" class="secondary" id="paperPreviewBtn">PREVIEW / PRINT EXAMINATION</button><button type="button" class="secondary" id="paperPrintMarkingBtn">PRINT MARKING SCHEME</button><button type="button" id="paperSubmitBtn">SUBMIT EXAMINATION TO ACADEMIC OFFICE</button></div>
+     <div id="paperMarkingScheme" class="module-notice">Marking scheme will be generated after you select questions and click CREATE MARKING SCHEME.</div>
+     <div id="paperBuilderMessage" class="module-notice" role="status">Complete the examination details, choose topics and question types, then add and select questions.</div>
+    </div>
    </section>
    <section id="teacherModule-materials" class="teacher-module">
     <h3>TEACHING MATERIALS</h3>
@@ -507,7 +547,9 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
 <h3>CREATE TEST AND EXAMINATION – ACADEMIC OFFICE</h3>
 <p class="small">Academic Office examination workspace for this school. Review teachers’ examination plans, coordinate examination schedules and monitor submission progress. Actual approval and teacher-paper submissions require the examination workflow database connection.</p>
 <div class="module-grid"><div><label for="academicExamSchoolScope">School</label><input id="academicExamSchoolScope" readonly value="Your assigned school"></div><div><label for="academicExamYearScope">Academic Year</label><input id="academicExamYearScope" type="number" value="2027"></div><div><label for="academicExamTypeScope">Examination Type</label><select id="academicExamTypeScope"><option value="">All examinations</option><option>Weekly Test</option><option>Monthly Test</option><option>Mid-Term Examination (March or April)</option><option>Terminal Examination</option><option>Mid Examination (August or September)</option><option>Annual Examination</option><option>Mock Examination</option><option>Pre-National Examination</option><option>Joint Examination</option></select></div></div>
-<div class="module-notice" id="academicExamWorkflowStatus"><div id="academicExamWorkflowLive"><p>Loading your school examination submissions…</p></div></div>
+<div class="module-notice" id="academicExamWorkflowStatus">The independent examination submission queue requires its dedicated database tables and secure notification functions. This queue is separate from Examination &amp; Results.</div>
+<div id="academicIndependentExamQueue" class="table-wrap"><p class="small">No connected examination-submission queue is configured yet.</p></div>
+<button type="button" id="academicRefreshIndependentExamQueue" class="secondary">REFRESH EXAMINATION CHECKING QUEUE</button>
 </section>
 <section class="panel" id="academicClassMasterPanel" style="margin-top:16px">
 <h3>CLASS MASTER MANAGEMENT & EXAM RESULT PUBLICATION</h3>
@@ -741,7 +783,7 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
 <h2>CREATE TEST AND EXAMINATION – ADMINISTRATOR</h2>
 <p class="small">System-wide examination oversight. The Administrator can monitor examination activity across schools and check the examination workflow status. Teachers create papers; Academic Office checks them; Headmasters oversee their schools.</p>
 <div class="module-grid"><div><label for="adminExamSchoolScope">School</label><select id="adminExamSchoolScope"><option value="">All schools</option></select></div><div><label for="adminExamYearScope">Academic Year</label><input id="adminExamYearScope" type="number" value="2027"></div><div><label for="adminExamTypeScope">Examination Type</label><select id="adminExamTypeScope"><option value="">All examinations</option><option>Weekly Test</option><option>Monthly Test</option><option>Mid-Term Examination</option><option>Terminal Examination</option><option>Annual Examination</option><option>Mock Examination</option><option>Pre-National Examination</option><option>Joint Examination</option></select></div></div>
-<div class="module-notice" id="adminExamWorkflowStatus"><div id="adminExamWorkflowLive"><p>Loading examination workflow from Supabase…</p></div></div>
+<div class="module-notice" id="adminExamWorkflowStatus">System-wide examination submissions, approvals and publication status will display here after the examination workflow database is connected.</div>
 </section>
   <section class="panel no-print" id="paymentAdminPanel">
    <h2>UTHIBITISHAJI WA MALIPO YA RATIBA</h2>
@@ -1532,8 +1574,6 @@ $('teacherDownloadBtn').addEventListener('click',async()=>{
  const blob=new Blob([`<!doctype html><html><head><meta charset="utf-8"><title>School Timetable</title><style>${css}body{background:white;padding:16px}.print-sheet{display:block!important}</style></head><body>${content}
 
 <!-- NEW YEAR 2027 AUTO-EXPIRY: visible through 28 February 2027 (Tanzania time) -->
-
-
 
 
 
@@ -2869,96 +2909,6 @@ $('registerWardOfficerBtn')?.addEventListener('click',async()=>{
 let examMarksRealtime=null;function startExamMarksRealtime(schoolIdValue,host){if(examMarksRealtime){db.removeChannel(examMarksRealtime);examMarksRealtime=null;}examMarksRealtime=db.channel('exam-marks-'+schoolIdValue).on('postgres_changes',{event:'*',schema:'public',table:'school_exam_marks',filter:`school_id=eq.${schoolIdValue}`},()=>{if(state.role==='academic')refreshAcademicExamMonitor();if(state.role==='admin')refreshAdminExamMonitor();}).subscribe();}
 </script>
 <script>
-(function(){
- function wireTeacherCreateExamShortcut(){
-  var quick=document.getElementById('teacherOpenCreateExamBtn');
-  if(!quick || quick.dataset.wired==='1') return;
-  quick.dataset.wired='1';
-  quick.addEventListener('click',function(){
-   var nav=document.querySelector('[data-teacher-module="exams"]');
-   var panel=document.getElementById('teacherModule-exams');
-   if(nav){nav.click();}
-   else if(panel){document.querySelectorAll('.teacher-module').forEach(function(x){x.classList.remove('active')});panel.classList.add('active');}
-   if(panel){panel.scrollIntoView({behavior:'smooth',block:'start'});}
-  });
- }
- if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',wireTeacherCreateExamShortcut);
- else wireTeacherCreateExamShortcut();
-})();
-</script>
-
-
-<script>
-(function(){
- 'use strict';
- const db=window.__schoolTimetableDb;
- const $=id=>document.getElementById(id);
- const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const statusLabel={SUBMITTED_TO_ACADEMIC:'Submitted to Academic Office',RETURNED_BY_ACADEMIC:'Returned by Academic Office',APPROVED_BY_ACADEMIC:'Approved by Academic Office',RETURNED_BY_HEADMASTER:'Returned by Headmaster',APPROVED_BY_HEADMASTER:'Approved by Headmaster',PUBLISHED:'PUBLISHED'};
- function renderRows(rows,host,canAdmin,canAcademic,canHeadmaster){
-  if(!host)return;
-  if(!rows||!rows.length){host.innerHTML='<p class="small">No examination papers have been submitted for the selected filters yet.</p>';return;}
-  const actionFor=r=>{
-   if(canAcademic&&['SUBMITTED_TO_ACADEMIC','RETURNED_BY_ACADEMIC'].includes(r.status))return '<button type="button" data-review="academic-approve" data-id="'+esc(r.id)+'">APPROVE</button> <button type="button" class="secondary" data-review="academic-return" data-id="'+esc(r.id)+'">RETURN</button>';
-   if(canHeadmaster&&r.status==='APPROVED_BY_ACADEMIC')return '<button type="button" data-review="headmaster-approve" data-id="'+esc(r.id)+'">APPROVE</button> <button type="button" class="secondary" data-review="headmaster-return" data-id="'+esc(r.id)+'">RETURN</button>';
-   if(canAdmin&&r.status==='APPROVED_BY_HEADMASTER')return '<button type="button" class="green" data-review="admin-publish" data-id="'+esc(r.id)+'">PUBLISH</button>';
-   return '—';
-  };
-  host.innerHTML='<div class="table-wrap"><table><thead><tr><th>Reference</th><th>School</th><th>Examination</th><th>Class</th><th>Subject</th><th>Teacher</th><th>Year</th><th>Status</th><th>Submitted</th><th>Action</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r.reference_no||'Pending')+'</td><td>'+esc(r.school_name||'—')+'</td><td>'+esc(r.exam_type||r.title)+'</td><td>'+esc(r.class_name||'—')+'</td><td>'+esc(r.subject_name||'—')+'</td><td>'+esc(r.teacher_name||'—')+'</td><td>'+esc(r.academic_year)+'</td><td><strong>'+esc(statusLabel[r.status]||r.status)+'</strong></td><td>'+esc(r.submitted_at?new Date(r.submitted_at).toLocaleString():'—')+'</td><td>'+actionFor(r)+'</td></tr>').join('')+'</tbody></table></div>';
-  host.querySelectorAll('[data-review]').forEach(btn=>btn.addEventListener('click',async()=>{
-   const id=btn.dataset.id,act=btn.dataset.review;let result;
-   if(act==='admin-publish'){if(!confirm('Publish this examination paper?'))return;result=await db.rpc('publish_school_exam_paper',{p_submission_id:id});}
-   else{const decision=act.endsWith('approve')?'APPROVE':'RETURN';const comment=prompt('Optional review comment:','')||null;result=await db.rpc('review_school_exam_paper',{p_submission_id:id,p_decision:decision,p_comment:comment});}
-   if(result.error){alert('Action failed: '+result.error.message);return;}await loadWorkflow();
-  }));
- }
- async function loadWorkflow(){
-  if(!db)return;
-  const {data:{user}}=await db.auth.getUser(); if(!user)return;
-  const [{data:profile},{data:academic},{data:headmaster}]=await Promise.all([
-   db.from('profiles').select('role').eq('id',user.id).maybeSingle(),
-   db.from('school_academic_accounts').select('school_id').eq('user_id',user.id).eq('is_active',true).maybeSingle(),
-   db.from('school_headmaster_accounts').select('school_id').eq('user_id',user.id).eq('is_active',true).maybeSingle()
-  ]);
-  const role=String(profile?.role||'').toLowerCase();
-  let q=db.from('school_exam_paper_submissions').select('id,school_id,reference_no,title,exam_type,class_name,subject_name,teacher_name,academic_year,status,submitted_at,schools(school_name)').order('submitted_at',{ascending:false}).limit(250);
-  if(academic?.school_id)q=q.eq('school_id',academic.school_id);
-  else if(headmaster?.school_id)q=q.eq('school_id',headmaster.school_id);
-  else if(!['admin','administrator'].includes(role))return;
-  const {data,error}=await q;
-  if(error){['adminExamWorkflowLive','academicExamWorkflowLive','headmasterExamWorkflowLive'].forEach(id=>{if($(id))$(id).innerHTML='<p class="small">Database response: '+esc(error.message)+'. Run the examination workflow SQL migration in Supabase first.</p>';});return;}
-  const rows=(data||[]).map(r=>({...r,school_name:r.schools?.school_name||'—'}));
-  if(['admin','administrator'].includes(role))renderRows(rows.filter(r=>(!$('adminExamSchoolScope')?.value||r.school_id===$('adminExamSchoolScope').value)&&(!$('adminExamYearScope')?.value||Number(r.academic_year)===Number($('adminExamYearScope').value))&&(!$('adminExamTypeScope')?.value||r.exam_type===$('adminExamTypeScope').value)),$('adminExamWorkflowLive'),true,false,false);
-  if(academic?.school_id)renderRows(rows,$('academicExamWorkflowLive'),false,true,false);
-  if(headmaster?.school_id)renderRows(rows,$('headmasterExamWorkflowLive'),false,false,true);
- }
- async function submitPaper(){
-  const msg=$('paperBuilderMessage'); const say=t=>{if(msg)msg.textContent=t;};
-  if(!db){say('Supabase client is not available.');return;}
-  const v=id=>$(id)?.value||'';
-  const questions=[...document.querySelectorAll('#paperQuestions .paper-question')].map(el=>({type:el.querySelector('[data-qtype]').value,area:el.querySelector('[data-qarea]').value,marks:Number(el.querySelector('[data-qmarks]').value||0),text:el.querySelector('[data-qtext]').value,options:el.querySelector('[data-qoptions]').value})).filter(x=>x.text.trim());
-  if(!v('paperTitle').trim()||!v('teacherExamYear')||!v('teacherExamClass')||!v('teacherExamSubject')||!v('teacherExamType')||!questions.length){say('Complete title, academic year, class, subject, examination type and at least one question before submission.');return;}
-  const {data:{user},error:authError}=await db.auth.getUser(); if(authError||!user){say('Please sign in again before submitting.');return;}
-  const {data:ta,error:taError}=await db.from('teacher_accounts').select('teacher_id,school_id').eq('user_id',user.id).eq('is_active',true).maybeSingle();
-  if(taError||!ta){say('Your active teacher account could not be verified: '+(taError?.message||'No active teacher account found.'));return;}
-  const classEl=$('teacherExamClass'),subjectEl=$('teacherExamSubject');
-  const payload={school_id:ta.school_id,teacher_id:ta.teacher_id,teacher_user_id:user.id,teacher_name:v('teacherExamTeacherName')||user.email,title:v('paperTitle').trim(),exam_date:v('paperDate')||null,duration_minutes:Number(v('paperDuration')||60),total_marks:Number(v('paperTotalMarks')||100),assessment_mix:v('paperAssessmentMix')||'90-10',instructions:v('paperInstructions'),academic_year:Number(v('teacherExamYear')),class_ref:v('teacherExamClass'),class_name:classEl?.selectedOptions[0]?.textContent||'',subject_ref:v('teacherExamSubject'),subject_name:subjectEl?.selectedOptions[0]?.textContent||'',exam_type:v('teacherExamType'),paper_content:{questions}};
-  const btn=$('paperSubmitToAcademicBtn'); if(btn){btn.disabled=true;btn.textContent='SUBMITTING…';}
-  const {data,error}=await db.rpc('submit_school_exam_paper',{p_submission:payload});
-  if(btn){btn.disabled=false;btn.textContent='SUBMIT TO ACADEMIC OFFICE';}
-  if(error){say('Submission failed: '+error.message+'. Confirm the SQL migration has been run in the correct Supabase project.');return;}
-  say('Successfully submitted to Academic Office. Reference: '+(data?.reference_no||data?.[0]?.reference_no||'created')+'.');
-  try{localStorage.removeItem('school_exam_paper_draft_v1');}catch(_){}
-  await loadWorkflow();
- }
- function addHeadmasterPanel(){const root=$('headmasterPortal');if(!root||$('headmasterExamWorkflowPanel'))return;const section=document.createElement('section');section.className='panel';section.id='headmasterExamWorkflowPanel';section.innerHTML='<h2>EXAMINATION SUBMISSION & APPROVAL OVERSIGHT</h2><p class="small">Monitor examination papers submitted by teachers in your school and the Academic Office review status.</p><div id="headmasterExamWorkflowLive">Loading your school examination submissions…</div><button type="button" id="headmasterExamRefreshBtn" class="secondary">REFRESH EXAMINATION STATUS</button>';root.appendChild(section);$('headmasterExamRefreshBtn').addEventListener('click',loadWorkflow);}
- function bind(){if($('paperSubmitToAcademicBtn'))$('paperSubmitToAcademicBtn').addEventListener('click',submitPaper);['adminExamSchoolScope','adminExamYearScope','adminExamTypeScope'].forEach(id=>$(id)?.addEventListener('change',loadWorkflow));addHeadmasterPanel();loadWorkflow().catch(e=>console.error('Exam workflow load:',e));}
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});else bind();
- if(db?.auth?.onAuthStateChange)db.auth.onAuthStateChange(()=>{setTimeout(()=>{addHeadmasterPanel();loadWorkflow().catch(()=>{});},500);});
- window.addEventListener('focus',()=>loadWorkflow().catch(()=>{}));
-})();
-</script>
-<script>
 // GLOBAL MAINTENANCE MODE
 // Uses the shared Supabase client exposed by the main application IIFE.
 const maintenanceDb = window.__schoolTimetableDb;
@@ -3063,6 +3013,7 @@ maintenanceAuthCheck();window.setInterval(maintenanceAuthCheck,5000);
 
 
 <style>
+#teacherCreateExamPaper .paper-type-limit{border:1px solid #d7e0ea;border-radius:9px;padding:10px;background:#f8fafc}
 #teacherCreateExamPaper .paper-question{border:1px solid #d7e0ea;border-radius:9px;padding:12px;margin:10px 0;background:#f8fafc}
 #teacherCreateExamPaper .paper-question-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 #teacherCreateExamPaper textarea,#teacherCreateExamPaper input,#teacherCreateExamPaper select{max-width:100%}
@@ -3073,24 +3024,28 @@ maintenanceAuthCheck();window.setInterval(maintenanceAuthCheck,5000);
 
 <script>
 (function(){
- const $p=id=>document.getElementById(id); let paperQuestionCount=0;
- const safeText=v=>String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- function addPaperQuestion(data={}){
-  const host=$p('paperQuestions'); if(!host)return; const n=++paperQuestionCount; const el=document.createElement('div'); el.className='paper-question'; el.dataset.question='1';
-  el.innerHTML=`<div class="paper-question-head"><strong>QUESTION ${n}</strong><button type="button" class="secondary" data-remove-question>REMOVE</button></div><div class="paper-options"><div><label>Question Type</label><select data-qtype><option>Multiple Choice</option><option>Matching Items</option><option>Fill in the Blanks</option><option>Short Answer</option><option>Structured / Essay</option></select></div><div><label>Assessment Area</label><select data-qarea><option>Competence</option><option>Content</option></select></div><div><label>Marks</label><input data-qmarks type="number" min="0.5" step="0.5" value="5"></div></div><label>Question / Instruction</label><textarea data-qtext rows="3" placeholder="Enter the question here..."></textarea><label>Answer options (for Multiple Choice; one option per line)</label><textarea data-qoptions rows="3" placeholder="A. ...&#10;B. ...&#10;C. ...&#10;D. ..."></textarea>`;
-  if(data.type)el.querySelector('[data-qtype]').value=data.type;if(data.area)el.querySelector('[data-qarea]').value=data.area;if(data.marks)el.querySelector('[data-qmarks]').value=data.marks;if(data.text)el.querySelector('[data-qtext]').value=data.text;if(data.options)el.querySelector('[data-qoptions]').value=data.options;
-  el.querySelector('[data-remove-question]').addEventListener('click',()=>el.remove());host.appendChild(el);
- }
- function collectPaper(){const vals=id=>$p(id)?.value||'';return {title:vals('paperTitle'),date:vals('paperDate'),duration:vals('paperDuration'),total:vals('paperTotalMarks'),mix:vals('paperAssessmentMix'),instructions:vals('paperInstructions'),school:vals('teacherExamSchool'),teacher:vals('teacherExamTeacherName'),year:vals('teacherExamYear'),klass:vals('teacherExamClass'),subject:vals('teacherExamSubject'),type:vals('teacherExamType'),questions:[...document.querySelectorAll('#paperQuestions .paper-question')].map(el=>({type:el.querySelector('[data-qtype]').value,area:el.querySelector('[data-qarea]').value,marks:el.querySelector('[data-qmarks]').value,text:el.querySelector('[data-qtext]').value,options:el.querySelector('[data-qoptions]').value})).filter(q=>q.text.trim())};}
- function message(t){const m=$p('paperBuilderMessage');if(m)m.textContent=t;}
- function init(){if(!$p('paperAddQuestionBtn'))return;
-  $p('paperAddQuestionBtn').addEventListener('click',()=>addPaperQuestion());
-  $p('paperSaveDraftBtn').addEventListener('click',()=>{const paper=collectPaper();if(!paper.questions.length){message('Add at least one question before saving the draft.');return;}try{localStorage.setItem('school_exam_paper_draft_v1',JSON.stringify(paper));message('Draft saved on this device. It is not yet submitted to Academic Office or synchronized to the school database.');}catch(e){message('Could not save this draft on the device.');}});
-  $p('paperPreviewBtn').addEventListener('click',()=>{const p=collectPaper();if(!p.title||!p.klass||!p.subject||!p.questions.length){message('Complete the title, class, subject and add at least one question before previewing.');return;}const qs=p.questions.map((q,i)=>`<div style="margin:18px 0"><b>${i+1}. (${safeText(q.marks)} marks)</b> ${safeText(q.text).replace(/\\n/g,'<br>')}<p style="white-space:pre-line;margin-left:18px">${safeText(q.options)}</p></div>`).join('');const w=window.open('','_blank');if(!w){message('Allow pop-ups to preview and print the examination paper.');return;}w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${safeText(p.title)}</title><style>body{font:14px Arial;margin:35px;color:#111}h2,h3,p{text-align:center}.meta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid #333;padding:12px 0}.instructions{margin:18px 0} .watermark{margin-top:28px;text-align:center;font-size:10px;color:#777}</style></head><body><h2>${safeText(p.school)}</h2><h3>${safeText(p.title)}</h3><div class="meta"><span>Class: ${safeText(p.klass)}</span><span>Subject: ${safeText(p.subject)}</span><span>Year: ${safeText(p.year)}</span><span>Duration: ${safeText(p.duration)} minutes</span><span>Marks: ${safeText(p.total)}</span></div><p>${safeText(p.type)}</p><div class="instructions"><b>INSTRUCTIONS:</b><br>${safeText(p.instructions).replace(/\\n/g,'<br>')}</div>${qs}<div class="watermark">SYSTEM DEVELOPED BY M...</div><script>window.onload=()=>window.print()<\\/script></body></html>`);w.document.close();});
-  try{const saved=JSON.parse(localStorage.getItem('school_exam_paper_draft_v1')||'null');if(saved){$p('paperTitle').value=saved.title||'';$p('paperDate').value=saved.date||'';$p('paperDuration').value=saved.duration||60;$p('paperTotalMarks').value=saved.total||100;$p('paperAssessmentMix').value=saved.mix||'90-10';$p('paperInstructions').value=saved.instructions||'';(saved.questions||[]).forEach(addPaperQuestion);message('A saved draft from this device was restored.');}}catch(e){}
+ const $p=id=>document.getElementById(id);let paperQuestionCount=0,paperTopicCount=0,selectedPaperQuestions=[],lastPaper=null;
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const val=id=>$p(id)?.value?.trim()||'';
+ function say(t){const m=$p('paperBuilderMessage');if(m)m.textContent=t;}
+ function addTopic(){const name=val('paperTopicName'),min=Number(val('paperTopicMin')),max=Number(val('paperTopicMax'));if(!name||min<1||max<min){say('Enter a topic name and valid minimum/maximum question limits.');return;}const host=$p('paperTopics');if(!paperTopicCount)host.innerHTML='';const id=++paperTopicCount;const row=document.createElement('div');row.className='paper-question';row.dataset.topicId=id;row.innerHTML=`<strong>${esc(name)}</strong> — Minimum: ${min}, Maximum: ${max} <button type="button" class="secondary" data-remove-topic>REMOVE</button>`;row.dataset.name=name;row.dataset.min=min;row.dataset.max=max;row.querySelector('button').onclick=()=>{row.remove();if(!host.children.length)host.textContent='No topics selected yet.';};host.appendChild(row);$p('paperTopicName').value='';say('Topic added. You can add another topic in any order.');}
+ function addQuestion(data={}){const host=$p('paperQuestions');if(!host)return;const n=++paperQuestionCount,el=document.createElement('div');el.className='paper-question';el.dataset.questionId=n;el.innerHTML=`<div class="paper-question-head"><strong>QUESTION BANK ITEM ${n}</strong><label><input type="checkbox" data-qselected> Include in examination</label><button type="button" class="secondary" data-remove-question>REMOVE</button></div><div class="paper-options"><div><label>Topic</label><select data-qtopic></select></div><div><label>Question Type</label><select data-qtype>${['Multiple Choice','Matching Items','Fill the Blanks','Short Notes','Describe','Explain Briefly','Why','List','Discuss'].map(x=>`<option>${x}</option>`).join('')}</select></div><div><label>Marks</label><input data-qmarks type="number" min="0.5" step="0.5" value="5"></div></div><label>Question</label><textarea data-qtext rows="3" placeholder="Enter the question"></textarea><label>Options / Supporting material (if applicable)</label><textarea data-qoptions rows="3" placeholder="For Multiple Choice, enter one option per line"></textarea><label>Suggested answer / marking points (teacher may edit)</label><textarea data-qanswer rows="3" placeholder="Enter the correct answer or marking points"></textarea>`;
+ const topics=[...document.querySelectorAll('#paperTopics [data-topic-id]')];el.querySelector('[data-qtopic]').innerHTML=topics.map(t=>`<option>${esc(t.dataset.name)}</option>`).join('')||'<option value="">Add a topic first</option>';
+ if(data.selected)el.querySelector('[data-qselected]').checked=true;if(data.type)el.querySelector('[data-qtype]').value=data.type;if(data.marks)el.querySelector('[data-qmarks]').value=data.marks;if(data.text)el.querySelector('[data-qtext]').value=data.text;if(data.options)el.querySelector('[data-qoptions]').value=data.options;if(data.answer)el.querySelector('[data-qanswer]').value=data.answer;if(data.topic)el.querySelector('[data-qtopic]').value=data.topic;
+ el.querySelector('[data-remove-question]').onclick=()=>el.remove();host.appendChild(el);}
+ function types(){return [...document.querySelectorAll('[data-type-enabled]:checked')].map(c=>{const t=c.dataset.typeEnabled;return {type:t,min:Number(document.querySelector(`[data-type-min="${t}"]`).value||0),max:Number(document.querySelector(`[data-type-max="${t}"]`).value||0)}});}
+ function collect(){const selected=[...document.querySelectorAll('#paperQuestions .paper-question')].filter(e=>e.querySelector('[data-qselected]').checked).map(e=>({topic:e.querySelector('[data-qtopic]').value,type:e.querySelector('[data-qtype]').value,marks:Number(e.querySelector('[data-qmarks]').value||0),text:e.querySelector('[data-qtext]').value.trim(),options:e.querySelector('[data-qoptions]').value.trim(),answer:e.querySelector('[data-qanswer]').value.trim(),selected:true})).filter(q=>q.text);return {title:val('paperTitle'),subject:val('paperSubject'),level:val('paperLevel'),klass:val('paperClass'),date:val('paperDate'),duration:val('paperDuration'),total:Number(val('paperTotalMarks')),mix:val('paperAssessmentMix'),book:val('paperBook'),edition:val('paperBookEdition'),topics:[...document.querySelectorAll('#paperTopics [data-topic-id]')].map(t=>({name:t.dataset.name,min:Number(t.dataset.min),max:Number(t.dataset.max)})),types:types(),instructions:val('paperInstructions'),school:document.getElementById('teacherExamSchool')?.value||'',teacher:document.getElementById('teacherExamTeacherName')?.value||'',questions:selected};}
+ function validate(p){if(!p.title||!p.subject||!p.level||!p.klass||!p.date||!p.duration||!p.total||!p.book)return 'Complete all examination details and choose a reference book.';if(!p.topics.length)return 'Add at least one actual topic.';if(!p.types.length)return 'Select at least one question type.';if(p.types.some(t=>t.max<t.min||t.max<1))return 'For each selected question type, maximum must be at least minimum and greater than zero.';if(!p.questions.length)return 'Select at least one question from the question bank.';for(const t of p.types){const n=p.questions.filter(q=>q.type===t.type).length;if(n<t.min||n>t.max)return `${t.type}: selected ${n} questions; allowed range is ${t.min} to ${t.max}.`; }for(const t of p.topics){const n=p.questions.filter(q=>q.topic===t.name).length;if(n<t.min||n>t.max)return `${t.name}: selected ${n} questions; allowed range is ${t.min} to ${t.max}.`;}if(p.questions.some(q=>!q.answer))return 'Add a suggested answer or marking points for every selected question before creating the marking scheme.';const sum=p.questions.reduce((a,q)=>a+q.marks,0);if(sum!==p.total)return `Selected questions total ${sum} marks, but the examination total is ${p.total}. Adjust question marks before printing.`;return '';}
+ function renderMarking(p){const host=$p('paperMarkingScheme');host.innerHTML='<h4>MARKING SCHEME</h4><p><b>'+esc(p.title)+' — '+esc(p.subject)+'</b></p>'+p.questions.map((q,i)=>`<div class="paper-question"><b>${i+1}. ${esc(q.topic)} (${q.marks} marks)</b><p>${esc(q.text)}</p><label>Teacher's answer / marking points</label><textarea data-mark-answer="${i}" rows="3">${esc(q.answer)}</textarea></div>`).join('');host.querySelectorAll('[data-mark-answer]').forEach(a=>a.addEventListener('input',()=>{const i=Number(a.dataset.markAnswer);p.questions[i].answer=a.value;}));lastPaper=p;say('Marking scheme created. Review and edit the teacher answers before printing.');}
+ function paperHtml(p,marking=false){const rows=p.questions.map((q,i)=>marking?`<section class="q"><b>${i+1}. (${q.marks} marks)</b><p>${esc(q.text)}</p><p style="white-space:pre-wrap">${esc(q.answer)}</p></section>`:`<section class="q"><b>${i+1}. (${q.marks} marks)</b> <span>(${esc(q.topic)} – ${esc(q.type)})</span><p style="white-space:pre-wrap">${esc(q.text)}</p>${q.options?`<p style="white-space:pre-wrap;margin-left:18px">${esc(q.options)}</p>`:''}</section>`).join('');return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(p.title)}</title><style>@page{size:A4;margin:20mm 18mm 20mm}body{font:12pt Arial,sans-serif;color:#111}header{text-align:center}h2,h3,p.center{text-align:center}.meta{display:grid;grid-template-columns:1fr 1fr;gap:7px;border-block:1px solid #333;padding:10px;margin:15px 0}.q{margin:18px 0;break-inside:avoid}.wm{position:fixed;inset:42% 0 auto;text-align:center;font-size:42px;color:rgba(0,0,0,.07);transform:rotate(-28deg);z-index:-1}.foot{position:fixed;bottom:-10mm;left:0;right:0;text-align:center;font-size:8pt;color:#777}.schoolmotto{text-align:center;font-style:italic}.instructions{margin:18px 0}textarea{display:none}</style></head><body><div class="wm">${esc(p.school)}</div><header><h3>JAMHURI YA MUUNGANO WA TANZANIA</h3><h3>OFISI YA WAZIRI MKUU</h3><h3>TAWALA ZA MIKOA NA SERIKALI ZA MITAA</h3><h2>${esc(p.school)}</h2><h3>${marking?'MARKING SCHEME':esc(p.title.toUpperCase())}</h3></header><div class="meta"><span>Subject: ${esc(p.subject)}</span><span>Level: ${esc(p.level)}</span><span>Class: ${esc(p.klass)}</span><span>Date: ${esc(p.date)}</span><span>Duration: ${esc(p.duration)}</span><span>Total Marks: ${p.total}</span><span>Assessment Composition: ${esc(p.mix)}</span><span>Prepared by: ${esc(p.teacher)}</span></div>${!marking?`<p><b>INSTRUCTIONS TO CANDIDATES</b><br>${esc(p.instructions)}</p>`:''}${rows}<div class="foot">MABALA MINDA – PROGRAMMER</div></body></html>`;}
+ function printDoc(marking=false){const p=lastPaper||collect(),err=validate(p);if(err){say(err);return;}if(marking&&!$p('paperMarkingScheme').querySelector('[data-mark-answer]')){say('Click CREATE MARKING SCHEME first.');return;}const w=window.open('','_blank');if(!w){say('Allow pop-ups to print this document.');return;}w.document.open();w.document.write(paperHtml(p,marking));w.document.close();w.onload=()=>w.print();}
+ function syncTeacherLists(){const srcClass=$p('teacherExamClass'),srcSub=$p('teacherExamSubject'),dest=$p('paperSubject');if(srcSub&&dest&&srcSub.options.length>1&&dest.dataset.synced!=='1'){dest.innerHTML='<option value="">Select subject</option>'+[...srcSub.options].slice(1).map(o=>`<option value="${esc(o.textContent)}">${esc(o.textContent)}</option>`).join('');dest.dataset.synced='1';}if(srcClass&&srcClass.options.length>1){const c=[...srcClass.options].slice(1).map(o=>o.textContent);const klass=$p('paperClass');if(klass&&!klass.dataset.synced){klass.innerHTML='<option value="">Select class</option>'+c.map(x=>{const m=x.match(/Form\s*(One|Two|Three|Four|Five|Six|1|2|3|4|5|6)/i);return m?`<option>${'Form '+m[1]}</option>`:''}).filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i).join('');klass.dataset.synced='1';}}}
+ function init(){if(!$p('paperAddQuestionBtn'))return;$p('paperAddTopicBtn').onclick=addTopic;$p('paperAddQuestionBtn').onclick=()=>addQuestion();$p('paperCreateMarkingBtn').onclick=()=>{const p=collect(),err=validate(p);if(err){say(err);return;}renderMarking(p);};$p('paperPreviewBtn').onclick=()=>printDoc(false);$p('paperPrintMarkingBtn').onclick=()=>printDoc(true);$p('paperSaveDraftBtn').onclick=()=>{const p=collect();try{localStorage.setItem('independent_exam_builder_draft_v2',JSON.stringify(p));say('Draft saved on this device only.');}catch(e){say('Could not save draft on this device.');}};$p('paperSubmitBtn').onclick=()=>{say('Submission has not been sent. The dedicated independent examination workflow database tables, access policies and notification functions must be installed before the Academic Office can receive it. This action does not submit anything to Examination & Results.');};
+ $p('paperLevel').addEventListener('change',()=>{const allowed=$p('paperLevel').value==='O-Level'?['Form One','Form Two','Form Three','Form Four']:['Form Five','Form Six'];$p('paperClass').innerHTML='<option value="">Select class</option>'+allowed.map(x=>`<option>${x}</option>`).join('');});
+ try{const saved=JSON.parse(localStorage.getItem('independent_exam_builder_draft_v2')||'null');if(saved){['title','subject','level','klass','date','duration','total','mix','book','edition','instructions'].forEach(k=>{const map={title:'paperTitle',subject:'paperSubject',level:'paperLevel',klass:'paperClass',date:'paperDate',duration:'paperDuration',total:'paperTotalMarks',mix:'paperAssessmentMix',book:'paperBook',edition:'paperBookEdition',instructions:'paperInstructions'};if($p(map[k]))$p(map[k]).value=saved[k]??'';});(saved.topics||[]).forEach(t=>{$p('paperTopicName').value=t.name;$p('paperTopicMin').value=t.min;$p('paperTopicMax').value=t.max;addTopic();});(saved.questions||[]).forEach(addQuestion);say('Saved draft restored from this device.');}}catch(e){}
+ const nav=document.querySelector('[data-teacher-module="createexam"]');nav?.addEventListener('click',()=>setTimeout(syncTeacherLists,100));const mo=new MutationObserver(syncTeacherLists);if($p('teacherExamSubject'))mo.observe($p('teacherExamSubject'),{childList:true});syncTeacherLists();
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
-</script>
-</body>
+</script>\n</body>
 </html>
