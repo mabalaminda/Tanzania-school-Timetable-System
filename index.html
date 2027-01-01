@@ -41,7 +41,8 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
 .ward-hero h2{color:#fff;margin:0 0 7px}.ward-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.ward-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:15px}.ward-card h3{color:var(--navy)}
 @media(max-width:600px){.stats{grid-template-columns:repeat(2,1fr)}header h1{font-size:17px}}
 @media print{
- header,.no-print,#loginBox,footer,.stats,.tabs,#tab-schools,#tab-teachers,#tab-subjects,#tab-classes,#tab-requirements,#tab-assignments,#tab-generate{display:none!important}\n #teacherPortal{display:block!important;max-width:none;margin:0;padding:0}#teacherPortal .panel{border:0;box-shadow:none;padding:0}#teacherPortal .print-sheet{padding:8mm}
+ header,.no-print,#loginBox,footer,.stats,.tabs,#tab-schools,#tab-teachers,#tab-subjects,#tab-classes,#tab-requirements,#tab-assignments,#tab-generate{display:none!important}
+ #teacherPortal{display:block!important;max-width:none;margin:0;padding:0}#teacherPortal .panel{border:0;box-shadow:none;padding:0}#teacherPortal .print-sheet{padding:8mm}
  body{background:white;color:#000}main{max-width:none;margin:0;padding:0}#app,#tab-print{display:block!important}
  .panel,.tab-panel{box-shadow:none;border:0;padding:0;margin:0}#tab-print{display:block!important}#printOutput{display:block!important}
  #printOutput .print-sheet{page-break-after:always;break-after:page;padding:8mm}#printOutput .print-sheet:last-child{page-break-after:auto;break-after:auto}
@@ -413,6 +414,20 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
    </section>
    <section id="teacherModule-exams" class="teacher-module">
     <h3>EXAMINATION &amp; RESULTS</h3>
+    <div class="panel" id="teacherCreateExamPaper" style="margin:12px 0;border:1px solid #cbd8e6">
+     <h3 style="margin-top:0">CREATE TEST AND EXAMINATION</h3>
+     <p class="small">Prepare an examination paper by selecting the class, subject, examination type and adding questions. Your existing marks and results tools remain below.</p>
+     <div class="module-grid">
+      <div><label for="paperTitle">Examination Title</label><input id="paperTitle" placeholder="e.g. Biology Weekly Test"></div>
+      <div><label for="paperDate">Date of Examination</label><input id="paperDate" type="date"></div>
+      <div><label for="paperDuration">Duration (minutes)</label><input id="paperDuration" type="number" min="1" value="60"></div>
+      <div><label for="paperTotalMarks">Total Marks</label><input id="paperTotalMarks" type="number" min="1" value="100"></div>
+      <div><label for="paperAssessmentMix">Assessment Composition</label><select id="paperAssessmentMix"><option value="90-10">Competence 90% / Content 10%</option><option value="100-0">Competence 100%</option><option value="80-20">Competence 80% / Content 20%</option><option value="70-30">Competence 70% / Content 30%</option></select></div>
+     </div>
+     <label for="paperInstructions">Instructions to Candidates</label><textarea id="paperInstructions" rows="3" placeholder="Write clear examination instructions..."></textarea>
+     <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><button type="button" id="paperAddQuestionBtn">ADD QUESTION</button><button type="button" class="secondary" id="paperSaveDraftBtn">SAVE DRAFT ON THIS DEVICE</button><button type="button" class="green" id="paperPreviewBtn">PREVIEW / PRINT EXAMINATION</button></div>
+     <div id="paperQuestions"></div><div id="paperBuilderMessage" class="module-notice" role="status">Start by adding a question. You can add multiple-choice, matching, fill-in-the-blanks, short-answer and structured questions.</div>
+    </div>
     <div class="module-grid">
      <div><label for="teacherExamSchool">Your School</label><input id="teacherExamSchool" type="text" readonly value="Loading your school..."></div>
      <div><label for="teacherExamTeacherName">Teacher Name</label><input id="teacherExamTeacherName" readonly></div>
@@ -2935,5 +2950,35 @@ maintenanceAuthCheck();window.setInterval(maintenanceAuthCheck,5000);
 })();
 </script>
 
-</body>
+
+<style>
+#teacherCreateExamPaper .paper-question{border:1px solid #d7e0ea;border-radius:9px;padding:12px;margin:10px 0;background:#f8fafc}
+#teacherCreateExamPaper .paper-question-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+#teacherCreateExamPaper textarea,#teacherCreateExamPaper input,#teacherCreateExamPaper select{max-width:100%}
+#teacherCreateExamPaper .paper-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+#teacherCreateExamPaper .paper-options label{display:block;font-size:12px}
+@media print{body.paper-printing *{visibility:hidden!important}body.paper-printing #paperPrintArea,body.paper-printing #paperPrintArea *{visibility:visible!important}body.paper-printing #paperPrintArea{position:absolute;left:0;top:0;width:100%;padding:24px;color:#000;background:#fff}}
+</style>
+
+<script>
+(function(){
+ const $p=id=>document.getElementById(id); let paperQuestionCount=0;
+ const safeText=v=>String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ function addPaperQuestion(data={}){
+  const host=$p('paperQuestions'); if(!host)return; const n=++paperQuestionCount; const el=document.createElement('div'); el.className='paper-question'; el.dataset.question='1';
+  el.innerHTML=`<div class="paper-question-head"><strong>QUESTION ${n}</strong><button type="button" class="secondary" data-remove-question>REMOVE</button></div><div class="paper-options"><div><label>Question Type</label><select data-qtype><option>Multiple Choice</option><option>Matching Items</option><option>Fill in the Blanks</option><option>Short Answer</option><option>Structured / Essay</option></select></div><div><label>Assessment Area</label><select data-qarea><option>Competence</option><option>Content</option></select></div><div><label>Marks</label><input data-qmarks type="number" min="0.5" step="0.5" value="5"></div></div><label>Question / Instruction</label><textarea data-qtext rows="3" placeholder="Enter the question here..."></textarea><label>Answer options (for Multiple Choice; one option per line)</label><textarea data-qoptions rows="3" placeholder="A. ...&#10;B. ...&#10;C. ...&#10;D. ..."></textarea>`;
+  if(data.type)el.querySelector('[data-qtype]').value=data.type;if(data.area)el.querySelector('[data-qarea]').value=data.area;if(data.marks)el.querySelector('[data-qmarks]').value=data.marks;if(data.text)el.querySelector('[data-qtext]').value=data.text;if(data.options)el.querySelector('[data-qoptions]').value=data.options;
+  el.querySelector('[data-remove-question]').addEventListener('click',()=>el.remove());host.appendChild(el);
+ }
+ function collectPaper(){const vals=id=>$p(id)?.value||'';return {title:vals('paperTitle'),date:vals('paperDate'),duration:vals('paperDuration'),total:vals('paperTotalMarks'),mix:vals('paperAssessmentMix'),instructions:vals('paperInstructions'),school:vals('teacherExamSchool'),teacher:vals('teacherExamTeacherName'),year:vals('teacherExamYear'),klass:vals('teacherExamClass'),subject:vals('teacherExamSubject'),type:vals('teacherExamType'),questions:[...document.querySelectorAll('#paperQuestions .paper-question')].map(el=>({type:el.querySelector('[data-qtype]').value,area:el.querySelector('[data-qarea]').value,marks:el.querySelector('[data-qmarks]').value,text:el.querySelector('[data-qtext]').value,options:el.querySelector('[data-qoptions]').value})).filter(q=>q.text.trim())};}
+ function message(t){const m=$p('paperBuilderMessage');if(m)m.textContent=t;}
+ function init(){if(!$p('paperAddQuestionBtn'))return;
+  $p('paperAddQuestionBtn').addEventListener('click',()=>addPaperQuestion());
+  $p('paperSaveDraftBtn').addEventListener('click',()=>{const paper=collectPaper();if(!paper.questions.length){message('Add at least one question before saving the draft.');return;}try{localStorage.setItem('school_exam_paper_draft_v1',JSON.stringify(paper));message('Draft saved on this device. It is not yet submitted to Academic Office or synchronized to the school database.');}catch(e){message('Could not save this draft on the device.');}});
+  $p('paperPreviewBtn').addEventListener('click',()=>{const p=collectPaper();if(!p.title||!p.klass||!p.subject||!p.questions.length){message('Complete the title, class, subject and add at least one question before previewing.');return;}const qs=p.questions.map((q,i)=>`<div style="margin:18px 0"><b>${i+1}. (${safeText(q.marks)} marks)</b> ${safeText(q.text).replace(/\\n/g,'<br>')}<p style="white-space:pre-line;margin-left:18px">${safeText(q.options)}</p></div>`).join('');const w=window.open('','_blank');if(!w){message('Allow pop-ups to preview and print the examination paper.');return;}w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${safeText(p.title)}</title><style>body{font:14px Arial;margin:35px;color:#111}h2,h3,p{text-align:center}.meta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid #333;padding:12px 0}.instructions{margin:18px 0} .watermark{margin-top:28px;text-align:center;font-size:10px;color:#777}</style></head><body><h2>${safeText(p.school)}</h2><h3>${safeText(p.title)}</h3><div class="meta"><span>Class: ${safeText(p.klass)}</span><span>Subject: ${safeText(p.subject)}</span><span>Year: ${safeText(p.year)}</span><span>Duration: ${safeText(p.duration)} minutes</span><span>Marks: ${safeText(p.total)}</span></div><p>${safeText(p.type)}</p><div class="instructions"><b>INSTRUCTIONS:</b><br>${safeText(p.instructions).replace(/\\n/g,'<br>')}</div>${qs}<div class="watermark">SYSTEM DEVELOPED BY M...</div><script>window.onload=()=>window.print()<\\/script></body></html>`);w.document.close();});
+  try{const saved=JSON.parse(localStorage.getItem('school_exam_paper_draft_v1')||'null');if(saved){$p('paperTitle').value=saved.title||'';$p('paperDate').value=saved.date||'';$p('paperDuration').value=saved.duration||60;$p('paperTotalMarks').value=saved.total||100;$p('paperAssessmentMix').value=saved.mix||'90-10';$p('paperInstructions').value=saved.instructions||'';(saved.questions||[]).forEach(addPaperQuestion);message('A saved draft from this device was restored.');}}catch(e){}
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>\n</body>
 </html>
