@@ -541,7 +541,7 @@ table{border-collapse:collapse;width:100%;margin-top:12px}th,td{border:1px solid
 &lt;button type=&quot;button&quot; onclick=&quot;start(&#x27;scheme&#x27;)&quot;&gt;SCHEME OF WORK&lt;/button&gt;
 &lt;button type=&quot;button&quot; onclick=&quot;start(&#x27;lesson&#x27;)&quot;&gt;LESSON PLAN&lt;/button&gt;
 &lt;/div&gt;
-&lt;p class=&quot;muted&quot;&gt;This public page can be opened by teachers whether or not they have an account in the school timetable system.&lt;/p&gt;
+&lt;p class=&quot;muted&quot;&gt;This workspace requires a signed-in teacher account in the school timetable system. Payment requests are submitted to the System Admin for manual verification.&lt;/p&gt;
 &lt;/section&gt;
 &lt;section class=&quot;card&quot; id=&quot;workspace&quot;&gt;
 &lt;h2 id=&quot;formTitle&quot;&gt;Document preparation&lt;/h2&gt;
@@ -576,8 +576,8 @@ table{border-collapse:collapse;width:100%;margin-top:12px}th,td{border:1px solid
 &lt;p id=&quot;curriculumNotice&quot; class=&quot;muted&quot;&gt;Orodha ya mada na mada ndogo itaonekana baada ya kuunganishwa kwa data rasmi ya muhtasari wa TIE kwa somo, kiwango na mwaka husika. Hakuna mada iliyobuniwa.&lt;/p&gt;
 &lt;div class=&quot;no-print&quot; style=&quot;display:flex;gap:10px;flex-wrap:wrap;margin-top:16px&quot;&gt;
 &lt;button type=&quot;button&quot; class=&quot;secondary&quot; onclick=&quot;makePreview()&quot;&gt;ANGALIA (VIEW)&lt;/button&gt;
-&lt;button type=&quot;button&quot; class=&quot;secondary&quot; onclick=&quot;requestPaidAction(&#x27;PRINT&#x27;)&quot;&gt;PRINT / SAVE AS PDF&lt;/button&gt;
-&lt;button type=&quot;button&quot; class=&quot;secondary&quot; onclick=&quot;requestPaidAction(&#x27;DOWNLOAD&#x27;)&quot;&gt;DOWNLOAD DOCUMENT&lt;/button&gt;
+&lt;button type=&quot;button&quot; class=&quot;secondary&quot; onclick=&quot;performPaidExport(&#x27;PRINT&#x27;)&quot;&gt;PRINT / SAVE AS PDF&lt;/button&gt;
+&lt;button type=&quot;button&quot; class=&quot;secondary&quot; onclick=&quot;performPaidExport(&#x27;DOWNLOAD&#x27;)&quot;&gt;DOWNLOAD DOCUMENT&lt;/button&gt;
 &lt;/div&gt;
 &lt;p class=&quot;muted&quot;&gt;Curriculum-specific competences, learning objectives, teaching activities, assessment and official calendar scheduling must be populated from verified current TIE syllabus and school-calendar data before this generator can be treated as an automated curriculum generator. This starter page does not invent those details.&lt;/p&gt;
 &lt;div id=&quot;topicList&quot;&gt;&lt;/div&gt;
@@ -594,7 +594,7 @@ table{border-collapse:collapse;width:100%;margin-top:12px}th,td{border:1px solid
   &lt;/div&gt;
   &lt;label for=&quot;paymentReference&quot;&gt;M-Pesa Transaction ID (after payment)&lt;/label&gt;
   &lt;input id=&quot;paymentReference&quot; placeholder=&quot;Enter transaction ID&quot; autocomplete=&quot;off&quot;&gt;
-  &lt;p class=&quot;muted&quot;&gt;The transaction ID is not proof of payment by itself. Admin must verify the payment before download or printing can be unlocked. This page does not yet submit or verify payments automatically.&lt;/p&gt;
+  &lt;p class=&quot;muted&quot;&gt;The transaction ID is not proof of payment by itself. Admin checks the transaction against the actual M-Pesa record. Printing and downloading remain locked until approval.&lt;/p&gt;
   &lt;div style=&quot;display:flex;gap:10px;flex-wrap:wrap;margin-top:16px&quot;&gt;
    &lt;button type=&quot;button&quot; onclick=&quot;contactAdmin()&quot;&gt;SEND DETAILS TO ADMIN&lt;/button&gt;
    &lt;button type=&quot;button&quot; class=&quot;secondary&quot; onclick=&quot;closePayment()&quot;&gt;CLOSE&lt;/button&gt;
@@ -661,16 +661,47 @@ function requestPaidAction(action){
  document.getElementById(&#x27;paymentAmount&#x27;).textContent=amount;
  document.getElementById(&#x27;paymentActionLabel&#x27;).textContent=&#x27;Payment is required before you can &#x27;+action.toLowerCase()+&#x27; this document.&#x27;;
  document.getElementById(&#x27;paymentGate&#x27;).style.display=&#x27;block&#x27;;
- document.getElementById(&#x27;paymentStatus&#x27;).textContent=&#x27;&#x27;;
+ document.getElementById(&#x27;paymentStatus&#x27;).textContent=&#x27;Checking payment approval...&#x27;;
+ refreshApprovedAccess();
 }
 function closePayment(){document.getElementById(&#x27;paymentGate&#x27;).style.display=&#x27;none&#x27;;}
-function contactAdmin(){
+async function performPaidExport(action){
+ const status=document.getElementById(&#x27;paymentStatus&#x27;);
+ try{
+  const {db,user}=await signedInUser();const key=documentKey();
+  const {data:access,error:accessError}=await db.from(&#x27;teaching_document_access&#x27;).select(&#x27;id,max_uses,used_uses,status&#x27;).eq(&#x27;user_id&#x27;,user.id).eq(&#x27;document_key&#x27;,key).eq(&#x27;status&#x27;,&#x27;active&#x27;).maybeSingle();
+  if(accessError)throw accessError;
+  if(!access)throw new Error(&#x27;No approved payment access was found for this document. Submit payment details and wait for Admin approval.&#x27;);
+  if(Number(access.used_uses)&gt;=Number(access.max_uses))throw new Error(&#x27;The two approved export uses have been used. Contact Admin on 0765114989.&#x27;);
+  const exportType=action===&#x27;PRINT&#x27;?&#x27;print&#x27;:&#x27;download&#x27;;
+  const {data,error}=await db.functions.invoke(&#x27;authorize-document-download&#x27;,{body:{access_id:access.id,document_key:key,export_type:exportType}});
+  if(error)throw error;
+  if(data&amp;&amp;data.success===false)throw new Error(data.message||&#x27;Export was not authorized.&#x27;);
+  if(action===&#x27;PRINT&#x27;){window.print();}
+  else {const htmlDoc=&#x27;&lt;!doctype html&gt;&lt;html&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;title&gt;Teaching Document&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&#x27;+document.getElementById(&#x27;preview&#x27;).innerHTML+&#x27;&lt;/body&gt;&lt;/html&gt;&#x27;;const blob=new Blob([htmlDoc],{type:&#x27;text/html&#x27;});const url=URL.createObjectURL(blob);const a=document.createElement(&#x27;a&#x27;);a.href=url;a.download=(kind===&#x27;scheme&#x27;?&#x27;scheme-of-work&#x27;:&#x27;lesson-plan&#x27;)+&#x27;.html&#x27;;document.body.appendChild(a);a.click();a.remove();setTimeout(()=&gt;URL.revokeObjectURL(url),1500);}
+  status.textContent=&#x27;Export authorized. &#x27;+(data?.remaining_uses!==undefined?&#x27;Remaining uses: &#x27;+data.remaining_uses+&#x27;.&#x27;:&#x27;&#x27;);
+ }catch(e){status.textContent=e.message||String(e);document.getElementById(&#x27;paymentGate&#x27;).style.display=&#x27;block&#x27;;}
+}
+
+let currentDocumentKey=&#x27;&#x27;;
+function documentKey(){if(!currentDocumentKey)currentDocumentKey=(crypto.randomUUID?crypto.randomUUID():(&#x27;doc-&#x27;+Date.now()+&#x27;-&#x27;+Math.random().toString(36).slice(2)));return currentDocumentKey;}
+function parentDb(){try{return window.parent.__schoolTimetableDb||null;}catch(e){return null;}}
+async function signedInUser(){const db=parentDb();if(!db)throw new Error(&#x27;Mfumo mkuu haujaunganishwa. Fungua generator kupitia dashboard ya shule.&#x27;);const {data:{user},error}=await db.auth.getUser();if(error)throw error;if(!user)throw new Error(&#x27;Ingia kwenye akaunti ya mwalimu kwanza.&#x27;);return {db,user};}
+async function refreshApprovedAccess(){const status=document.getElementById(&#x27;paymentStatus&#x27;);try{const {db,user}=await signedInUser();const key=documentKey();const {data,error}=await db.from(&#x27;teaching_document_access&#x27;).select(&#x27;id,max_uses,used_uses,status&#x27;).eq(&#x27;user_id&#x27;,user.id).eq(&#x27;document_key&#x27;,key).eq(&#x27;status&#x27;,&#x27;active&#x27;).maybeSingle();if(error)throw error;if(data){status.textContent=&#x27;PAYMENT APPROVED. Remaining export uses: &#x27;+Math.max(0,Number(data.max_uses)-Number(data.used_uses))+&#x27; of &#x27;+data.max_uses+&#x27;.&#x27;;return data;}return null;}catch(e){status.textContent=e.message||String(e);return null;}}
+async function contactAdmin(){
  const ref=document.getElementById(&#x27;paymentReference&#x27;).value.trim();
- if(!ref){document.getElementById(&#x27;paymentStatus&#x27;).textContent=&#x27;Enter the M-Pesa transaction ID first.&#x27;;return;}
- const amount=kind===&#x27;scheme&#x27;?&#x27;TZS 2,000&#x27;:&#x27;TZS 1,000 per complete lesson/topic package&#x27;;
- const msg=&#x27;TEACHING DOCUMENT PAYMENT VERIFICATION REQUEST%0AType: &#x27;+encodeURIComponent(kind===&#x27;scheme&#x27;?&#x27;SCHEME OF WORK&#x27;:&#x27;LESSON PLAN&#x27;)+&#x27;%0AAmount: &#x27;+encodeURIComponent(amount)+&#x27;%0ATransaction ID: &#x27;+encodeURIComponent(ref)+&#x27;%0ASchool: &#x27;+encodeURIComponent(document.getElementById(&#x27;school&#x27;).value)+&#x27;%0ATeacher: &#x27;+encodeURIComponent(document.getElementById(&#x27;teacher&#x27;).value)+&#x27;%0AI request payment verification.&#x27;;
- window.open(&#x27;https://wa.me/255765114989?text=&#x27;+msg,&#x27;_blank&#x27;);
- document.getElementById(&#x27;paymentStatus&#x27;).textContent=&#x27;WhatsApp opened for the admin. Printing and downloading remain locked until payment is verified and an approved access mechanism is connected.&#x27;;
+ const status=document.getElementById(&#x27;paymentStatus&#x27;);
+ if(!ref){status.textContent=&#x27;Enter the M-Pesa transaction ID first.&#x27;;return;}
+ try{
+  const {db,user}=await signedInUser();
+  const key=documentKey();
+  const payload={document_type:kind===&#x27;scheme&#x27;?&#x27;scheme_of_work&#x27;:&#x27;lesson_plan&#x27;,document_key:key,transaction_id:ref};
+  const {data,error}=await db.functions.invoke(&#x27;submit-document-payment&#x27;,{body:payload});
+  if(error)throw error;
+  status.textContent=&#x27;Payment request submitted successfully and is PENDING ADMIN VERIFICATION. Keep this document open. Transaction ID alone is not proof of payment.&#x27;;
+  const msg=&#x27;TEACHING DOCUMENT PAYMENT REQUEST%0AType: &#x27;+encodeURIComponent(kind===&#x27;scheme&#x27;?&#x27;SCHEME OF WORK&#x27;:&#x27;LESSON PLAN&#x27;)+&#x27;%0ATransaction ID: &#x27;+encodeURIComponent(ref)+&#x27;%0ASchool: &#x27;+encodeURIComponent(document.getElementById(&#x27;school&#x27;).value)+&#x27;%0ATeacher: &#x27;+encodeURIComponent(document.getElementById(&#x27;teacher&#x27;).value)+&#x27;%0ARequest submitted in the system for manual verification.&#x27;;
+  window.open(&#x27;https://wa.me/255765114989?text=&#x27;+msg,&#x27;_blank&#x27;);
+ }catch(e){status.textContent=&#x27;Could not submit payment request: &#x27;+(e.message||String(e));}
 }
 let kind=&#x27;scheme&#x27;,items=[];
 function start(k){kind=k;document.getElementById(&#x27;welcome&#x27;).style.display=&#x27;none&#x27;;document.getElementById(&#x27;workspace&#x27;).style.display=&#x27;block&#x27;;document.getElementById(&#x27;formTitle&#x27;).textContent=k===&#x27;scheme&#x27;?&#x27;SCHEME OF WORK PREPARATION&#x27;:&#x27;LESSON PLAN PREPARATION&#x27;;document.getElementById(&#x27;schemeFields&#x27;).style.display=k===&#x27;scheme&#x27;?&#x27;block&#x27;:&#x27;none&#x27;;document.getElementById(&#x27;lessonFields&#x27;).style.display=k===&#x27;lesson&#x27;?&#x27;block&#x27;:&#x27;none&#x27;;document.getElementById(&#x27;topicsHeading&#x27;).textContent=k===&#x27;scheme&#x27;?&#x27;Topics / Sub-topics&#x27;:&#x27;Lesson topic / Sub-topic&#x27;;}
@@ -680,7 +711,7 @@ function esc(s){return String(s||&#x27;&#x27;).replace(/[&amp;&lt;&gt;&quot;&#x2
 function makePreview(){if(!items.length){alert(&#x27;Add at least one topic or sub-topic.&#x27;);return;}let v=id=&gt;esc(document.getElementById(id).value);let extra=kind===&#x27;lesson&#x27;?&#x27;&lt;p&gt;&lt;b&gt;Teaching date:&lt;/b&gt; &#x27;+v(&#x27;lessonDate&#x27;)+&#x27; &amp;nbsp; &lt;b&gt;Duration:&lt;/b&gt; &#x27;+v(&#x27;duration&#x27;)+&#x27; &amp;nbsp; &lt;b&gt;Students:&lt;/b&gt; &#x27;+v(&#x27;students&#x27;)+&#x27;&lt;/p&gt;&#x27;:&#x27;&lt;p&gt;&lt;b&gt;Preparation period:&lt;/b&gt; &#x27;+v(&#x27;period&#x27;)+&#x27;&lt;/p&gt;&#x27;;document.getElementById(&#x27;preview&#x27;).style.display=&#x27;block&#x27;;document.getElementById(&#x27;preview&#x27;).innerHTML=&#x27;&lt;h2 style=&quot;text-align:center&quot;&gt;&#x27;+(kind===&#x27;scheme&#x27;?&#x27;SCHEME OF WORK&#x27;:&#x27;LESSON PLAN&#x27;)+&#x27;&lt;/h2&gt;&lt;p&gt;&lt;b&gt;School:&lt;/b&gt; &#x27;+v(&#x27;school&#x27;)+&#x27;&lt;br&gt;&lt;b&gt;Teacher:&lt;/b&gt; &#x27;+v(&#x27;teacher&#x27;)+&#x27;&lt;br&gt;&lt;b&gt;Region / District:&lt;/b&gt; &#x27;+v(&#x27;region&#x27;)+&#x27; / &#x27;+v(&#x27;district&#x27;)+&#x27;&lt;br&gt;&lt;b&gt;Academic year:&lt;/b&gt; &#x27;+v(&#x27;year&#x27;)+&#x27;&lt;br&gt;&lt;b&gt;Term:&lt;/b&gt; &#x27;+v(&#x27;term&#x27;)+&#x27;&lt;br&gt;&lt;b&gt;Level / Form:&lt;/b&gt; &#x27;+v(&#x27;level&#x27;)+&#x27; / &#x27;+v(&#x27;form&#x27;)+&#x27;&lt;br&gt;&lt;b&gt;Subject:&lt;/b&gt; &#x27;+v(&#x27;subject&#x27;)+&#x27;&lt;/p&gt;&#x27;+extra+&#x27;&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;No.&lt;/th&gt;&lt;th&gt;Topic&lt;/th&gt;&lt;th&gt;Sub-topic&lt;/th&gt;&lt;th&gt;Duration&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;&#x27;+items.map((x,i)=&gt;&#x27;&lt;tr&gt;&lt;td&gt;&#x27;+(i+1)+&#x27;&lt;/td&gt;&lt;td&gt;&#x27;+esc(x.topic)+&#x27;&lt;/td&gt;&lt;td&gt;&#x27;+esc(x.sub)+&#x27;&lt;/td&gt;&lt;td&gt;&#x27;+esc(x.dur)+&#x27;&lt;/td&gt;&lt;/tr&gt;&#x27;).join(&#x27;&#x27;)+&#x27;&lt;/tbody&gt;&lt;/table&gt;&lt;p style=&quot;margin-top:20px&quot;&gt;Teacher signature: ____________________ &amp;nbsp; Date: __________&lt;/p&gt;&#x27;;}
 initRegions();
 &lt;/script&gt;
-&lt;/body&gt;&lt;/html&gt;" style="width:100%;min-height:1050px;border:0;border-radius:10px;background:#fff" loading="lazy" sandbox="allow-scripts allow-forms allow-modals allow-same-origin"></iframe>
+&lt;/body&gt;&lt;/html&gt;&quot; style=&quot;width:100%;min-height:1050px;border:0;border-radius:10px;background:#fff&quot; loading=&quot;lazy&quot; sandbox=&quot;allow-scripts allow-forms allow-modals allow-same-origin"></iframe>
     </div>
    </section>
    <section id="teacherModule-profile" class="teacher-module">
@@ -885,6 +916,14 @@ initRegions();
    <hr>
    <h3>CHANGE ADMIN EMAIL</h3>
    <p class="small">Email change is not connected yet. The currently deployed Supabase Function <strong>sync-admin-passwords</strong> changes passwords only; it does not change either email. Email changes need a separate secure Admin-only Edge Function before this control can safely update both accounts.</p>
+
+   <div class="module-card" id="teachingDocumentPaymentsAdmin" style="border:2px solid #1769aa;margin:16px 0;padding:16px;border-radius:12px">
+    <h3>TEACHING DOCUMENT PAYMENT VERIFICATION</h3>
+    <p class="small">Review Scheme of Work and Lesson Plan payment requests. Verify each Transaction ID against the actual M-Pesa record before approval. Approval grants two total export uses.</p>
+    <button type="button" id="refreshTeachingDocPaymentsBtn">REFRESH PAYMENT REQUESTS</button>
+    <div id="teachingDocPaymentsMsg" class="message" role="status"></div>
+    <div id="teachingDocPaymentsList"><p class="small">Payment requests will load when the System Admin dashboard opens.</p></div>
+   </div>
   </section>
   <div class="stats">
    <div class="stat">Shule<strong id="schoolCount">0</strong></div>
@@ -1495,7 +1534,7 @@ async function enterAfterLogin(user){
  $('teacherPortal').classList.add('hidden');$('academicPortal').classList.add('hidden');$('app').classList.remove('hidden');
  // Load the registered schools directly. The previous refresh() call was undefined,
  // so execution stopped here before the school dashboard could finish opening.
- await loadSchools();await loadPaymentRequests();applySchoolLanguage();
+ await loadSchools();await loadPaymentRequests();await loadTeachingDocumentPayments();applySchoolLanguage();
  if(SCHOOL_FILE_ID){
   const school=state.schools.find(x=>String(x.id)===String(SCHOOL_FILE_ID));
   if(!school){await db.auth.signOut();throw new Error('Faili hili limefungwa kwa shule ambayo haipatikani.');}
@@ -1510,6 +1549,18 @@ async function enterAfterLogin(user){
  $('loginBox').classList.add('hidden');$('logoutBtn').classList.remove('hidden');
  clearMessage('loginMsg');
 }
+
+async function loadTeachingDocumentPayments(){
+ const host=$('teachingDocPaymentsList'),msg=$('teachingDocPaymentsMsg');if(!host)return;
+ try{msg.textContent='Loading payment requests...';const {data,error}=await db.from('teaching_document_payments').select('*').order('created_at',{ascending:false}).limit(200);if(error)throw error;
+ if(!data||!data.length){host.innerHTML='<p class="small">No teaching document payment requests found.</p>';msg.textContent='';return;}
+ host.innerHTML='<div class="table-wrap"><table><thead><tr><th>Date</th><th>Teacher / User</th><th>Document</th><th>Amount</th><th>Transaction ID</th><th>Status</th><th>Admin decision</th></tr></thead><tbody>'+data.map(x=>'<tr><td>'+esc(x.created_at?new Date(x.created_at).toLocaleString():'—')+'</td><td>'+esc(x.user_id||'—')+'</td><td>'+esc(x.document_type||'—')+'</td><td>'+esc(String(x.amount??'—'))+'</td><td>'+esc(x.transaction_id||'—')+'</td><td>'+esc(x.status||'—')+'</td><td>'+(String(x.status).toLowerCase()==='pending'?'<button type="button" data-doc-pay-approve="'+esc(x.id)+'">APPROVE</button> <button type="button" class="danger" data-doc-pay-reject="'+esc(x.id)+'">REJECT</button>':'—')+'</td></tr>').join('')+'</tbody></table></div>';
+ msg.textContent='Loaded '+data.length+' payment request(s).';
+ }catch(e){msg.textContent='Could not load payment requests: '+(e.message||String(e));}
+}
+$('refreshTeachingDocPaymentsBtn')?.addEventListener('click',loadTeachingDocumentPayments);
+$('teachingDocPaymentsList')?.addEventListener('click',async e=>{const a=e.target.closest('[data-doc-pay-approve]'),r=e.target.closest('[data-doc-pay-reject]');if(!a&&!r)return;try{const decision=a?'approve':'reject';if(!confirm(a?'Have you checked the transaction in the actual M-Pesa records and confirmed the amount?':'Reject this payment request?'))return;const comment=prompt('Admin comment (optional):')||'';const {data,error}=await db.functions.invoke('admin-verify-document-payment',{body:{payment_id:(a||r).dataset.docPayApprove||(a||r).dataset.docPayReject,decision,admin_comment:comment}});if(error)throw error;$('teachingDocPaymentsMsg').textContent=data?.message||('Payment '+decision+'d.');await loadTeachingDocumentPayments();}catch(err){$('teachingDocPaymentsMsg').textContent='Action failed: '+(err.message||String(err));}});
+
 let teacherPortalContext=null;
 let teacherPaymentRealtimeChannel=null;
 function teacherPortalOptions(){
