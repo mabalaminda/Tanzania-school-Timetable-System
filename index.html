@@ -229,6 +229,48 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
  .newyear-kicker,.newyear-roleline,.newyear-credit strong,.newyear-phone,.newyear-wish,.newyear-title,.newyear-stars{animation:none !important;opacity:1 !important;transform:none !important}
 }
 
+
+/* NEW YEAR BANNER UPDATE: all wording appears together for 45 seconds, then hides and returns. */
+@keyframes newyearTogether45{
+  0%,74%{opacity:1;visibility:visible;transform:translateY(0)}
+  77%{opacity:0;visibility:visible;transform:translateY(-5px)}
+  78%,99.9%{opacity:0;visibility:hidden;transform:translateY(-5px)}
+  100%{opacity:1;visibility:visible;transform:translateY(0)}
+}
+.newyear-kicker,
+.newyear-roleline,
+.newyear-credit strong,
+.newyear-phone,
+.newyear-wish,
+.newyear-title,
+.newyear-stars{
+  animation:newyearTogether45 60s ease-in-out infinite !important;
+  animation-delay:0s !important;
+  will-change:opacity,transform;
+}
+/* Slightly enlarge the lettering without making the banner dominate the dashboard. */
+.newyear-kicker{font-size:9px !important;letter-spacing:1.7px !important}
+.newyear-subtitle.newyear-credit{font-size:clamp(9px,1.3vw,12px) !important}
+.newyear-credit strong{font-size:clamp(14px,2vw,19px) !important}
+.newyear-phone{font-size:clamp(10px,1.4vw,13px) !important}
+.newyear-wish{font-size:clamp(15px,2.2vw,21px) !important}
+.newyear-title{font-size:clamp(20px,3.3vw,32px) !important}
+.newyear-stars{font-size:12px !important}
+@media(max-width:520px){
+  .newyear-kicker{font-size:8px !important;letter-spacing:1.1px !important}
+  .newyear-subtitle.newyear-credit{font-size:8px !important}
+  .newyear-credit strong{font-size:clamp(13px,4vw,17px) !important}
+  .newyear-phone{font-size:10px !important}
+  .newyear-wish{font-size:clamp(14px,4.2vw,18px) !important}
+  .newyear-title{font-size:clamp(19px,6vw,26px) !important}
+  .newyear-stars{font-size:11px !important}
+}
+@media(prefers-reduced-motion:reduce){
+  .newyear-kicker,.newyear-roleline,.newyear-credit strong,.newyear-phone,.newyear-wish,.newyear-title,.newyear-stars{
+    animation:newyearTogether45 60s ease-in-out infinite !important;
+  }
+}
+
 </style>
 </head>
 <body>
