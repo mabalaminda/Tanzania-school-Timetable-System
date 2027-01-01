@@ -114,6 +114,72 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
 @media(max-width:520px){.newyear-wish{font-size:clamp(20px,6vw,30px);letter-spacing:2px}.newyear-title{font-size:clamp(31px,9vw,46px)!important}.newyear-credit strong{font-size:clamp(26px,8vw,38px)}}
 @media(prefers-reduced-motion:reduce){.newyear-wish,.newyear-title,.newyear-credit,.newyear-credit strong,.newyear-stars,.newyear-sparkles span,.newyear-flower{animation:none!important}}
 
+
+/* COMPACT NEW YEAR BANNER: fits comfortably above each role dashboard */
+.newyear-2027{
+  min-height:0!important;
+  padding:7px 12px!important;
+  margin:0 0 9px!important;
+  gap:6px!important;
+  border-width:2px!important;
+  border-radius:11px!important;
+  box-shadow:0 0 8px rgba(168,85,247,.35), inset 0 0 12px rgba(16,185,129,.16)!important;
+}
+.newyear-message{min-width:0}
+.newyear-kicker{font-size:8px!important;letter-spacing:2px!important;margin-bottom:2px!important}
+.newyear-subtitle.newyear-credit{font-size:clamp(9px,1.4vw,12px)!important;line-height:1.15!important;letter-spacing:.3px!important}
+.newyear-credit strong{font-size:clamp(14px,2vw,19px)!important;letter-spacing:1px!important}
+.newyear-phone{font-size:10px!important;letter-spacing:1px!important;margin-top:1px!important}
+.newyear-wish{font-size:clamp(12px,2vw,17px)!important;letter-spacing:1px!important;margin:1px 0!important}
+.newyear-title{font-size:clamp(17px,3vw,26px)!important;line-height:1.05!important;letter-spacing:.5px!important}
+.newyear-stars{font-size:11px!important;letter-spacing:3px!important;margin-top:2px!important}
+.newyear-music{font-size:8px!important;padding:4px 9px!important;margin-top:4px!important}
+.newyear-flower{font-size:clamp(15px,2.5vw,22px)!important}
+.newyear-sparkles span{font-size:12px!important;filter:drop-shadow(0 0 5px #fff) drop-shadow(0 0 9px #facc15)}
+/* More evenly distributed twinkling stars, while keeping the banner compact */
+.newyear-sparkles span:nth-child(1){left:3%;top:18%;animation-delay:0s}
+.newyear-sparkles span:nth-child(2){left:9%;top:68%;animation-delay:.25s}
+.newyear-sparkles span:nth-child(3){left:15%;top:35%;animation-delay:.5s}
+.newyear-sparkles span:nth-child(4){left:22%;top:12%;animation-delay:.75s}
+.newyear-sparkles span:nth-child(5){left:29%;top:76%;animation-delay:1s}
+.newyear-sparkles span:nth-child(6){left:36%;top:23%;animation-delay:1.25s}
+.newyear-sparkles span:nth-child(7){left:43%;top:70%;animation-delay:.15s}
+.newyear-sparkles span:nth-child(8){left:49%;top:10%;animation-delay:.4s}
+.newyear-sparkles span:nth-child(9){left:56%;top:78%;animation-delay:.65s}
+.newyear-sparkles span:nth-child(10){left:63%;top:25%;animation-delay:.9s}
+.newyear-sparkles span:nth-child(11){left:70%;top:68%;animation-delay:1.15s}
+.newyear-sparkles span:nth-child(12){left:77%;top:12%;animation-delay:1.4s}
+.newyear-sparkles span:nth-child(13){left:83%;top:76%;animation-delay:.3s}
+.newyear-sparkles span:nth-child(14){left:89%;top:32%;animation-delay:.55s}
+.newyear-sparkles span:nth-child(15){left:96%;top:68%;animation-delay:.8s}
+.newyear-sparkles span:nth-child(16){left:5%;top:44%;animation-delay:1.05s}
+.newyear-sparkles span:nth-child(17){left:94%;top:8%;animation-delay:1.3s}
+.newyear-sparkles span:nth-child(18){left:51%;top:48%;animation-delay:1.55s}
+@media(max-width:520px){
+ .newyear-2027{padding:6px 5px!important;gap:2px!important;margin-bottom:8px!important}
+ .newyear-flower{font-size:15px!important}
+ .newyear-kicker{font-size:7px!important;letter-spacing:1px!important}
+ .newyear-subtitle.newyear-credit{font-size:9px!important}
+ .newyear-credit strong{font-size:14px!important}
+ .newyear-phone{font-size:9px!important}
+ .newyear-wish{font-size:12px!important}
+ .newyear-title{font-size:clamp(16px,5vw,21px)!important;letter-spacing:0!important}
+ .newyear-music{font-size:7px!important;padding:3px 7px!important}
+}
+
+/* EXTRA GLOWING LOVE FLOWERS: decorative accents around the compact banner */
+.newyear-sparkles span:nth-child(17){left:7%;top:8%;animation-delay:.2s}
+.newyear-sparkles span:nth-child(18){left:19%;top:82%;animation-delay:.55s}
+.newyear-sparkles span:nth-child(19){left:32%;top:5%;animation-delay:.9s}
+.newyear-sparkles span:nth-child(20){left:68%;top:86%;animation-delay:1.2s}
+.newyear-sparkles span:nth-child(21){left:81%;top:7%;animation-delay:.35s}
+.newyear-sparkles span:nth-child(22){left:93%;top:83%;animation-delay:.7s}
+.newyear-sparkles span:nth-child(23){left:39%;top:88%;animation-delay:1.05s}
+.newyear-sparkles span:nth-child(24){left:60%;top:6%;animation-delay:1.35s}
+.newyear-sparkles span:nth-child(n+17){font-size:13px!important;filter:drop-shadow(0 0 5px #fff) drop-shadow(0 0 10px #f472b6) drop-shadow(0 0 14px #facc15);animation:loveFlowerGlow 1.6s ease-in-out infinite}
+@keyframes loveFlowerGlow{0%,100%{opacity:.65;transform:scale(.82);filter:brightness(1) drop-shadow(0 0 4px #f9a8d4)}50%{opacity:1;transform:scale(1.22);filter:brightness(1.7) drop-shadow(0 0 8px #fff) drop-shadow(0 0 15px #ec4899) drop-shadow(0 0 20px #facc15)}}
+@media(prefers-reduced-motion:reduce){.newyear-sparkles span:nth-child(n+17){animation:none!important;opacity:1!important}}
+
 </style>
 </head>
 <body>
@@ -149,7 +215,7 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
 
  <section id="teacherPortal" class="hidden">
 <div class="newyear-2027" role="region" aria-label="Wish You Happy New Year 2027 celebration">
- <div class="newyear-sparkles" aria-hidden="true"><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨</span></div>
+ <div class="newyear-sparkles" aria-hidden="true"><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨<span>🌹</span><span>🌸</span><span>💖</span><span>🌷</span><span>🌺</span><span>💗</span><span>🌼</span><span>💞</span></div>
  <div class="newyear-flower flower-left" aria-hidden="true">🌹🌺</div>
  <div class="newyear-message">
   <div class="newyear-kicker">✦ A NEW BEGINNING ✦</div>
@@ -263,7 +329,7 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
 
  <section id="academicPortal" class="hidden">
 <div class="newyear-2027" role="region" aria-label="Wish You Happy New Year 2027 celebration">
- <div class="newyear-sparkles" aria-hidden="true"><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨</span></div>
+ <div class="newyear-sparkles" aria-hidden="true"><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨<span>🌹</span><span>🌸</span><span>💖</span><span>🌷</span><span>🌺</span><span>💗</span><span>🌼</span><span>💞</span></div>
  <div class="newyear-flower flower-left" aria-hidden="true">🌹🌺</div>
  <div class="newyear-message">
   <div class="newyear-kicker">✦ A NEW BEGINNING ✦</div>
@@ -328,7 +394,7 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
 
  <section id="headmasterPortal" class="hidden">
 <div class="newyear-2027" role="region" aria-label="Wish You Happy New Year 2027 celebration">
- <div class="newyear-sparkles" aria-hidden="true"><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨</span></div>
+ <div class="newyear-sparkles" aria-hidden="true"><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨<span>🌹</span><span>🌸</span><span>💖</span><span>🌷</span><span>🌺</span><span>💗</span><span>🌼</span><span>💞</span></div>
  <div class="newyear-flower flower-left" aria-hidden="true">🌹🌺</div>
  <div class="newyear-message">
   <div class="newyear-kicker">✦ A NEW BEGINNING ✦</div>
@@ -346,7 +412,7 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
 
  <section id="app" class="hidden">
 <div class="newyear-2027" role="region" aria-label="Wish You Happy New Year 2027 celebration">
- <div class="newyear-sparkles" aria-hidden="true"><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨</span></div>
+ <div class="newyear-sparkles" aria-hidden="true"><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨<span>🌹</span><span>🌸</span><span>💖</span><span>🌷</span><span>🌺</span><span>💗</span><span>🌼</span><span>💞</span></div>
  <div class="newyear-flower flower-left" aria-hidden="true">🌹🌺</div>
  <div class="newyear-message">
   <div class="newyear-kicker">✦ A NEW BEGINNING ✦</div>
