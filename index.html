@@ -381,6 +381,7 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
     <button type="button" data-teacher-module="exams">EXAMINATION &amp; RESULTS</button>
     <button type="button" data-teacher-module="createexam">CREATE TEST AND EXAMINATION</button>
     <button type="button" data-teacher-module="materials">TEACHING MATERIALS</button>
+    <button type="button" data-teacher-module="teachingdocs">SCHEME OF WORK AND LESSON PREPARATION</button>
     <button type="button" data-teacher-module="profile">MY PROFILE</button>
    </nav>
    <section id="teacherModule-timetable" class="teacher-module active">
@@ -504,6 +505,93 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
     <button id="teacherMaterialUploadBtn" type="button">UPLOAD TEACHING MATERIAL</button>
     <div id="teacherMaterialMsg" class="message" role="status"></div>
     <div id="teacherMaterialsList"><p class="small">Loading your teaching materials...</p></div>
+   </section>
+   <section id="teacherModule-teachingdocs" class="teacher-module">
+    <h3>SCHEME OF WORK AND LESSON PREPARATION</h3>
+    <p>Prepare Scheme of Work and Lesson Plans using the Tanzania curriculum document preparation workspace.</p>
+    <div class="panel" style="border:1px solid #cbd5e1;background:#f8fafc">
+     <h4>TANZANIA TEACHING DOCUMENTS GENERATOR</h4>
+     <p class="small">Open the teaching-document preparation workspace. Teachers with an account can return here to submit completed documents to their school's Academic Office when the submission service is connected.</p>
+     <iframe title="Tanzania Teaching Documents Generator" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;
+&lt;title&gt;Tanzania Teaching Documents Generator&lt;/title&gt;
+&lt;style&gt;
+:root{--navy:#12345a;--blue:#1769aa;--bg:#f3f6fa;--line:#dbe3ec}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px Arial,sans-serif;color:#182230}
+header{background:var(--navy);color:#fff;padding:24px 16px}header h1{margin:0;font-size:22px}header p{margin:8px 0 0}
+main{max-width:1000px;margin:22px auto;padding:0 14px}.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+h2{color:var(--navy);margin-top:0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+label{display:block;font-weight:700;margin:10px 0 5px}input,select,textarea{width:100%;padding:10px;border:1px solid #aebdce;border-radius:7px;font:inherit}
+button,.linkbtn{background:var(--blue);color:#fff;border:0;border-radius:8px;padding:12px 16px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}
+.secondary{background:#526579}.muted{color:#526579;font-size:13px}.choice{display:flex;gap:12px;flex-wrap:wrap}.choice button{flex:1;min-width:220px;padding:18px}
+#workspace{display:none}#preview{display:none;border:1px solid #9aaabd;padding:18px;margin-top:18px;background:white}
+table{border-collapse:collapse;width:100%;margin-top:12px}th,td{border:1px solid #7d8b99;padding:8px;text-align:left}
+@media print{header,.no-print{display:none!important}body{background:white}.card{border:0;box-shadow:none}#preview{display:block!important}}
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;header&gt;&lt;h1&gt;TANZANIA TEACHING DOCUMENTS GENERATOR&lt;/h1&gt;&lt;p&gt;Scheme of Work and Lesson Preparation&lt;/p&gt;&lt;/header&gt;
+&lt;main&gt;
+&lt;section class=&quot;card&quot; id=&quot;welcome&quot;&gt;
+&lt;h2&gt;Choose a teaching document&lt;/h2&gt;
+&lt;p&gt;Prepare teaching documents for your class using the information you provide below.&lt;/p&gt;
+&lt;div class=&quot;choice&quot;&gt;
+&lt;button type=&quot;button&quot; onclick=&quot;start(&#x27;scheme&#x27;)&quot;&gt;SCHEME OF WORK&lt;/button&gt;
+&lt;button type=&quot;button&quot; onclick=&quot;start(&#x27;lesson&#x27;)&quot;&gt;LESSON PLAN&lt;/button&gt;
+&lt;/div&gt;
+&lt;p class=&quot;muted&quot;&gt;This public page can be opened by teachers whether or not they have an account in the school timetable system.&lt;/p&gt;
+&lt;/section&gt;
+&lt;section class=&quot;card&quot; id=&quot;workspace&quot;&gt;
+&lt;h2 id=&quot;formTitle&quot;&gt;Document preparation&lt;/h2&gt;
+&lt;div class=&quot;grid&quot;&gt;
+&lt;div&gt;&lt;label&gt;School Name&lt;/label&gt;&lt;input id=&quot;school&quot; autocomplete=&quot;organization&quot;&gt;&lt;/div&gt;
+&lt;div&gt;&lt;label&gt;Teacher Full Name&lt;/label&gt;&lt;input id=&quot;teacher&quot; autocomplete=&quot;name&quot;&gt;&lt;/div&gt;
+&lt;div&gt;&lt;label&gt;Region&lt;/label&gt;&lt;input id=&quot;region&quot;&gt;&lt;/div&gt;
+&lt;div&gt;&lt;label&gt;District&lt;/label&gt;&lt;input id=&quot;district&quot;&gt;&lt;/div&gt;
+&lt;div&gt;&lt;label&gt;Academic Year&lt;/label&gt;&lt;input id=&quot;year&quot; type=&quot;number&quot; min=&quot;2027&quot; max=&quot;2050&quot; value=&quot;2027&quot;&gt;&lt;/div&gt;
+&lt;div&gt;&lt;label&gt;Term / Semester&lt;/label&gt;&lt;select id=&quot;term&quot;&gt;&lt;option&gt;Term I&lt;/option&gt;&lt;option&gt;Term II&lt;/option&gt;&lt;option&gt;Term III&lt;/option&gt;&lt;option&gt;Full Academic Year&lt;/option&gt;&lt;/select&gt;&lt;/div&gt;
+&lt;div&gt;&lt;label&gt;Education Level&lt;/label&gt;&lt;select id=&quot;level&quot;&gt;&lt;option&gt;O-Level&lt;/option&gt;&lt;option&gt;A-Level&lt;/option&gt;&lt;/select&gt;&lt;/div&gt;
+&lt;div&gt;&lt;label&gt;Form / Class&lt;/label&gt;&lt;select id=&quot;form&quot;&gt;&lt;option&gt;Form One&lt;/option&gt;&lt;option&gt;Form Two&lt;/option&gt;&lt;option&gt;Form Three&lt;/option&gt;&lt;option&gt;Form Four&lt;/option&gt;&lt;option&gt;Form Five&lt;/option&gt;&lt;option&gt;Form Six&lt;/option&gt;&lt;/select&gt;&lt;/div&gt;
+&lt;div&gt;&lt;label&gt;Subject&lt;/label&gt;&lt;input id=&quot;subject&quot;&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;div id=&quot;schemeFields&quot; style=&quot;display:none&quot;&gt;
+&lt;label&gt;Preparation period&lt;/label&gt;&lt;select id=&quot;period&quot;&gt;&lt;option&gt;Term I&lt;/option&gt;&lt;option&gt;Term II&lt;/option&gt;&lt;option&gt;Term III&lt;/option&gt;&lt;option&gt;Full Academic Year&lt;/option&gt;&lt;/select&gt;
+&lt;/div&gt;
+&lt;div id=&quot;lessonFields&quot; style=&quot;display:none&quot;&gt;
+&lt;div class=&quot;grid&quot;&gt;
+&lt;div&gt;&lt;label&gt;Teaching Date&lt;/label&gt;&lt;input id=&quot;lessonDate&quot; type=&quot;date&quot;&gt;&lt;/div&gt;
+&lt;div&gt;&lt;label&gt;Lesson Duration&lt;/label&gt;&lt;input id=&quot;duration&quot; placeholder=&quot;e.g. 40 minutes&quot;&gt;&lt;/div&gt;
+&lt;div&gt;&lt;label&gt;Number of Students&lt;/label&gt;&lt;input id=&quot;students&quot; type=&quot;number&quot; min=&quot;1&quot;&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;h3 id=&quot;topicsHeading&quot;&gt;Topics / Sub-topics&lt;/h3&gt;
+&lt;div class=&quot;grid&quot;&gt;
+&lt;div&gt;&lt;label&gt;Topic&lt;/label&gt;&lt;input id=&quot;topic&quot;&gt;&lt;/div&gt;
+&lt;div&gt;&lt;label&gt;Sub-topic&lt;/label&gt;&lt;input id=&quot;subtopic&quot;&gt;&lt;/div&gt;
+&lt;div&gt;&lt;label&gt;Duration / Number of periods&lt;/label&gt;&lt;input id=&quot;topicDuration&quot; placeholder=&quot;e.g. 2 weeks or 4 periods&quot;&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class=&quot;no-print&quot; style=&quot;display:flex;gap:10px;flex-wrap:wrap;margin-top:16px&quot;&gt;
+&lt;button type=&quot;button&quot; onclick=&quot;addTopic()&quot;&gt;ADD TOPIC / SUB-TOPIC&lt;/button&gt;
+&lt;button type=&quot;button&quot; class=&quot;secondary&quot; onclick=&quot;makePreview()&quot;&gt;PREVIEW DOCUMENT&lt;/button&gt;
+&lt;button type=&quot;button&quot; class=&quot;secondary&quot; onclick=&quot;window.print()&quot;&gt;PRINT / SAVE AS PDF&lt;/button&gt;
+&lt;/div&gt;
+&lt;p class=&quot;muted&quot;&gt;Curriculum-specific competences, learning objectives, teaching activities, assessment and official calendar scheduling must be populated from verified current TIE syllabus and school-calendar data before this generator can be treated as an automated curriculum generator. This starter page does not invent those details.&lt;/p&gt;
+&lt;div id=&quot;topicList&quot;&gt;&lt;/div&gt;
+&lt;div id=&quot;preview&quot;&gt;&lt;/div&gt;
+&lt;/section&gt;
+&lt;/main&gt;
+&lt;script&gt;
+let kind=&#x27;scheme&#x27;,items=[];
+function start(k){kind=k;document.getElementById(&#x27;welcome&#x27;).style.display=&#x27;none&#x27;;document.getElementById(&#x27;workspace&#x27;).style.display=&#x27;block&#x27;;document.getElementById(&#x27;formTitle&#x27;).textContent=k===&#x27;scheme&#x27;?&#x27;SCHEME OF WORK PREPARATION&#x27;:&#x27;LESSON PLAN PREPARATION&#x27;;document.getElementById(&#x27;schemeFields&#x27;).style.display=k===&#x27;scheme&#x27;?&#x27;block&#x27;:&#x27;none&#x27;;document.getElementById(&#x27;lessonFields&#x27;).style.display=k===&#x27;lesson&#x27;?&#x27;block&#x27;:&#x27;none&#x27;;document.getElementById(&#x27;topicsHeading&#x27;).textContent=k===&#x27;scheme&#x27;?&#x27;Topics / Sub-topics&#x27;:&#x27;Lesson topic / Sub-topic&#x27;;}
+function addTopic(){let topic=document.getElementById(&#x27;topic&#x27;).value.trim(),sub=document.getElementById(&#x27;subtopic&#x27;).value.trim(),dur=document.getElementById(&#x27;topicDuration&#x27;).value.trim();if(!topic){alert(&#x27;Please enter a topic.&#x27;);return;}items.push({topic,sub,dur});document.getElementById(&#x27;topic&#x27;).value=&#x27;&#x27;;document.getElementById(&#x27;subtopic&#x27;).value=&#x27;&#x27;;document.getElementById(&#x27;topicDuration&#x27;).value=&#x27;&#x27;;render();}
+function render(){document.getElementById(&#x27;topicList&#x27;).innerHTML=&#x27;&lt;h3&gt;Added topics&lt;/h3&gt;&lt;ol&gt;&#x27;+items.map(x=&gt;&#x27;&lt;li&gt;&#x27;+esc(x.topic)+&#x27; — &#x27;+esc(x.sub)+&#x27; (&#x27;+esc(x.dur)+&#x27;)&lt;/li&gt;&#x27;).join(&#x27;&#x27;)+&#x27;&lt;/ol&gt;&#x27;;}
+function esc(s){return String(s||&#x27;&#x27;).replace(/[&amp;&lt;&gt;&quot;&#x27;]/g,c=&gt;({&#x27;&amp;&#x27;:&#x27;&amp;amp;&#x27;,&#x27;&lt;&#x27;:&#x27;&amp;lt;&#x27;,&#x27;&gt;&#x27;:&#x27;&amp;gt;&#x27;,&#x27;&quot;&#x27;:&#x27;&amp;quot;&#x27;,&quot;&#x27;&quot;:&#x27;&amp;#39;&#x27;}[c]));}
+function makePreview(){if(!items.length){alert(&#x27;Add at least one topic or sub-topic.&#x27;);return;}let v=id=&gt;esc(document.getElementById(id).value);let extra=kind===&#x27;lesson&#x27;?&#x27;&lt;p&gt;&lt;b&gt;Teaching date:&lt;/b&gt; &#x27;+v(&#x27;lessonDate&#x27;)+&#x27; &amp;nbsp; &lt;b&gt;Duration:&lt;/b&gt; &#x27;+v(&#x27;duration&#x27;)+&#x27; &amp;nbsp; &lt;b&gt;Students:&lt;/b&gt; &#x27;+v(&#x27;students&#x27;)+&#x27;&lt;/p&gt;&#x27;:&#x27;&lt;p&gt;&lt;b&gt;Preparation period:&lt;/b&gt; &#x27;+v(&#x27;period&#x27;)+&#x27;&lt;/p&gt;&#x27;;document.getElementById(&#x27;preview&#x27;).style.display=&#x27;block&#x27;;document.getElementById(&#x27;preview&#x27;).innerHTML=&#x27;&lt;h2 style=&quot;text-align:center&quot;&gt;&#x27;+(kind===&#x27;scheme&#x27;?&#x27;SCHEME OF WORK&#x27;:&#x27;LESSON PLAN&#x27;)+&#x27;&lt;/h2&gt;&lt;p&gt;&lt;b&gt;School:&lt;/b&gt; &#x27;+v(&#x27;school&#x27;)+&#x27;&lt;br&gt;&lt;b&gt;Teacher:&lt;/b&gt; &#x27;+v(&#x27;teacher&#x27;)+&#x27;&lt;br&gt;&lt;b&gt;Region / District:&lt;/b&gt; &#x27;+v(&#x27;region&#x27;)+&#x27; / &#x27;+v(&#x27;district&#x27;)+&#x27;&lt;br&gt;&lt;b&gt;Academic year:&lt;/b&gt; &#x27;+v(&#x27;year&#x27;)+&#x27;&lt;br&gt;&lt;b&gt;Term:&lt;/b&gt; &#x27;+v(&#x27;term&#x27;)+&#x27;&lt;br&gt;&lt;b&gt;Level / Form:&lt;/b&gt; &#x27;+v(&#x27;level&#x27;)+&#x27; / &#x27;+v(&#x27;form&#x27;)+&#x27;&lt;br&gt;&lt;b&gt;Subject:&lt;/b&gt; &#x27;+v(&#x27;subject&#x27;)+&#x27;&lt;/p&gt;&#x27;+extra+&#x27;&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;No.&lt;/th&gt;&lt;th&gt;Topic&lt;/th&gt;&lt;th&gt;Sub-topic&lt;/th&gt;&lt;th&gt;Duration&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;&#x27;+items.map((x,i)=&gt;&#x27;&lt;tr&gt;&lt;td&gt;&#x27;+(i+1)+&#x27;&lt;/td&gt;&lt;td&gt;&#x27;+esc(x.topic)+&#x27;&lt;/td&gt;&lt;td&gt;&#x27;+esc(x.sub)+&#x27;&lt;/td&gt;&lt;td&gt;&#x27;+esc(x.dur)+&#x27;&lt;/td&gt;&lt;/tr&gt;&#x27;).join(&#x27;&#x27;)+&#x27;&lt;/tbody&gt;&lt;/table&gt;&lt;p style=&quot;margin-top:20px&quot;&gt;Teacher signature: ____________________ &amp;nbsp; Date: __________&lt;/p&gt;&#x27;;}
+&lt;/script&gt;
+&lt;/body&gt;&lt;/html&gt;" style="width:100%;min-height:1050px;border:0;border-radius:10px;background:#fff" loading="lazy" sandbox="allow-scripts allow-forms allow-modals allow-same-origin"></iframe>
+    </div>
    </section>
    <section id="teacherModule-profile" class="teacher-module">
     <h3>MY PROFILE</h3><div id="teacherProfileSummary" class="small">Your registered teacher details will appear here after your account is loaded.</div>
