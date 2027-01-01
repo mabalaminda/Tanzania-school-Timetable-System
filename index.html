@@ -115,83 +115,59 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
 @media(prefers-reduced-motion:reduce){.newyear-wish,.newyear-title,.newyear-credit,.newyear-credit strong,.newyear-stars,.newyear-sparkles span,.newyear-flower{animation:none!important}}
 
 
-/* EXTRA SPARKLE + PLAYFUL MOVING TEXT */
-.newyear-2027 .newyear-message > *{animation-name:bannerDanceGlow;animation-duration:2.6s;animation-timing-function:ease-in-out;animation-iteration-count:infinite}
-.newyear-2027 .newyear-kicker{animation-delay:-.2s}
-.newyear-2027 .newyear-credit{animation-name:bannerDanceGlow,creditPulse;animation-duration:3.1s,2s}
-.newyear-2027 .newyear-from{display:inline-block!important;font-size:clamp(17px,3.1vw,29px)!important;letter-spacing:1.5px!important;background:linear-gradient(90deg,#fef08a,#fff,#34d399,#c084fc,#fef08a);background-size:300% auto;-webkit-background-clip:text;background-clip:text;color:transparent!important;filter:drop-shadow(0 0 8px #facc15);animation:christmasNameShine 2.4s linear infinite,bannerDanceGlow 2.8s ease-in-out infinite!important}
-.newyear-2027 .newyear-roles{display:inline-block;color:#a7f3d0;font-size:clamp(11px,2.1vw,19px);font-weight:1000;letter-spacing:1px;text-shadow:0 0 7px #10b981,0 0 15px #34d399,0 0 22px #c084fc;animation:bannerDanceGlow 1.9s ease-in-out infinite}
-.newyear-2027 .newyear-phone{animation:bannerDanceGlow 2.3s ease-in-out infinite}
-.newyear-2027 .newyear-wish{animation:wishPulse 1.3s ease-in-out infinite,bannerDanceGlow 2.1s ease-in-out infinite}
-.newyear-2027 .newyear-title{animation:newyearGlow 1.2s ease-in-out infinite,bannerDanceGlow 2.4s ease-in-out infinite!important}
-.newyear-2027 .newyear-stars{animation:newyearStarGlow .65s ease-in-out infinite}
-@keyframes bannerDanceGlow{0%,100%{transform:translateY(0) rotate(-1deg) scale(1);filter:brightness(1);text-shadow:0 0 7px currentColor,0 0 15px #10b981,0 0 22px #c084fc}25%{transform:translateY(-3px) rotate(1deg) scale(1.025);filter:brightness(1.35)}50%{transform:translateY(1px) rotate(-.5deg) scale(1.01);filter:brightness(1.7);text-shadow:0 0 10px #fff,0 0 22px #facc15,0 0 32px #a855f7}75%{transform:translateY(-2px) rotate(.8deg) scale(1.02);filter:brightness(1.25)}}
-@media(max-width:520px){.newyear-2027 .newyear-from{font-size:clamp(15px,4.2vw,21px)!important}.newyear-2027 .newyear-roles{font-size:clamp(9px,2.7vw,13px);letter-spacing:.3px}}
-
-/* COMPACT NEW YEAR BANNER: fits comfortably above each role dashboard */
+/* SELECTED THEME: CHRISTMAS EMERALD GREEN + ELECTRIC BLUE + DEEP PINK */
 .newyear-2027{
-  min-height:0!important;
-  padding:7px 12px!important;
-  margin:0 0 9px!important;
-  gap:6px!important;
-  border-width:2px!important;
-  border-radius:11px!important;
-  box-shadow:0 0 8px rgba(168,85,247,.35), inset 0 0 12px rgba(16,185,129,.16)!important;
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(22,163,74,.58) 0%,transparent 58%),
+    radial-gradient(circle at 12% 90%,rgba(16,185,129,.28),transparent 35%),
+    linear-gradient(135deg,#003b24 0%,#00552f 48%,#002b20 100%) !important;
+  border:3px solid #f5d76e !important;
+  box-shadow:0 0 16px rgba(34,197,94,.72),0 0 32px rgba(245,215,110,.42),inset 0 0 32px rgba(255,255,255,.08) !important;
 }
-.newyear-message{min-width:0}
-.newyear-kicker{font-size:8px!important;letter-spacing:2px!important;margin-bottom:2px!important}
-.newyear-subtitle.newyear-credit{font-size:clamp(9px,1.4vw,12px)!important;line-height:1.15!important;letter-spacing:.3px!important}
-.newyear-credit strong{font-size:clamp(14px,2vw,19px)!important;letter-spacing:1px!important}
-.newyear-phone{font-size:10px!important;letter-spacing:1px!important;margin-top:1px!important}
-.newyear-wish{font-size:clamp(12px,2vw,17px)!important;letter-spacing:1px!important;margin:1px 0!important}
-.newyear-title{font-size:clamp(17px,3vw,26px)!important;line-height:1.05!important;letter-spacing:.5px!important}
-.newyear-stars{font-size:11px!important;letter-spacing:3px!important;margin-top:2px!important}
-.newyear-music{font-size:8px!important;padding:4px 9px!important;margin-top:4px!important}
-.newyear-flower{font-size:clamp(15px,2.5vw,22px)!important}
-.newyear-sparkles span{font-size:12px!important;filter:drop-shadow(0 0 5px #fff) drop-shadow(0 0 9px #facc15)}
-/* More evenly distributed twinkling stars, while keeping the banner compact */
-.newyear-sparkles span:nth-child(1){left:3%;top:18%;animation-delay:0s}
-.newyear-sparkles span:nth-child(2){left:9%;top:68%;animation-delay:.25s}
-.newyear-sparkles span:nth-child(3){left:15%;top:35%;animation-delay:.5s}
-.newyear-sparkles span:nth-child(4){left:22%;top:12%;animation-delay:.75s}
-.newyear-sparkles span:nth-child(5){left:29%;top:76%;animation-delay:1s}
-.newyear-sparkles span:nth-child(6){left:36%;top:23%;animation-delay:1.25s}
-.newyear-sparkles span:nth-child(7){left:43%;top:70%;animation-delay:.15s}
-.newyear-sparkles span:nth-child(8){left:49%;top:10%;animation-delay:.4s}
-.newyear-sparkles span:nth-child(9){left:56%;top:78%;animation-delay:.65s}
-.newyear-sparkles span:nth-child(10){left:63%;top:25%;animation-delay:.9s}
-.newyear-sparkles span:nth-child(11){left:70%;top:68%;animation-delay:1.15s}
-.newyear-sparkles span:nth-child(12){left:77%;top:12%;animation-delay:1.4s}
-.newyear-sparkles span:nth-child(13){left:83%;top:76%;animation-delay:.3s}
-.newyear-sparkles span:nth-child(14){left:89%;top:32%;animation-delay:.55s}
-.newyear-sparkles span:nth-child(15){left:96%;top:68%;animation-delay:.8s}
-.newyear-sparkles span:nth-child(16){left:5%;top:44%;animation-delay:1.05s}
-.newyear-sparkles span:nth-child(17){left:94%;top:8%;animation-delay:1.3s}
-.newyear-sparkles span:nth-child(18){left:51%;top:48%;animation-delay:1.55s}
-@media(max-width:520px){
- .newyear-2027{padding:6px 5px!important;gap:2px!important;margin-bottom:8px!important}
- .newyear-flower{font-size:15px!important}
- .newyear-kicker{font-size:7px!important;letter-spacing:1px!important}
- .newyear-subtitle.newyear-credit{font-size:9px!important}
- .newyear-credit strong{font-size:14px!important}
- .newyear-phone{font-size:9px!important}
- .newyear-wish{font-size:12px!important}
- .newyear-title{font-size:clamp(16px,5vw,21px)!important;letter-spacing:0!important}
- .newyear-music{font-size:7px!important;padding:3px 7px!important}
+.newyear-title{
+  color:#18d8ff !important;
+  text-shadow:0 0 5px #fff,0 0 12px #00cfff,0 0 25px #008cff,0 0 38px #005bff !important;
 }
-
-/* EXTRA GLOWING LOVE FLOWERS: decorative accents around the compact banner */
-.newyear-sparkles span:nth-child(17){left:7%;top:8%;animation-delay:.2s}
-.newyear-sparkles span:nth-child(18){left:19%;top:82%;animation-delay:.55s}
-.newyear-sparkles span:nth-child(19){left:32%;top:5%;animation-delay:.9s}
-.newyear-sparkles span:nth-child(20){left:68%;top:86%;animation-delay:1.2s}
-.newyear-sparkles span:nth-child(21){left:81%;top:7%;animation-delay:.35s}
-.newyear-sparkles span:nth-child(22){left:93%;top:83%;animation-delay:.7s}
-.newyear-sparkles span:nth-child(23){left:39%;top:88%;animation-delay:1.05s}
-.newyear-sparkles span:nth-child(24){left:60%;top:6%;animation-delay:1.35s}
-.newyear-sparkles span:nth-child(n+17){font-size:13px!important;filter:drop-shadow(0 0 5px #fff) drop-shadow(0 0 10px #f472b6) drop-shadow(0 0 14px #facc15);animation:loveFlowerGlow 1.6s ease-in-out infinite}
-@keyframes loveFlowerGlow{0%,100%{opacity:.65;transform:scale(.82);filter:brightness(1) drop-shadow(0 0 4px #f9a8d4)}50%{opacity:1;transform:scale(1.22);filter:brightness(1.7) drop-shadow(0 0 8px #fff) drop-shadow(0 0 15px #ec4899) drop-shadow(0 0 20px #facc15)}}
-@media(prefers-reduced-motion:reduce){.newyear-sparkles span:nth-child(n+17){animation:none!important;opacity:1!important}}
+.newyear-title span{
+  color:#ff168e !important;
+  text-shadow:0 0 5px #fff,0 0 13px #ff168e,0 0 25px #ff006e,0 0 38px #c000ff !important;
+}
+.newyear-wish{
+  color:#dffcff !important;
+  text-shadow:0 0 8px #fff,0 0 18px #00cfff,0 0 30px #0077ff !important;
+}
+.newyear-kicker,.newyear-subtitle{color:#fff2b8 !important;text-shadow:0 0 8px #facc15,0 0 16px #16a34a !important}
+.newyear-credit{color:#eafff1 !important;text-shadow:0 0 8px #22c55e,0 0 18px #008f52 !important}
+.newyear-credit strong{
+  background:linear-gradient(90deg,#fff 0%,#b7ffdc 25%,#fff 50%,#7dffb2 75%,#fff 100%) !important;
+  background-size:250% auto !important;
+  -webkit-background-clip:text !important;background-clip:text !important;
+  color:transparent !important;
+  filter:drop-shadow(0 0 8px rgba(52,255,151,.9)) !important;
+}
+.newyear-phone{color:#fff3a6 !important;text-shadow:0 0 8px #facc15,0 0 18px #16a34a !important}
+.newyear-sparkles span,.newyear-stars{color:#fff !important;text-shadow:0 0 7px #fff,0 0 16px #facc15,0 0 27px #22c55e !important}
+.newyear-flower{filter:drop-shadow(0 0 10px #ff8ac7) !important}
+.newyear-music{background:linear-gradient(120deg,#faffb0,#20d879,#00cfff) !important;color:#003b24 !important;border:1px solid #fff !important}
+@keyframes newyearTravelLoop{
+  0%{opacity:0;transform:translateX(105%) scale(.94)}
+  12%{opacity:1;transform:translateX(0) scale(1)}
+  72%{opacity:1;transform:translateX(0) scale(1)}
+  100%{opacity:0;transform:translateX(-110%) scale(.96)}
+}
+.newyear-kicker,.newyear-subtitle,.newyear-wish,.newyear-title,.newyear-stars{
+  animation:newyearTravelLoop 7.5s ease-in-out infinite !important;
+  will-change:transform,opacity;
+}
+.newyear-subtitle{animation-delay:.35s !important}
+.newyear-wish{animation-delay:.7s !important}
+.newyear-title{animation-delay:1.05s,newyearGlow 1.7s ease-in-out infinite !important}
+.newyear-stars{animation-delay:1.4s,newyearStarGlow .9s ease-in-out infinite !important}
+.newyear-credit strong{animation:christmasNameShine 3s linear infinite !important}
+.newyear-flower{animation:newyearSway 2.5s ease-in-out infinite !important}
+@media(prefers-reduced-motion:reduce){
+ .newyear-kicker,.newyear-subtitle,.newyear-wish,.newyear-title,.newyear-stars{animation:none!important;opacity:1!important;transform:none!important}
+}
 
 </style>
 </head>
@@ -228,11 +204,11 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
 
  <section id="teacherPortal" class="hidden">
 <div class="newyear-2027" role="region" aria-label="Wish You Happy New Year 2027 celebration">
- <div class="newyear-sparkles" aria-hidden="true"><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨<span>🌹</span><span>🌸</span><span>💖</span><span>🌷</span><span>🌺</span><span>💗</span><span>🌼</span><span>💞</span><span>✦</span><span>✨</span><span>✧</span><span>⭐</span><span>💫</span><span>✦</span><span>✨</span><span>🌟</span><span>✧</span><span>💖</span></div>
+ <div class="newyear-sparkles" aria-hidden="true"><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨</span></div>
  <div class="newyear-flower flower-left" aria-hidden="true">🌹🌺</div>
  <div class="newyear-message">
   <div class="newyear-kicker">✦ A NEW BEGINNING ✦</div>
-  <div class="newyear-subtitle newyear-credit"><strong class="newyear-from">FROM MABALA MINDA</strong><br><span class="newyear-roles">ADMINISTRATOR&nbsp; | &nbsp;CREATOR&nbsp; | &nbsp;PROGRAMMER</span><br><span class="newyear-phone">0765114989</span></div>
+  <div class="newyear-subtitle newyear-credit">ADMINISTRATOR &amp; PROGRAMMER &amp; CREATOR<br><strong>MABALA MINDA</strong><br><span class="newyear-phone">0765114989</span></div>
   <div class="newyear-wish">WISH YOU</div>
   <div class="newyear-title">HAPPY NEW YEAR <span>2027</span></div>
   <div class="newyear-stars" aria-hidden="true">✨ ❈ ✨ ❈ ✨</div>
@@ -342,11 +318,11 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
 
  <section id="academicPortal" class="hidden">
 <div class="newyear-2027" role="region" aria-label="Wish You Happy New Year 2027 celebration">
- <div class="newyear-sparkles" aria-hidden="true"><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨<span>🌹</span><span>🌸</span><span>💖</span><span>🌷</span><span>🌺</span><span>💗</span><span>🌼</span><span>💞</span><span>✦</span><span>✨</span><span>✧</span><span>⭐</span><span>💫</span><span>✦</span><span>✨</span><span>🌟</span><span>✧</span><span>💖</span></div>
+ <div class="newyear-sparkles" aria-hidden="true"><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨</span></div>
  <div class="newyear-flower flower-left" aria-hidden="true">🌹🌺</div>
  <div class="newyear-message">
   <div class="newyear-kicker">✦ A NEW BEGINNING ✦</div>
-  <div class="newyear-subtitle newyear-credit"><strong class="newyear-from">FROM MABALA MINDA</strong><br><span class="newyear-roles">ADMINISTRATOR&nbsp; | &nbsp;CREATOR&nbsp; | &nbsp;PROGRAMMER</span><br><span class="newyear-phone">0765114989</span></div>
+  <div class="newyear-subtitle newyear-credit">ADMINISTRATOR &amp; PROGRAMMER &amp; CREATOR<br><strong>MABALA MINDA</strong><br><span class="newyear-phone">0765114989</span></div>
   <div class="newyear-wish">WISH YOU</div>
   <div class="newyear-title">HAPPY NEW YEAR <span>2027</span></div>
   <div class="newyear-stars" aria-hidden="true">✨ ❈ ✨ ❈ ✨</div>
@@ -407,11 +383,11 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
 
  <section id="headmasterPortal" class="hidden">
 <div class="newyear-2027" role="region" aria-label="Wish You Happy New Year 2027 celebration">
- <div class="newyear-sparkles" aria-hidden="true"><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨<span>🌹</span><span>🌸</span><span>💖</span><span>🌷</span><span>🌺</span><span>💗</span><span>🌼</span><span>💞</span><span>✦</span><span>✨</span><span>✧</span><span>⭐</span><span>💫</span><span>✦</span><span>✨</span><span>🌟</span><span>✧</span><span>💖</span></div>
+ <div class="newyear-sparkles" aria-hidden="true"><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨</span></div>
  <div class="newyear-flower flower-left" aria-hidden="true">🌹🌺</div>
  <div class="newyear-message">
   <div class="newyear-kicker">✦ A NEW BEGINNING ✦</div>
-  <div class="newyear-subtitle newyear-credit"><strong class="newyear-from">FROM MABALA MINDA</strong><br><span class="newyear-roles">ADMINISTRATOR&nbsp; | &nbsp;CREATOR&nbsp; | &nbsp;PROGRAMMER</span><br><span class="newyear-phone">0765114989</span></div>
+  <div class="newyear-subtitle newyear-credit">ADMINISTRATOR &amp; PROGRAMMER &amp; CREATOR<br><strong>MABALA MINDA</strong><br><span class="newyear-phone">0765114989</span></div>
   <div class="newyear-wish">WISH YOU</div>
   <div class="newyear-title">HAPPY NEW YEAR <span>2027</span></div>
   <div class="newyear-stars" aria-hidden="true">✨ ❈ ✨ ❈ ✨</div>
@@ -425,11 +401,11 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
 
  <section id="app" class="hidden">
 <div class="newyear-2027" role="region" aria-label="Wish You Happy New Year 2027 celebration">
- <div class="newyear-sparkles" aria-hidden="true"><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨<span>🌹</span><span>🌸</span><span>💖</span><span>🌷</span><span>🌺</span><span>💗</span><span>🌼</span><span>💞</span><span>✦</span><span>✨</span><span>✧</span><span>⭐</span><span>💫</span><span>✦</span><span>✨</span><span>🌟</span><span>✧</span><span>💖</span></div>
+ <div class="newyear-sparkles" aria-hidden="true"><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨</span></div>
  <div class="newyear-flower flower-left" aria-hidden="true">🌹🌺</div>
  <div class="newyear-message">
   <div class="newyear-kicker">✦ A NEW BEGINNING ✦</div>
-  <div class="newyear-subtitle newyear-credit"><strong class="newyear-from">FROM MABALA MINDA</strong><br><span class="newyear-roles">ADMINISTRATOR&nbsp; | &nbsp;CREATOR&nbsp; | &nbsp;PROGRAMMER</span><br><span class="newyear-phone">0765114989</span></div>
+  <div class="newyear-subtitle newyear-credit">ADMINISTRATOR &amp; PROGRAMMER &amp; CREATOR<br><strong>MABALA MINDA</strong><br><span class="newyear-phone">0765114989</span></div>
   <div class="newyear-wish">WISH YOU</div>
   <div class="newyear-title">HAPPY NEW YEAR <span>2027</span></div>
   <div class="newyear-stars" aria-hidden="true">✨ ❈ ✨ ❈ ✨</div>
