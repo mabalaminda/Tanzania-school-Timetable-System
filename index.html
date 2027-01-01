@@ -76,8 +76,8 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
 .newyear-title span{color:#ffd45c}
 .newyear-subtitle{margin-top:8px;font-size:clamp(11px,1.8vw,14px);font-weight:700;letter-spacing:.5px;color:#ffe8b0}
 .newyear-stars{margin-top:7px;color:#fff0a6;letter-spacing:7px;font-size:17px;animation:newyearStarGlow 1.35s ease-in-out infinite;text-shadow:0 0 5px #fff,0 0 12px #ffd700,0 0 22px #ffae00}
-.newyear-credit{color:#fff4d1;letter-spacing:.8px;font-size:clamp(10px,1.6vw,13px);line-height:1.55}
-.newyear-credit strong{display:inline-block;color:#ffd45c;font-size:1.3em;letter-spacing:2px;text-shadow:0 0 9px #f0ae25}
+.newyear-credit{color:#f7fff0;letter-spacing:.8px;font-size:clamp(10px,1.6vw,13px);line-height:1.55;text-shadow:0 0 7px rgba(18,110,45,.8),0 0 13px rgba(190,25,40,.55);animation:christmasCreditGlow 3s ease-in-out infinite}
+.newyear-credit strong{display:inline-block;background:linear-gradient(90deg,#25b85a 0%,#f5fff0 28%,#e52b3d 52%,#ffd45c 76%,#25b85a 100%);background-size:220% auto;-webkit-background-clip:text;background-clip:text;color:transparent;font-size:1.3em;letter-spacing:2px;text-shadow:0 0 9px rgba(245,210,90,.55);animation:christmasNameShine 4s linear infinite}
 .newyear-music{position:relative;z-index:3;margin-top:9px;padding:7px 13px;border:1px solid #f5d477;border-radius:999px;background:linear-gradient(135deg,#f8df9a,#c88a19);color:#3b090d;font-size:10px;font-weight:900;letter-spacing:.6px;cursor:pointer;box-shadow:0 0 12px rgba(255,215,100,.45)}
 .newyear-music:disabled{opacity:.7;cursor:wait}
 
@@ -86,6 +86,8 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
 .newyear-sparkles{position:absolute;inset:0;z-index:1;pointer-events:none;color:#ffe18a}
 .newyear-sparkles span{position:absolute;font-size:18px;color:#fff4b8;animation:newyearStarGlow 1.35s ease-in-out infinite;text-shadow:0 0 5px #fff,0 0 12px #ffd700,0 0 22px #ffae00}
 .newyear-sparkles span:nth-child(1){left:9%;top:17%}.newyear-sparkles span:nth-child(2){left:25%;top:72%;animation-delay:.4s}.newyear-sparkles span:nth-child(3){left:43%;top:12%;animation-delay:.8s}.newyear-sparkles span:nth-child(4){right:12%;top:20%;animation-delay:1.1s}.newyear-sparkles span:nth-child(5){right:28%;bottom:12%;animation-delay:.6s}.newyear-sparkles span:nth-child(6){right:45%;bottom:8%;animation-delay:1.3s}
+@keyframes christmasCreditGlow{0%,100%{text-shadow:0 0 6px rgba(18,110,45,.7),0 0 10px rgba(190,25,40,.35)}50%{text-shadow:0 0 10px rgba(18,150,60,.95),0 0 17px rgba(210,30,45,.75)}}
+@keyframes christmasNameShine{to{background-position:220% center}}
 @keyframes newyearGlow{0%,100%{text-shadow:0 0 4px #fff,0 0 10px #f7c85b,0 0 17px #d99a20}50%{text-shadow:0 0 8px #fff,0 0 18px #ffe18a,0 0 30px #f0ae25}}
 @keyframes newyearTwinkle{0%,100%{opacity:.45;transform:scale(.82)}50%{opacity:1;transform:scale(1.2)}}
 @keyframes newyearStarGlow{0%,100%{opacity:.72;filter:brightness(1);text-shadow:0 0 4px #fff,0 0 9px #ffd700,0 0 15px #ffae00}50%{opacity:1;filter:brightness(1.8);text-shadow:0 0 8px #fff,0 0 18px #ffe66d,0 0 30px #ffae00}}
