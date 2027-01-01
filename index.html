@@ -477,6 +477,22 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
   <section class="panel no-print" id="adminSecurityPanel">
    <h2>ADMIN DASHBOARD – ACCOUNT &amp; SECURITY</h2><div class="role-hero admin"><div class="role-hero-copy"><strong>SCHOOL ADMINISTRATION &amp; MANAGEMENT</strong><span>Manage school staff and roles, school records, system operations and timetable approval.</span></div><div class="role-art" aria-label="Illustration of school administration"><svg viewBox="0 0 260 150" role="img" xmlns="http://www.w3.org/2000/svg"><rect x="34" y="18" width="124" height="111" rx="9" fill="#fff" stroke="#7566b4" stroke-width="3"/><rect x="49" y="34" width="94" height="15" rx="4" fill="#e5e1fb"/><path d="M51 65h58M51 79h78M51 93h48" stroke="#9a8bd0" stroke-width="6" stroke-linecap="round"/><circle cx="191" cy="53" r="19" fill="#d79b72"/><path d="M164 81q27-20 54 0l12 48h-78z" fill="#7060aa"/><path d="M180 94l-24 20M204 94l20 17" stroke="#d79b72" stroke-width="7" stroke-linecap="round"/><circle cx="191" cy="53" r="25" fill="none" stroke="#b4a9e2" stroke-width="3"/><path d="M181 53l7 7 14-16" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
    <p class="small">Admin accounts: mosikarange@gmail.com and mabalaminda97@gmail.com. Both accounts use one shared password and open the same Admin dashboard.</p>
+   <div class="module-card" id="wardOfficerRegistrationPanel" style="border:2px solid #16834a;margin:16px 0;padding:16px;border-radius:12px">
+    <h3>REGISTRATION OF WARD EDUCATION OFFICER</h3>
+    <p class="small">Admin Mkuu pekee ndiye anayeruhusiwa kusajili Afisa Elimu Kata. Baada ya usajili uliofanikiwa, akaunti yake ya kuingia huanzishwa moja kwa moja.</p>
+    <div class="module-grid">
+     <div><label for="wardOfficerFullName">Full Name (at least two names) *</label><input id="wardOfficerFullName" autocomplete="name" placeholder="Enter full name"></div>
+     <div><label for="wardOfficerTitle">Official Title / Cheo *</label><input id="wardOfficerTitle" value="Ward Education Officer" placeholder="Ward Education Officer"></div>
+     <div><label for="wardOfficerPhone">Phone Number *</label><input id="wardOfficerPhone" type="tel" autocomplete="tel" placeholder="+255..."></div>
+     <div><label for="wardOfficerEmail">Email Address *</label><input id="wardOfficerEmail" type="email" autocomplete="email" placeholder="officer@example.com"></div>
+     <div><label for="wardOfficerPassword">Initial Password (at least 8 characters) *</label><input id="wardOfficerPassword" type="password" minlength="8" autocomplete="new-password"></div>
+    </div>
+    <button id="registerWardOfficerBtn" type="button">REGISTER WARD EDUCATION OFFICER</button>
+    <div id="wardOfficerRegistrationMsg" class="message" role="status"></div>
+    <h4>REGISTERED WARD EDUCATION OFFICERS</h4>
+    <div id="wardOfficersList"><p class="small">Officer accounts will appear here after registration.</p></div>
+   </div>
+
    <div class="module-card" id="systemMaintenanceAdminPanel" style="border:2px solid #c99b36;margin:16px 0;padding:16px;border-radius:12px">
     <h3>SYSTEM MAINTENANCE CONTROL</h3><p class="small">Weka muda wa kuanza na kumaliza matengenezo. Ujumbe utaonekana kwa watumiaji wote na taarifa itatumwa kwenye email zao.</p>
     <label for="maintenanceStart">Maintenance From</label><input id="maintenanceStart" type="datetime-local">
@@ -2614,6 +2630,40 @@ $('adminRegisterStaffBtn')?.addEventListener('click',async()=>{
  }catch(e){message('adminStaffMsg',e.message||'School staff role management failed.','err');}
  finally{btn.disabled=false;}
 });
+
+$('registerWardOfficerBtn')?.addEventListener('click',async()=>{
+ const btn=$('registerWardOfficerBtn');
+ btn.disabled=true;
+ clearMessage('wardOfficerRegistrationMsg');
+ try{
+  if(state.role!=='admin')throw new Error('Only Admin Mkuu can register Ward Education Officers.');
+  const full_name=$('wardOfficerFullName').value.trim().replace(/\s+/g,' ');
+  const title=$('wardOfficerTitle').value.trim();
+  const phone=$('wardOfficerPhone').value.trim();
+  const email=$('wardOfficerEmail').value.trim().toLowerCase();
+  const initial_password=$('wardOfficerPassword').value;
+  if(full_name.split(' ').filter(Boolean).length<2)throw new Error('Enter at least two names for the officer.');
+  if(!title)throw new Error('Enter the officer official title.');
+  if(!phone)throw new Error('Enter the officer phone number.');
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error('Enter a valid email address.');
+  if(initial_password.length<8)throw new Error('Password must contain at least 8 characters.');
+  const {data,error}=await db.functions.invoke('admin-register-ward-education-officer',{body:{full_name,title,phone,email,initial_password}});
+  if(error)throw new Error(error.message||'Secure registration service failed.');
+  if(data?.error)throw new Error(data.error);
+  if(data?.success!==true)throw new Error('Server did not confirm account creation. No success was assumed.');
+  ['wardOfficerFullName','wardOfficerPhone','wardOfficerEmail','wardOfficerPassword'].forEach(id=>$(id).value='');
+  $('wardOfficerTitle').value='Ward Education Officer';
+  message('wardOfficerRegistrationMsg',`Account created and activated successfully for ${full_name}. The officer can now log in using the registered email and password.`,'ok');
+  if(typeof loadWardEducationOfficers==='function')await loadWardEducationOfficers();
+ }catch(error){
+  console.error('Ward Education Officer registration failed:',error);
+  const detail=error?.message||String(error);
+  message('wardOfficerRegistrationMsg',detail.includes('Function not found')||detail.includes('404')
+   ? 'Registration form is ready, but the secure Supabase Edge Function admin-register-ward-education-officer has not been deployed yet. Deploy that Admin-only function before creating accounts.'
+   : 'Registration failed: '+detail,'err');
+ }finally{btn.disabled=false;}
+});
+
 let examMarksRealtime=null;function startExamMarksRealtime(schoolIdValue,host){if(examMarksRealtime){db.removeChannel(examMarksRealtime);examMarksRealtime=null;}examMarksRealtime=db.channel('exam-marks-'+schoolIdValue).on('postgres_changes',{event:'*',schema:'public',table:'school_exam_marks',filter:`school_id=eq.${schoolIdValue}`},()=>{if(state.role==='academic')refreshAcademicExamMonitor();if(state.role==='admin')refreshAdminExamMonitor();}).subscribe();}
 </script>
 <script>
