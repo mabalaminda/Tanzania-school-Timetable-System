@@ -96,6 +96,13 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
 </style>
 </head>
 <body>
+<div id="maintenanceOverlay" class="hidden" role="alertdialog" aria-modal="true" aria-labelledby="maintenanceTitle" style="position:fixed;inset:0;z-index:99999;background:rgba(7,18,38,.97);color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center">
+ <div style="max-width:720px;background:#142743;border:1px solid #d5ad52;border-radius:18px;padding:32px;box-shadow:0 20px 70px #0008">
+  <div style="font-size:42px;margin-bottom:12px">&#9881;</div><h1 id="maintenanceTitle" style="color:#f4d27a">SYSTEM MAINTENANCE</h1>
+  <p id="maintenanceMessage" style="font-size:18px;line-height:1.7">The system is temporarily under maintenance.</p>
+  <p style="line-height:1.8">For more information, contact the administrator<br><strong>0765114989</strong> or <strong>mabalaminda97@gmail.com</strong>.</p>
+ </div>
+</div>
 <header>
  <div><h1>SECONDARY SCHOOL TIMETABLE MANAGEMENT SYSTEM</h1><p>Manage multiple schools with separate records and timetables</p></div>
  <button id="logoutBtn" class="secondary hidden">Toka (Logout)</button>
@@ -334,6 +341,13 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
   <section class="panel no-print" id="adminSecurityPanel">
    <h2>ADMIN DASHBOARD – ACCOUNT &amp; SECURITY</h2><div class="role-hero admin"><div class="role-hero-copy"><strong>SCHOOL ADMINISTRATION &amp; MANAGEMENT</strong><span>Manage school staff and roles, school records, system operations and timetable approval.</span></div><div class="role-art" aria-label="Illustration of school administration"><svg viewBox="0 0 260 150" role="img" xmlns="http://www.w3.org/2000/svg"><rect x="34" y="18" width="124" height="111" rx="9" fill="#fff" stroke="#7566b4" stroke-width="3"/><rect x="49" y="34" width="94" height="15" rx="4" fill="#e5e1fb"/><path d="M51 65h58M51 79h78M51 93h48" stroke="#9a8bd0" stroke-width="6" stroke-linecap="round"/><circle cx="191" cy="53" r="19" fill="#d79b72"/><path d="M164 81q27-20 54 0l12 48h-78z" fill="#7060aa"/><path d="M180 94l-24 20M204 94l20 17" stroke="#d79b72" stroke-width="7" stroke-linecap="round"/><circle cx="191" cy="53" r="25" fill="none" stroke="#b4a9e2" stroke-width="3"/><path d="M181 53l7 7 14-16" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
    <p class="small">Admin accounts: mosikarange@gmail.com and mabalaminda97@gmail.com. Both accounts use one shared password and open the same Admin dashboard.</p>
+   <div class="module-card" id="systemMaintenanceAdminPanel" style="border:2px solid #c99b36;margin:16px 0;padding:16px;border-radius:12px">
+    <h3>SYSTEM MAINTENANCE CONTROL</h3><p class="small">Weka muda wa kuanza na kumaliza matengenezo. Ujumbe utaonekana kwa watumiaji wote na taarifa itatumwa kwenye email zao.</p>
+    <label for="maintenanceStart">Maintenance From</label><input id="maintenanceStart" type="datetime-local">
+    <label for="maintenanceEnd">Maintenance Up To</label><input id="maintenanceEnd" type="datetime-local">
+    <div class="grid" style="margin-top:10px"><button id="startMaintenanceBtn" type="button" class="danger">START MAINTENANCE &amp; NOTIFY USERS</button><button id="afterMaintenanceBtn" type="button" class="green">AFTER MAINTENANCE – RESTORE SYSTEM</button></div>
+    <p id="maintenanceAdminStatus" class="message" aria-live="polite"></p><p class="small">Admin anaweza kubonyeza AFTER MAINTENANCE kabla muda uliowekwa haujaisha ili kurejesha huduma mara moja.</p>
+   </div>
    <h3>CHANGE SHARED ADMIN PASSWORD</h3>
    <label for="adminCurrentPassword">Current password</label><input id="adminCurrentPassword" type="password" autocomplete="current-password">
    <label for="adminNewPassword">New password (at least 12 characters)</label><input id="adminNewPassword" type="password" autocomplete="new-password">
@@ -1166,6 +1180,9 @@ $('teacherDownloadBtn').addEventListener('click',async()=>{
  const css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n');
  const blob=new Blob([`<!doctype html><html><head><meta charset="utf-8"><title>School Timetable</title><style>${css}body{background:white;padding:16px}.print-sheet{display:block!important}</style></head><body>${content}
 
+<!-- NEW YEAR 2027 AUTO-EXPIRY: visible through 28 February 2027 (Tanzania time) -->
+
+
 </body></html>`],{type:'text/html;charset=utf-8'});
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='School_Timetable.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
 });
@@ -1875,48 +1892,7 @@ function downloadViewTimetable(){
   const schoolName=state.schools.find(x=>x.id===schoolId())?.school_name||'School';
   const targetName=type==='class'?(state.classes.find(x=>x.id===target)?classLabel(state.classes.find(x=>x.id===target)):'Class-Stream'):(type==='teacher'?(state.teachers.find(x=>x.id===target)?.full_name||'Teacher'):'Whole-School');
   const css=[...document.querySelectorAll('style')].map(x=>x.innerHTML).join('\n');
-  const file='<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(schoolName)+' Timetable</title><style>'+css+' body{padding:18px;background:#fff}.print-sheet{display:block!important;page-break-after:always}</style></head><body>'+content+'
-
-<!-- NEW YEAR 2027 AUTO-EXPIRY: visible through 28 February 2027 (Tanzania time) -->
-<script>
-(function () {
-  'use strict';
-  function updateNewYearBanners() {
-    try {
-      // Use Tanzania local calendar date so the banner expires at the start of 1 March 2027.
-      const parts = new Intl.DateTimeFormat('en-CA', {
-        timeZone: 'Africa/Dar_es_Salaam',
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit'
-      }).formatToParts(new Date());
-      const dateParts = {};
-      parts.forEach(part => { if (part.type !== 'literal') dateParts[part.type] = part.value; });
-      const today = dateParts.year + '-' + dateParts.month + '-' + dateParts.day;
-      const showBanner = today <= '2027-02-28';
-      document.querySelectorAll('.newyear-2027').forEach(banner => {
-        banner.hidden = !showBanner;
-        banner.setAttribute('aria-hidden', showBanner ? 'false' : 'true');
-      });
-    } catch (error) {
-      // Fail safely: keep the banner visible if the browser cannot read the timezone.
-      document.querySelectorAll('.newyear-2027').forEach(banner => {
-        banner.hidden = false;
-        banner.removeAttribute('aria-hidden');
-      });
-    }
-  }
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', updateNewYearBanners, { once: true });
-  } else {
-    updateNewYearBanners();
-  }
-  // Recheck after the page remains open across midnight.
-  window.setInterval(updateNewYearBanners, 60 * 60 * 1000);
-})();
-</script>
-
-</body></html>';
+  const file='<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(schoolName)+' Timetable</title><style>'+css+' body{padding:18px;background:#fff}.print-sheet{display:block!important;page-break-after:always}</style></head><body>'+content+'</body></html>';
   const blob=new Blob([file],{type:'text/html;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=(schoolName+'_'+targetName+'_Timetable_'+($('academicYear').value||'')).replace(/[^a-z0-9_-]+/gi,'_')+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);message('viewMsg','Timetable downloaded successfully.','ok');
  }catch(e){message('viewMsg',e.message,'err');}
 }
@@ -1946,48 +1922,7 @@ function downloadTimetable(){
   const target=scope==='class'?(state.classes.find(x=>x.id===$('printTarget').value)?classLabel(state.classes.find(x=>x.id===$('printTarget').value)):'Darasa'):(scope==='teacher'?(state.teachers.find(x=>x.id===$('printTarget').value)?.full_name||'Mwalimu'):'Shule-zima');
   const safeName=(schoolName+'_'+target+'_Ratiba_'+($('academicYear').value||'')).replace(/[^a-z0-9_-]+/gi,'_');
   const css=[...document.querySelectorAll('style')].map(x=>x.innerHTML).join('\n');
-  const file='<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(schoolName)+' - Ratiba</title><style>'+css+' body{padding:18px;background:#fff} .print-sheet{display:block!important;page-break-after:always}</style></head><body>'+content+'
-
-<!-- NEW YEAR 2027 AUTO-EXPIRY: visible through 28 February 2027 (Tanzania time) -->
-<script>
-(function () {
-  'use strict';
-  function updateNewYearBanners() {
-    try {
-      // Use Tanzania local calendar date so the banner expires at the start of 1 March 2027.
-      const parts = new Intl.DateTimeFormat('en-CA', {
-        timeZone: 'Africa/Dar_es_Salaam',
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit'
-      }).formatToParts(new Date());
-      const dateParts = {};
-      parts.forEach(part => { if (part.type !== 'literal') dateParts[part.type] = part.value; });
-      const today = dateParts.year + '-' + dateParts.month + '-' + dateParts.day;
-      const showBanner = today <= '2027-02-28';
-      document.querySelectorAll('.newyear-2027').forEach(banner => {
-        banner.hidden = !showBanner;
-        banner.setAttribute('aria-hidden', showBanner ? 'false' : 'true');
-      });
-    } catch (error) {
-      // Fail safely: keep the banner visible if the browser cannot read the timezone.
-      document.querySelectorAll('.newyear-2027').forEach(banner => {
-        banner.hidden = false;
-        banner.removeAttribute('aria-hidden');
-      });
-    }
-  }
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', updateNewYearBanners, { once: true });
-  } else {
-    updateNewYearBanners();
-  }
-  // Recheck after the page remains open across midnight.
-  window.setInterval(updateNewYearBanners, 60 * 60 * 1000);
-})();
-</script>
-
-</body></html>';
+  const file='<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(schoolName)+' - Ratiba</title><style>'+css+' body{padding:18px;background:#fff} .print-sheet{display:block!important;page-break-after:always}</style></head><body>'+content+'</body></html>';
   const blob=new Blob([file],{type:'text/html;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=safeName+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);clearMessage('printMsg');message('printMsg','Ratiba imepakuliwa. Unaweza kuifungua kwenye simu/kompyuta au kuichapisha.','ok');
  }catch(e){message('printMsg',e.message,'err');}
 }
@@ -2545,8 +2480,21 @@ $('adminRegisterStaffBtn')?.addEventListener('click',async()=>{
 });
 let examMarksRealtime=null;function startExamMarksRealtime(schoolIdValue,host){if(examMarksRealtime){db.removeChannel(examMarksRealtime);examMarksRealtime=null;}examMarksRealtime=db.channel('exam-marks-'+schoolIdValue).on('postgres_changes',{event:'*',schema:'public',table:'school_exam_marks',filter:`school_id=eq.${schoolIdValue}`},()=>{if(state.role==='academic')refreshAcademicExamMonitor();if(state.role==='admin')refreshAdminExamMonitor();}).subscribe();}
 </script>
-
-
+<script>
+// GLOBAL MAINTENANCE MODE
+const MAINTENANCE_ROW_ID='global';
+function maintenanceDateLabel(value){return new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Dar_es_Salaam',dateStyle:'medium',timeStyle:'short'}).format(new Date(value))+' (Tanzania time)';}
+function isMaintenanceWindow(row){if(!row||!row.is_active||!row.starts_at||!row.ends_at)return false;const now=Date.now(),from=new Date(row.starts_at).getTime(),until=new Date(row.ends_at).getTime();return Number.isFinite(from)&&Number.isFinite(until)&&now>=from&&now<until;}
+function renderMaintenance(row){const active=isMaintenanceWindow(row),overlay=document.getElementById('maintenanceOverlay');if(!overlay)return;const adminBypass=window.__maintenanceAdmin===true,authenticated=window.__maintenanceAuthenticated===true,shouldBlock=active&&authenticated&&!adminBypass;overlay.classList.toggle('hidden',!shouldBlock);overlay.style.display=shouldBlock?'flex':'none';if(active)document.getElementById('maintenanceMessage').textContent='From '+maintenanceDateLabel(row.starts_at)+' up to '+maintenanceDateLabel(row.ends_at)+', the system will be under maintenance. Services will resume after maintenance is completed.';}
+async function checkMaintenanceStatus(){try{const {data,error}=await db.from('system_maintenance').select('is_active,starts_at,ends_at').eq('id',MAINTENANCE_ROW_ID).maybeSingle();if(error){console.warn('Maintenance status unavailable:',error.message);return;}renderMaintenance(data);}catch(error){console.warn('Maintenance check failed:',error);}}
+function maintenanceToIso(value){return value?new Date(value).toISOString():null;}
+const startMaintenanceButton=document.getElementById('startMaintenanceBtn');
+if(startMaintenanceButton)startMaintenanceButton.addEventListener('click',async()=>{const status=document.getElementById('maintenanceAdminStatus');try{const from=maintenanceToIso(document.getElementById('maintenanceStart').value),until=maintenanceToIso(document.getElementById('maintenanceEnd').value);if(!from||!until)throw new Error('Chagua tarehe na muda wa kuanza na kumaliza maintenance.');if(new Date(until)<=new Date(from))throw new Error('Muda wa mwisho lazima uwe baada ya muda wa kuanza.');if(new Date(until)<=new Date())throw new Error('Muda wa mwisho lazima uwe bado haujapita.');startMaintenanceButton.disabled=true;status.textContent='Saving maintenance schedule and notifying users...';const {data:userData}=await db.auth.getUser();const {error}=await db.from('system_maintenance').upsert({id:MAINTENANCE_ROW_ID,is_active:true,starts_at:from,ends_at:until,updated_by:userData.user?.id||null,updated_at:new Date().toISOString()},{onConflict:'id'});if(error)throw error;const {data:mailData,error:mailError}=await db.functions.invoke('send-maintenance-notice',{body:{starts_at:from,ends_at:until}});status.textContent=mailError?'Maintenance schedule saved, but email notification failed: '+mailError.message:'Maintenance scheduled. '+(mailData?.sent_count!==undefined?mailData.sent_count+' email(s) sent.':'Email notification request completed.');await checkMaintenanceStatus();}catch(error){status.textContent='Failed: '+(error.message||String(error));}finally{startMaintenanceButton.disabled=false;}});
+const afterMaintenanceButton=document.getElementById('afterMaintenanceBtn');
+if(afterMaintenanceButton)afterMaintenanceButton.addEventListener('click',async()=>{const status=document.getElementById('maintenanceAdminStatus');try{afterMaintenanceButton.disabled=true;const {data:userData}=await db.auth.getUser();const {error}=await db.from('system_maintenance').upsert({id:MAINTENANCE_ROW_ID,is_active:false,updated_by:userData.user?.id||null,updated_at:new Date().toISOString()},{onConflict:'id'});if(error)throw error;status.textContent='Maintenance ended. The system is available again immediately.';await checkMaintenanceStatus();}catch(error){status.textContent='Failed to restore the system: '+(error.message||String(error));}finally{afterMaintenanceButton.disabled=false;}});
+async function maintenanceAuthCheck(){try{const {data}=await db.auth.getUser();if(data.user){window.__maintenanceAuthenticated=true;const {data:profile}=await db.from('profiles').select('role').eq('id',data.user.id).maybeSingle();window.__maintenanceAdmin=['admin','administrator'].includes(String(profile?.role||'').toLowerCase());}else{window.__maintenanceAuthenticated=false;window.__maintenanceAdmin=false;}}catch(e){window.__maintenanceAuthenticated=false;window.__maintenanceAdmin=false;}await checkMaintenanceStatus();}
+maintenanceAuthCheck();window.setInterval(maintenanceAuthCheck,5000);
+</script>
 <script>
 /* Original short celebratory chime. Plays exactly two times after a user taps the button. */
 (function(){
