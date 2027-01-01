@@ -375,6 +375,12 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
     <button id="teacherViewBtn" type="button">VIEW</button><button id="teacherDownloadBtn" class="secondary" type="button">DOWNLOAD</button><button id="teacherPrintBtn" class="secondary" type="button">PRINT</button>
    </div>
    <div id="teacherScheduleOutput" class="table-wrap"><p class="small">Ratiba itaonekana hapa baada ya kuwasilishwa kwa ukaguzi wa Mtaaluma.</p></div>
+   <section id="teacherCreateExamQuickAccess" class="panel no-print" style="display:block!important;visibility:visible!important;margin:14px 0;border:2px solid #1769aa;background:linear-gradient(120deg,#f0f7ff,#ffffff);padding:16px;border-radius:12px">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+     <div style="flex:1;min-width:190px"><h3 style="margin:0 0 5px;color:#12345a">CREATE TEST AND EXAMINATION</h3><p style="margin:0;font-size:13px;color:#526579">Prepare test and examination papers, add questions, preview and print your examination.</p></div>
+     <button id="teacherOpenCreateExamBtn" type="button" style="background:#1769aa;color:#fff;font-weight:700;padding:12px 18px">OPEN CREATE TEST</button>
+    </div>
+   </section>
    <nav class="teacher-module-nav no-print" aria-label="Teacher modules">
     <button type="button" class="active" data-teacher-module="timetable">MY TIMETABLE</button>
     <button type="button" data-teacher-module="leave">LEAVE APPLICATION</button>
@@ -425,7 +431,7 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
       <div><label for="paperAssessmentMix">Assessment Composition</label><select id="paperAssessmentMix"><option value="90-10">Competence 90% / Content 10%</option><option value="100-0">Competence 100%</option><option value="80-20">Competence 80% / Content 20%</option><option value="70-30">Competence 70% / Content 30%</option></select></div>
      </div>
      <label for="paperInstructions">Instructions to Candidates</label><textarea id="paperInstructions" rows="3" placeholder="Write clear examination instructions..."></textarea>
-     <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><button type="button" id="paperAddQuestionBtn">ADD QUESTION</button><button type="button" class="secondary" id="paperSaveDraftBtn">SAVE DRAFT ON THIS DEVICE</button><button type="button" class="green" id="paperPreviewBtn">PREVIEW / PRINT EXAMINATION</button></div>
+     <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><button type="button" id="paperAddQuestionBtn">ADD QUESTION</button><button type="button" class="secondary" id="paperSaveDraftBtn">SAVE DRAFT ON THIS DEVICE</button><button type="button" class="green" id="paperPreviewBtn">PREVIEW / PRINT EXAMINATION</button><button type="button" class="green" id="paperSubmitToAcademicBtn">SUBMIT TO ACADEMIC OFFICE</button></div>
      <div id="paperQuestions"></div><div id="paperBuilderMessage" class="module-notice" role="status">Start by adding a question. You can add multiple-choice, matching, fill-in-the-blanks, short-answer and structured questions.</div>
     </div>
     <div class="module-grid">
@@ -501,7 +507,7 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
 <h3>CREATE TEST AND EXAMINATION – ACADEMIC OFFICE</h3>
 <p class="small">Academic Office examination workspace for this school. Review teachers’ examination plans, coordinate examination schedules and monitor submission progress. Actual approval and teacher-paper submissions require the examination workflow database connection.</p>
 <div class="module-grid"><div><label for="academicExamSchoolScope">School</label><input id="academicExamSchoolScope" readonly value="Your assigned school"></div><div><label for="academicExamYearScope">Academic Year</label><input id="academicExamYearScope" type="number" value="2027"></div><div><label for="academicExamTypeScope">Examination Type</label><select id="academicExamTypeScope"><option value="">All examinations</option><option>Weekly Test</option><option>Monthly Test</option><option>Mid-Term Examination (March or April)</option><option>Terminal Examination</option><option>Mid Examination (August or September)</option><option>Annual Examination</option><option>Mock Examination</option><option>Pre-National Examination</option><option>Joint Examination</option></select></div></div>
-<div class="module-notice" id="academicExamWorkflowStatus">Examination paper review and approval queue will appear here after the examination submission tables and secure approval functions are connected. This panel is school-scoped.</div>
+<div class="module-notice" id="academicExamWorkflowStatus"><div id="academicExamWorkflowLive"><p>Loading your school examination submissions…</p></div></div>
 </section>
 <section class="panel" id="academicClassMasterPanel" style="margin-top:16px">
 <h3>CLASS MASTER MANAGEMENT & EXAM RESULT PUBLICATION</h3>
@@ -735,7 +741,7 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
 <h2>CREATE TEST AND EXAMINATION – ADMINISTRATOR</h2>
 <p class="small">System-wide examination oversight. The Administrator can monitor examination activity across schools and check the examination workflow status. Teachers create papers; Academic Office checks them; Headmasters oversee their schools.</p>
 <div class="module-grid"><div><label for="adminExamSchoolScope">School</label><select id="adminExamSchoolScope"><option value="">All schools</option></select></div><div><label for="adminExamYearScope">Academic Year</label><input id="adminExamYearScope" type="number" value="2027"></div><div><label for="adminExamTypeScope">Examination Type</label><select id="adminExamTypeScope"><option value="">All examinations</option><option>Weekly Test</option><option>Monthly Test</option><option>Mid-Term Examination</option><option>Terminal Examination</option><option>Annual Examination</option><option>Mock Examination</option><option>Pre-National Examination</option><option>Joint Examination</option></select></div></div>
-<div class="module-notice" id="adminExamWorkflowStatus">System-wide examination submissions, approvals and publication status will display here after the examination workflow database is connected.</div>
+<div class="module-notice" id="adminExamWorkflowStatus"><div id="adminExamWorkflowLive"><p>Loading examination workflow from Supabase…</p></div></div>
 </section>
   <section class="panel no-print" id="paymentAdminPanel">
    <h2>UTHIBITISHAJI WA MALIPO YA RATIBA</h2>
@@ -1528,6 +1534,98 @@ $('teacherDownloadBtn').addEventListener('click',async()=>{
 <!-- NEW YEAR 2027 AUTO-EXPIRY: visible through 28 February 2027 (Tanzania time) -->
 
 
+
+
+<script>
+(function(){
+ function wireTeacherCreateExamShortcut(){
+  var quick=document.getElementById('teacherOpenCreateExamBtn');
+  if(!quick || quick.dataset.wired==='1') return;
+  quick.dataset.wired='1';
+  quick.addEventListener('click',function(){
+   var nav=document.querySelector('[data-teacher-module="exams"]');
+   var panel=document.getElementById('teacherModule-exams');
+   if(nav){nav.click();}
+   else if(panel){document.querySelectorAll('.teacher-module').forEach(function(x){x.classList.remove('active')});panel.classList.add('active');}
+   if(panel){panel.scrollIntoView({behavior:'smooth',block:'start'});}
+  });
+ }
+ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',wireTeacherCreateExamShortcut);
+ else wireTeacherCreateExamShortcut();
+})();
+</script>
+
+
+<script>
+(function(){
+ 'use strict';
+ const db=window.__schoolTimetableDb;
+ const $=id=>document.getElementById(id);
+ const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const statusLabel={SUBMITTED_TO_ACADEMIC:'Submitted to Academic Office',RETURNED_BY_ACADEMIC:'Returned by Academic Office',APPROVED_BY_ACADEMIC:'Approved by Academic Office',RETURNED_BY_HEADMASTER:'Returned by Headmaster',APPROVED_BY_HEADMASTER:'Approved by Headmaster',PUBLISHED:'PUBLISHED'};
+ function renderRows(rows,host,canAdmin,canAcademic,canHeadmaster){
+  if(!host)return;
+  if(!rows||!rows.length){host.innerHTML='<p class="small">No examination papers have been submitted for the selected filters yet.</p>';return;}
+  const actionFor=r=>{
+   if(canAcademic&&['SUBMITTED_TO_ACADEMIC','RETURNED_BY_ACADEMIC'].includes(r.status))return '<button type="button" data-review="academic-approve" data-id="'+esc(r.id)+'">APPROVE</button> <button type="button" class="secondary" data-review="academic-return" data-id="'+esc(r.id)+'">RETURN</button>';
+   if(canHeadmaster&&r.status==='APPROVED_BY_ACADEMIC')return '<button type="button" data-review="headmaster-approve" data-id="'+esc(r.id)+'">APPROVE</button> <button type="button" class="secondary" data-review="headmaster-return" data-id="'+esc(r.id)+'">RETURN</button>';
+   if(canAdmin&&r.status==='APPROVED_BY_HEADMASTER')return '<button type="button" class="green" data-review="admin-publish" data-id="'+esc(r.id)+'">PUBLISH</button>';
+   return '—';
+  };
+  host.innerHTML='<div class="table-wrap"><table><thead><tr><th>Reference</th><th>School</th><th>Examination</th><th>Class</th><th>Subject</th><th>Teacher</th><th>Year</th><th>Status</th><th>Submitted</th><th>Action</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r.reference_no||'Pending')+'</td><td>'+esc(r.school_name||'—')+'</td><td>'+esc(r.exam_type||r.title)+'</td><td>'+esc(r.class_name||'—')+'</td><td>'+esc(r.subject_name||'—')+'</td><td>'+esc(r.teacher_name||'—')+'</td><td>'+esc(r.academic_year)+'</td><td><strong>'+esc(statusLabel[r.status]||r.status)+'</strong></td><td>'+esc(r.submitted_at?new Date(r.submitted_at).toLocaleString():'—')+'</td><td>'+actionFor(r)+'</td></tr>').join('')+'</tbody></table></div>';
+  host.querySelectorAll('[data-review]').forEach(btn=>btn.addEventListener('click',async()=>{
+   const id=btn.dataset.id,act=btn.dataset.review;let result;
+   if(act==='admin-publish'){if(!confirm('Publish this examination paper?'))return;result=await db.rpc('publish_school_exam_paper',{p_submission_id:id});}
+   else{const decision=act.endsWith('approve')?'APPROVE':'RETURN';const comment=prompt('Optional review comment:','')||null;result=await db.rpc('review_school_exam_paper',{p_submission_id:id,p_decision:decision,p_comment:comment});}
+   if(result.error){alert('Action failed: '+result.error.message);return;}await loadWorkflow();
+  }));
+ }
+ async function loadWorkflow(){
+  if(!db)return;
+  const {data:{user}}=await db.auth.getUser(); if(!user)return;
+  const [{data:profile},{data:academic},{data:headmaster}]=await Promise.all([
+   db.from('profiles').select('role').eq('id',user.id).maybeSingle(),
+   db.from('school_academic_accounts').select('school_id').eq('user_id',user.id).eq('is_active',true).maybeSingle(),
+   db.from('school_headmaster_accounts').select('school_id').eq('user_id',user.id).eq('is_active',true).maybeSingle()
+  ]);
+  const role=String(profile?.role||'').toLowerCase();
+  let q=db.from('school_exam_paper_submissions').select('id,school_id,reference_no,title,exam_type,class_name,subject_name,teacher_name,academic_year,status,submitted_at,schools(school_name)').order('submitted_at',{ascending:false}).limit(250);
+  if(academic?.school_id)q=q.eq('school_id',academic.school_id);
+  else if(headmaster?.school_id)q=q.eq('school_id',headmaster.school_id);
+  else if(!['admin','administrator'].includes(role))return;
+  const {data,error}=await q;
+  if(error){['adminExamWorkflowLive','academicExamWorkflowLive','headmasterExamWorkflowLive'].forEach(id=>{if($(id))$(id).innerHTML='<p class="small">Database response: '+esc(error.message)+'. Run the examination workflow SQL migration in Supabase first.</p>';});return;}
+  const rows=(data||[]).map(r=>({...r,school_name:r.schools?.school_name||'—'}));
+  if(['admin','administrator'].includes(role))renderRows(rows.filter(r=>(!$('adminExamSchoolScope')?.value||r.school_id===$('adminExamSchoolScope').value)&&(!$('adminExamYearScope')?.value||Number(r.academic_year)===Number($('adminExamYearScope').value))&&(!$('adminExamTypeScope')?.value||r.exam_type===$('adminExamTypeScope').value)),$('adminExamWorkflowLive'),true,false,false);
+  if(academic?.school_id)renderRows(rows,$('academicExamWorkflowLive'),false,true,false);
+  if(headmaster?.school_id)renderRows(rows,$('headmasterExamWorkflowLive'),false,false,true);
+ }
+ async function submitPaper(){
+  const msg=$('paperBuilderMessage'); const say=t=>{if(msg)msg.textContent=t;};
+  if(!db){say('Supabase client is not available.');return;}
+  const v=id=>$(id)?.value||'';
+  const questions=[...document.querySelectorAll('#paperQuestions .paper-question')].map(el=>({type:el.querySelector('[data-qtype]').value,area:el.querySelector('[data-qarea]').value,marks:Number(el.querySelector('[data-qmarks]').value||0),text:el.querySelector('[data-qtext]').value,options:el.querySelector('[data-qoptions]').value})).filter(x=>x.text.trim());
+  if(!v('paperTitle').trim()||!v('teacherExamYear')||!v('teacherExamClass')||!v('teacherExamSubject')||!v('teacherExamType')||!questions.length){say('Complete title, academic year, class, subject, examination type and at least one question before submission.');return;}
+  const {data:{user},error:authError}=await db.auth.getUser(); if(authError||!user){say('Please sign in again before submitting.');return;}
+  const {data:ta,error:taError}=await db.from('teacher_accounts').select('teacher_id,school_id').eq('user_id',user.id).eq('is_active',true).maybeSingle();
+  if(taError||!ta){say('Your active teacher account could not be verified: '+(taError?.message||'No active teacher account found.'));return;}
+  const classEl=$('teacherExamClass'),subjectEl=$('teacherExamSubject');
+  const payload={school_id:ta.school_id,teacher_id:ta.teacher_id,teacher_user_id:user.id,teacher_name:v('teacherExamTeacherName')||user.email,title:v('paperTitle').trim(),exam_date:v('paperDate')||null,duration_minutes:Number(v('paperDuration')||60),total_marks:Number(v('paperTotalMarks')||100),assessment_mix:v('paperAssessmentMix')||'90-10',instructions:v('paperInstructions'),academic_year:Number(v('teacherExamYear')),class_ref:v('teacherExamClass'),class_name:classEl?.selectedOptions[0]?.textContent||'',subject_ref:v('teacherExamSubject'),subject_name:subjectEl?.selectedOptions[0]?.textContent||'',exam_type:v('teacherExamType'),paper_content:{questions}};
+  const btn=$('paperSubmitToAcademicBtn'); if(btn){btn.disabled=true;btn.textContent='SUBMITTING…';}
+  const {data,error}=await db.rpc('submit_school_exam_paper',{p_submission:payload});
+  if(btn){btn.disabled=false;btn.textContent='SUBMIT TO ACADEMIC OFFICE';}
+  if(error){say('Submission failed: '+error.message+'. Confirm the SQL migration has been run in the correct Supabase project.');return;}
+  say('Successfully submitted to Academic Office. Reference: '+(data?.reference_no||data?.[0]?.reference_no||'created')+'.');
+  try{localStorage.removeItem('school_exam_paper_draft_v1');}catch(_){}
+  await loadWorkflow();
+ }
+ function addHeadmasterPanel(){const root=$('headmasterPortal');if(!root||$('headmasterExamWorkflowPanel'))return;const section=document.createElement('section');section.className='panel';section.id='headmasterExamWorkflowPanel';section.innerHTML='<h2>EXAMINATION SUBMISSION & APPROVAL OVERSIGHT</h2><p class="small">Monitor examination papers submitted by teachers in your school and the Academic Office review status.</p><div id="headmasterExamWorkflowLive">Loading your school examination submissions…</div><button type="button" id="headmasterExamRefreshBtn" class="secondary">REFRESH EXAMINATION STATUS</button>';root.appendChild(section);$('headmasterExamRefreshBtn').addEventListener('click',loadWorkflow);}
+ function bind(){if($('paperSubmitToAcademicBtn'))$('paperSubmitToAcademicBtn').addEventListener('click',submitPaper);['adminExamSchoolScope','adminExamYearScope','adminExamTypeScope'].forEach(id=>$(id)?.addEventListener('change',loadWorkflow));addHeadmasterPanel();loadWorkflow().catch(e=>console.error('Exam workflow load:',e));}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});else bind();
+ if(db?.auth?.onAuthStateChange)db.auth.onAuthStateChange(()=>{setTimeout(()=>{addHeadmasterPanel();loadWorkflow().catch(()=>{});},500);});
+ window.addEventListener('focus',()=>loadWorkflow().catch(()=>{}));
+})();
+</script>
 
 </body></html>`],{type:'text/html;charset=utf-8'});
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='School_Timetable.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
