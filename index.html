@@ -289,6 +289,9 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
 .newyear-portrait-left{left:10px!important}
 .newyear-portrait-right{right:10px!important}
 @media(max-width:520px){.newyear-portrait{width:43px!important;height:64px!important;display:block!important}.newyear-portrait-left{left:5px!important}.newyear-portrait-right{right:5px!important}}
+
+.teacher-module-nav button[data-teacher-module="teachingdocs"]{background:#075985!important;color:#fff!important;border:2px solid #fbbf24!important;font-weight:800!important;min-height:54px;padding:14px 18px;box-shadow:0 3px 10px #0002}
+#teacherModule-teachingdocs{width:100%;max-width:none}
 </style>
 </head>
 <body>
@@ -512,36 +515,41 @@ footer{text-align:center;color:#657386;padding:20px;font-size:12px}
     <div class="panel" style="border:1px solid #cbd5e1;background:#f8fafc">
      <h4>TANZANIA TEACHING DOCUMENTS GENERATOR</h4>
      <p class="small">Open the teaching-document preparation workspace. Teachers with an account can return here to submit completed documents to their school's Academic Office when the submission service is connected.</p>
-     <iframe title="Tanzania Teaching Documents Generator" srcdoc="
+     <div class="teaching-doc-quicklinks" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin:18px 0 20px">
+      <button type="button" class="green" style="min-height:64px;font-size:17px" onclick="var f=document.getElementById('teachingDocsGeneratorFrame');f.scrollIntoView({behavior:'smooth',block:'start'});if(f.contentWindow&amp;&amp;typeof f.contentWindow.start==='function')f.contentWindow.start('scheme')">FUNGUA SCHEME OF WORK</button>
+      <button type="button" class="secondary" style="min-height:64px;font-size:17px" onclick="var f=document.getElementById('teachingDocsGeneratorFrame');f.scrollIntoView({behavior:'smooth',block:'start'});if(f.contentWindow&amp;&amp;typeof f.contentWindow.start==='function')f.contentWindow.start('lesson')">FUNGUA LESSON PLAN</button>
+     </div>
+     <iframe id="teachingDocsGeneratorFrame" title="Tanzania Teaching Documents Generator" style="display:block;width:100%;min-height:1450px;height:78vh;border:0;border-radius:12px;background:#f3f6fa" srcdoc="
 &lt;html lang=&quot;en&quot;&gt;
 &lt;head&gt;
 &lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;
 &lt;title&gt;Tanzania Teaching Documents Generator&lt;/title&gt;
 &lt;style&gt;
 :root{--navy:#12345a;--blue:#1769aa;--bg:#f3f6fa;--line:#dbe3ec}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px Arial,sans-serif;color:#182230}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:16px Arial,sans-serif;color:#182230}
 header{background:var(--navy);color:#fff;padding:24px 16px}header h1{margin:0;font-size:22px}header p{margin:8px 0 0}
-main{max-width:1440px;width:96%;margin:22px auto;padding:0 14px}.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
-h2{color:var(--navy);margin-top:0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}.card{padding:24px}.topic-card{border:1px solid #cbd5e1;border-radius:10px;padding:14px;margin:12px 0;background:#fbfdff}.sub-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;margin-top:10px}.sub-item{display:flex;align-items:flex-start;gap:9px;background:#f1f5f9;padding:10px;border-radius:7px}.sub-item input{width:auto;margin-top:3px}.source-links{display:flex;flex-wrap:wrap;gap:10px}.source-links a{color:#0756a3;font-weight:bold}.notice{padding:14px;border-radius:9px;background:#fff7df;border:1px solid #e9d18a}.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.summary&gt;div{background:#eef5ff;padding:12px;border-radius:8px}
-label{display:block;font-weight:700;margin:10px 0 5px}input,select,textarea{width:100%;padding:10px;border:1px solid #aebdce;border-radius:7px;font:inherit}
+main{max-width:1680px;width:99%;margin:18px auto;padding:0 10px}.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+h2{color:var(--navy);margin-top:0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:18px}.card{padding:30px 32px}.topic-card{border:1px solid #cbd5e1;border-radius:10px;padding:14px;margin:12px 0;background:#fbfdff}.sub-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;margin-top:10px}.sub-item{display:flex;align-items:flex-start;gap:9px;background:#f1f5f9;padding:10px;border-radius:7px}.sub-item input{width:auto;margin-top:3px}.source-links{display:flex;flex-wrap:wrap;gap:10px}.source-links a{color:#0756a3;font-weight:bold}.notice{padding:14px;border-radius:9px;background:#fff7df;border:1px solid #e9d18a}.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.summary&gt;div{background:#eef5ff;padding:12px;border-radius:8px}
+label{display:block;font-weight:700;font-size:15px;margin:13px 0 7px}input,select,textarea{width:100%;min-height:48px;padding:13px;border:1px solid #aebdce;border-radius:7px;font:inherit}
 button,.linkbtn{background:var(--blue);color:#fff;border:0;border-radius:8px;padding:12px 16px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}
-.secondary{background:#526579}.muted{color:#526579;font-size:13px}.choice{display:flex;gap:12px;flex-wrap:wrap}.choice button{flex:1;min-width:220px;padding:18px}
-#workspace{display:none}#preview{display:none;border:1px solid #9aaabd;padding:18px;margin-top:18px;background:white}
+.secondary{background:#526579}.muted{color:#526579;font-size:13px}.choice{display:flex;gap:12px;flex-wrap:wrap}.choice button{flex:1;min-width:280px;min-height:76px;padding:22px;font-size:19px;letter-spacing:.3px;box-shadow:0 3px 10px #12345a22}
+#workspace{display:none}.card h2{font-size:25px}.notice{font-size:15px;line-height:1.55}.topic-card{padding:18px}.sub-item{padding:13px}#preview{display:none;border:1px solid #9aaabd;padding:18px;margin-top:18px;background:white}
 table{border-collapse:collapse;width:100%;margin-top:12px}th,td{border:1px solid #7d8b99;padding:8px;text-align:left}
 @media print{header,.no-print{display:none!important}body{background:white}.card{border:0;box-shadow:none}#preview{display:block!important}}
+@media(max-width:700px){main{width:100%;padding:0 6px}.card{padding:18px 14px}.grid{grid-template-columns:1fr}.choice button{min-width:100%;font-size:17px}}
 &lt;/style&gt;
 &lt;/head&gt;
 &lt;body&gt;
 &lt;header&gt;&lt;h1&gt;TANZANIA TEACHING DOCUMENTS GENERATOR&lt;/h1&gt;&lt;p&gt;Scheme of Work and Lesson Preparation&lt;/p&gt;&lt;/header&gt;
 &lt;main&gt;
 &lt;section class=&quot;card&quot; id=&quot;welcome&quot;&gt;
-&lt;h2&gt;Choose a teaching document&lt;/h2&gt;
-&lt;p&gt;Prepare teaching documents for your class using the information you provide below.&lt;/p&gt;
+&lt;h2&gt;CHAGUA NYARAKA YA KUANDAA&lt;/h2&gt;
+&lt;p style=&quot;font-size:17px;line-height:1.6&quot;&gt;Bonyeza kitufe husika hapa chini. Mfumo utakufungulia moja kwa moja sehemu ya kujaza taarifa za Scheme of Work au Lesson Plan.&lt;/p&gt;
 &lt;div class=&quot;choice&quot;&gt;
 &lt;button type=&quot;button&quot; onclick=&quot;start(&#x27;scheme&#x27;)&quot;&gt;SCHEME OF WORK&lt;/button&gt;
 &lt;button type=&quot;button&quot; onclick=&quot;start(&#x27;lesson&#x27;)&quot;&gt;LESSON PLAN&lt;/button&gt;
 &lt;/div&gt;
-&lt;p class=&quot;muted&quot;&gt;This public page can be opened by teachers whether or not they have an account in the school timetable system.&lt;/p&gt;
+&lt;p class=&quot;muted&quot;&gt;Chagua aina ya nyaraka kwanza; kisha jaza taarifa zinazohitajika na uandae hati yako.&lt;/p&gt;
 &lt;/section&gt;
 &lt;section class=&quot;card&quot; id=&quot;workspace&quot;&gt;
 &lt;h2 id=&quot;formTitle&quot;&gt;Document preparation&lt;/h2&gt;
